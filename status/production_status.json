@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-11-29T06:05:07Z",
+  "last_synced": "2026-11-29T07:35:07Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2764,7 +2764,7 @@
       "id": "EP63",
       "number": 63,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -2804,7 +2804,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "failed"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -2828,7 +2828,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-22T23:05:16Z"
+      "updated_at": "2026-11-29T07:35:07Z"
     },
     {
       "id": "EP64",
@@ -3044,7 +3044,7 @@
       "id": "EP68",
       "number": 68,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -3068,7 +3068,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -3108,7 +3108,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-22T23:05:17Z"
+      "updated_at": "2026-11-29T07:35:07Z"
     },
     {
       "id": "EP69",
@@ -4736,7 +4736,7 @@
       "id": "EP93",
       "number": 93,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -4776,7 +4776,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "failed"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -4800,7 +4800,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-26T19:06:02Z"
+      "updated_at": "2026-11-29T07:35:07Z"
     },
     {
       "id": "EP94",
@@ -4932,7 +4932,7 @@
         },
         {
           "name": "shorts",
-          "status": "failed"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -4940,7 +4940,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-27T05:35:08Z"
+      "updated_at": "2026-11-29T07:35:07Z"
     },
     {
       "id": "EP96",
