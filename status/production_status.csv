@@ -36,11 +36,11 @@ EP59,59,Unreleased episode,running,script,10,15,,,2026-11-20T08:35:09Z
 EP60,60,Unreleased episode,approved,complete,15,15,,,2026-11-17T02:05:58Z
 EP61,61,Unreleased episode,approved,complete,15,15,,,2026-11-17T03:05:10Z
 EP62,62,Unreleased episode,approved,complete,15,15,,,2026-11-17T15:36:12Z
-EP63,63,Unreleased episode,failed,storyboard,6,15,,,2026-11-22T23:05:16Z
+EP63,63,Unreleased episode,running,storyboard,7,15,,,2026-11-29T07:35:07Z
 EP64,64,Unreleased episode,review,script,4,15,,,2026-11-08T13:05:10Z
 EP65,65,Unreleased episode,review,upload,14,15,,,2026-11-21T23:35:09Z
 EP67,67,Unreleased episode,review,upload,14,15,,,2026-11-23T01:05:08Z
-EP68,68,Unreleased episode,running,storyboard,8,15,,,2026-11-22T23:05:17Z
+EP68,68,Unreleased episode,failed,storyboard,8,15,,,2026-11-29T07:35:07Z
 EP69,69,Unreleased episode,review,script,4,15,,,2026-11-20T12:05:09Z
 EP70,70,Unreleased episode,review,script,4,15,,,2026-11-10T12:35:05Z
 EP71,71,Unreleased episode,review,script,4,15,,,2026-11-15T23:05:12Z
@@ -64,9 +64,9 @@ EP89,89,Unreleased episode,approved,complete,15,15,,,2026-11-19T08:05:08Z
 EP90,90,Unreleased episode,approved,complete,15,15,,,2026-11-17T21:05:48Z
 EP91,91,Unreleased episode,approved,complete,15,15,,,2026-11-19T08:05:08Z
 EP92,92,Unreleased episode,failed,ken_burns,10,15,,,2026-11-17T20:35:11Z
-EP93,93,Unreleased episode,failed,audio_prod,13,15,,,2026-11-26T19:06:02Z
+EP93,93,Unreleased episode,review,upload,14,15,,,2026-11-29T07:35:07Z
 EP94,94,Unreleased episode,running,script,4,15,,,2026-11-22T15:05:09Z
-EP95,95,Unreleased episode,approved,shorts,14,15,,,2026-11-27T05:35:08Z
+EP95,95,Unreleased episode,approved,complete,15,15,,,2026-11-29T07:35:07Z
 EP96,96,Unreleased episode,running,storyboard,7,15,,,2026-11-23T00:05:08Z
 EP97,97,Unreleased episode,review,script,5,15,,,2026-11-17T02:05:59Z
 EP98,98,Unreleased episode,review,upload,14,15,,,2026-11-18T14:05:12Z
@@ -101,4 +101,4 @@ EP127,127,Unreleased episode,draft,batch_primer,0,15,,,2026-11-23T20:05:09Z
 EP128,128,Unreleased episode,draft,batch_primer,0,15,,,2026-11-23T20:05:09Z
 EP129,129,Unreleased episode,draft,batch_primer,0,15,,,2026-11-23T20:05:09Z
 EP130,130,Unreleased episode,draft,batch_primer,0,15,,,2026-11-27T22:35:08Z
-_last_synced,,2026-11-29T06:05:07Z,,,,,,,
+_last_synced,,2026-11-29T07:35:07Z,,,,,,,
