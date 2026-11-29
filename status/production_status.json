@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-11-29T07:35:07Z",
+  "last_synced": "2026-11-29T08:35:08Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -1699,7 +1699,7 @@
       "id": "EP45",
       "number": 45,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -1723,7 +1723,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1763,13 +1763,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-17T16:35:21Z"
+      "updated_at": "2026-11-29T08:35:07Z"
     },
     {
       "id": "EP46",
       "number": 46,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -1793,7 +1793,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1833,7 +1833,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-17T16:35:21Z"
+      "updated_at": "2026-11-29T08:35:07Z"
     },
     {
       "id": "EP47",
@@ -3044,7 +3044,7 @@
       "id": "EP68",
       "number": 68,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -3068,7 +3068,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -3108,7 +3108,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-29T07:35:07Z"
+      "updated_at": "2026-11-29T08:35:07Z"
     },
     {
       "id": "EP69",
@@ -3896,7 +3896,7 @@
       "id": "EP81",
       "number": 81,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -3920,7 +3920,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -3960,7 +3960,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-17T19:35:35Z"
+      "updated_at": "2026-11-29T08:35:07Z"
     },
     {
       "id": "EP82",
@@ -5600,7 +5600,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -5640,7 +5640,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-21T06:35:09Z"
+      "updated_at": "2026-11-29T08:35:07Z"
     },
     {
       "id": "EP106",
