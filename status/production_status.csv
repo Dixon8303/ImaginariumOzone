@@ -21,8 +21,8 @@ EP40,40,Michael Jackson's Foreclosure: The ATV Catalog,published,ken_burns,14,15
 EP41,41,The Patent Machine: How American Corporations Monopolized a Century of Black Invention,published,ken_burns,14,15,2026-10-02T18:00:00Z,B-_WpB2iO0o,2026-11-05T18:35:04Z
 EP43,43,Freedmans Bank,published,ken_burns,13,15,2026-11-20T19:00:00Z,3A6pt8q06KQ,2026-11-20T19:05:09Z
 EP44,44,Unreleased episode,review,upload,14,15,,,2026-11-21T08:35:08Z
-EP45,45,Unreleased episode,failed,storyboard,8,15,,,2026-11-17T16:35:21Z
-EP46,46,Unreleased episode,failed,storyboard,8,15,,,2026-11-17T16:35:21Z
+EP45,45,Unreleased episode,running,storyboard,8,15,,,2026-11-29T08:35:07Z
+EP46,46,Unreleased episode,running,storyboard,8,15,,,2026-11-29T08:35:07Z
 EP47,47,Unreleased episode,approved,complete,15,15,,,2026-11-17T09:05:13Z
 EP50,50,In Living Color: Fox Arbitrage,published,ken_burns,14,15,2026-11-03T19:00:00Z,OxjVlvBgT9A,2026-11-05T18:35:04Z
 EP51,51,Booker T. Washington — The Tuskegee Machine,published,complete,15,15,2026-10-13T18:00:16Z,wpMLL0m9dN8,2026-10-24T23:35:01Z
@@ -40,7 +40,7 @@ EP63,63,Unreleased episode,running,storyboard,7,15,,,2026-11-29T07:35:07Z
 EP64,64,Unreleased episode,review,script,4,15,,,2026-11-08T13:05:10Z
 EP65,65,Unreleased episode,review,upload,14,15,,,2026-11-21T23:35:09Z
 EP67,67,Unreleased episode,review,upload,14,15,,,2026-11-23T01:05:08Z
-EP68,68,Unreleased episode,failed,storyboard,8,15,,,2026-11-29T07:35:07Z
+EP68,68,Unreleased episode,running,storyboard,8,15,,,2026-11-29T08:35:07Z
 EP69,69,Unreleased episode,review,script,4,15,,,2026-11-20T12:05:09Z
 EP70,70,Unreleased episode,review,script,4,15,,,2026-11-10T12:35:05Z
 EP71,71,Unreleased episode,review,script,4,15,,,2026-11-15T23:05:12Z
@@ -52,7 +52,7 @@ EP77,77,George Stinney Jr. — The Youngest Execution in the Modern Era,publishe
 EP78,78,Shirley Chisholm — Unbought and Unbossed,published,complete,15,15,2026-10-27T18:00:00Z,DQV95PmFxAo,2026-10-27T18:05:01Z
 EP79,79,Dred Scott — The Jurisdiction That Unmade a Man,published,complete,15,15,2026-11-17T19:00:00Z,FRTy4WmXsIY,2026-11-17T19:35:35Z
 EP80,80,Unreleased episode,approved,complete,15,15,,,2026-11-17T05:05:16Z
-EP81,81,Unreleased episode,failed,storyboard,8,15,,,2026-11-17T19:35:35Z
+EP81,81,Unreleased episode,running,storyboard,8,15,,,2026-11-29T08:35:07Z
 EP82,82,Unreleased episode,review,upload,14,15,,,2026-11-22T15:05:09Z
 EP83,83,Unreleased episode,review,upload,14,15,,,2026-11-21T08:35:09Z
 EP84,84,Unreleased episode,review,upload,14,15,,,2026-11-18T14:05:12Z
@@ -76,7 +76,7 @@ EP101,101,Unreleased episode,review,upload,14,15,,,2026-11-21T08:35:09Z
 EP102,102,Unreleased episode,running,storyboard,8,15,,,2026-11-21T22:35:09Z
 EP103,103,Unreleased episode,approved,complete,15,15,,,2026-11-18T08:05:10Z
 EP104,104,Unreleased episode,approved,complete,15,15,,,2026-11-18T08:05:10Z
-EP105,105,Unreleased episode,failed,script,7,15,,,2026-11-21T06:35:09Z
+EP105,105,Unreleased episode,failed,script,7,15,,,2026-11-29T08:35:07Z
 EP106,106,Unreleased episode,approved,complete,15,15,,,2026-11-18T08:05:10Z
 EP107,107,Unreleased episode,review,script,4,15,,,2026-11-14T08:05:06Z
 EP108,108,Unreleased episode,review,script,4,15,,,2026-11-20T14:05:09Z
@@ -101,4 +101,4 @@ EP127,127,Unreleased episode,draft,batch_primer,0,15,,,2026-11-23T20:05:09Z
 EP128,128,Unreleased episode,draft,batch_primer,0,15,,,2026-11-23T20:05:09Z
 EP129,129,Unreleased episode,draft,batch_primer,0,15,,,2026-11-23T20:05:09Z
 EP130,130,Unreleased episode,draft,batch_primer,0,15,,,2026-11-27T22:35:08Z
-_last_synced,,2026-11-29T07:35:07Z,,,,,,,
+_last_synced,,2026-11-29T08:35:08Z,,,,,,,
