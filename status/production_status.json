@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-11-29T22:05:07Z",
+  "last_synced": "2026-11-29T23:05:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -3324,7 +3324,7 @@
       "id": "EP72",
       "number": 72,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -3364,7 +3364,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "failed"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -3388,7 +3388,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-26T19:06:01Z"
+      "updated_at": "2026-11-29T23:05:11Z"
     },
     {
       "id": "EP74",
