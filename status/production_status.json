@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-11-30T22:05:16Z",
+  "last_synced": "2026-11-30T23:05:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7326,7 +7326,7 @@
       "id": "EP131",
       "number": 131,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7362,7 +7362,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -7390,7 +7390,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-30T19:05:11Z"
+      "updated_at": "2026-11-30T23:05:10Z"
     },
     {
       "id": "EP132",
@@ -7466,27 +7466,27 @@
       "id": "EP133",
       "number": 133,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -7530,7 +7530,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-30T18:05:07Z"
+      "updated_at": "2026-11-30T23:05:10Z"
     },
     {
       "id": "EP134",
