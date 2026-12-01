@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-01T13:35:08Z",
+  "last_synced": "2026-12-01T14:35:08Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4946,7 +4946,7 @@
       "id": "EP96",
       "number": 96,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -4970,7 +4970,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -5010,7 +5010,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T10:35:09Z"
+      "updated_at": "2026-12-01T14:35:08Z"
     },
     {
       "id": "EP97",
@@ -5600,7 +5600,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -5640,7 +5640,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T04:05:07Z"
+      "updated_at": "2026-12-01T14:35:08Z"
     },
     {
       "id": "EP106",
@@ -7502,7 +7502,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -7530,7 +7530,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T13:35:08Z"
+      "updated_at": "2026-12-01T14:35:08Z"
     },
     {
       "id": "EP134",
@@ -7572,11 +7572,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -7600,7 +7600,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T10:35:09Z"
+      "updated_at": "2026-12-01T14:35:08Z"
     },
     {
       "id": "EP135",
