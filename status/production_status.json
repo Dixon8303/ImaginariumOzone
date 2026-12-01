@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-11-30T23:05:10Z",
+  "last_synced": "2026-12-01T00:05:13Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7350,6 +7350,76 @@
         },
         {
           "name": "storyboard",
+          "status": "running"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "pending"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "done"
+        },
+        {
+          "name": "audio_prod",
+          "status": "done"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2026-12-01T00:05:13Z"
+    },
+    {
+      "id": "EP132",
+      "number": 132,
+      "topic": "Unreleased episode",
+      "status": "running",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "done"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "done"
+        },
+        {
+          "name": "research",
+          "status": "done"
+        },
+        {
+          "name": "outline",
+          "status": "done"
+        },
+        {
+          "name": "script",
+          "status": "done"
+        },
+        {
+          "name": "storyboard",
           "status": "pending"
         },
         {
@@ -7390,77 +7460,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-30T23:05:10Z"
-    },
-    {
-      "id": "EP132",
-      "number": 132,
-      "topic": "Unreleased episode",
-      "status": "draft",
-      "stages": [
-        {
-          "name": "batch_primer",
-          "status": "pending"
-        },
-        {
-          "name": "topic_scoring",
-          "status": "pending"
-        },
-        {
-          "name": "research",
-          "status": "pending"
-        },
-        {
-          "name": "outline",
-          "status": "pending"
-        },
-        {
-          "name": "script",
-          "status": "pending"
-        },
-        {
-          "name": "storyboard",
-          "status": "pending"
-        },
-        {
-          "name": "generation",
-          "status": "pending"
-        },
-        {
-          "name": "ken_burns",
-          "status": "pending"
-        },
-        {
-          "name": "voice_ssml",
-          "status": "pending"
-        },
-        {
-          "name": "audio_prod",
-          "status": "pending"
-        },
-        {
-          "name": "titles_seo",
-          "status": "pending"
-        },
-        {
-          "name": "assembly",
-          "status": "pending"
-        },
-        {
-          "name": "qa_gates",
-          "status": "pending"
-        },
-        {
-          "name": "shorts",
-          "status": "pending"
-        },
-        {
-          "name": "upload",
-          "status": "pending"
-        }
-      ],
-      "gates": {},
-      "updated_at": "2026-11-30T18:05:07Z"
+      "updated_at": "2026-12-01T00:05:13Z"
     },
     {
       "id": "EP133",
@@ -7536,27 +7536,27 @@
       "id": "EP134",
       "number": 134,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -7600,7 +7600,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-30T18:05:07Z"
+      "updated_at": "2026-12-01T00:05:13Z"
     }
   ]
 }
