@@ -1,7 +1,7 @@
 generated: 2026-12-01
 
 PRE-OPEN SCAN — 2026-12-01 (signals from the 2026-11-30 close)
-paper equity: $90,817.44
+paper equity: $90,821.15
 
 CANDIDATES FOR TODAY (0):
   none — nothing passed breakout + regime + quality
@@ -9,8 +9,8 @@ CANDIDATES FOR TODAY (0):
 ORDERS QUEUED FOR THE OPEN (0): none
 
 OPEN POSITIONS (3):
-  AMD  qty 6  unrealized $-739.59  stop 402.1 / target 1004.98
-  KO  qty 47  unrealized $-191.55  stop 95.67 / target 111.41
+  AMD  qty 6  unrealized $-735.93  stop 402.1 / target 1004.98
+  KO  qty 47  unrealized $-191.50  stop 95.67 / target 111.41
   KO270115C00100000  qty 2  unrealized $-404.00  stop ? / target ?
 
 OPTION POSITIONS (Robinhood): none on file.
