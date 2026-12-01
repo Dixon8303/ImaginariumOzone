@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-01T09:35:14Z",
+  "last_synced": "2026-12-01T10:35:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2808,7 +2808,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -2828,7 +2828,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T07:05:07Z"
+      "updated_at": "2026-12-01T10:35:09Z"
     },
     {
       "id": "EP64",
@@ -4850,7 +4850,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -4870,7 +4870,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T07:05:08Z"
+      "updated_at": "2026-12-01T10:35:09Z"
     },
     {
       "id": "EP95",
@@ -4990,7 +4990,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -5010,7 +5010,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T07:05:08Z"
+      "updated_at": "2026-12-01T10:35:09Z"
     },
     {
       "id": "EP97",
@@ -7354,7 +7354,7 @@
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -7390,7 +7390,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T09:05:07Z"
+      "updated_at": "2026-12-01T10:35:09Z"
     },
     {
       "id": "EP132",
@@ -7424,7 +7424,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "ken_burns",
@@ -7460,7 +7460,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T09:35:14Z"
+      "updated_at": "2026-12-01T10:35:09Z"
     },
     {
       "id": "EP133",
@@ -7572,15 +7572,15 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -7600,7 +7600,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T09:35:14Z"
+      "updated_at": "2026-12-01T10:35:09Z"
     },
     {
       "id": "EP135",
@@ -7630,7 +7630,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "generation",
@@ -7642,11 +7642,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -7670,7 +7670,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T09:05:07Z"
+      "updated_at": "2026-12-01T10:35:09Z"
     }
   ]
 }
