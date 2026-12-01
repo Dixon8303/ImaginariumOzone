@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-01T09:05:07Z",
+  "last_synced": "2026-12-01T09:35:14Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5856,7 +5856,7 @@
       "id": "EP110",
       "number": 110,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -5876,7 +5876,7 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "storyboard",
@@ -5920,7 +5920,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T09:05:07Z"
+      "updated_at": "2026-12-01T09:35:13Z"
     },
     {
       "id": "EP111",
@@ -6836,7 +6836,7 @@
       "id": "EP124",
       "number": 124,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -6900,7 +6900,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T09:05:07Z"
+      "updated_at": "2026-12-01T09:35:14Z"
     },
     {
       "id": "EP125",
@@ -7428,7 +7428,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -7460,7 +7460,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T09:05:07Z"
+      "updated_at": "2026-12-01T09:35:14Z"
     },
     {
       "id": "EP133",
@@ -7536,7 +7536,7 @@
       "id": "EP134",
       "number": 134,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -7560,7 +7560,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -7572,15 +7572,15 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "assembly",
@@ -7600,7 +7600,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T09:05:07Z"
+      "updated_at": "2026-12-01T09:35:14Z"
     },
     {
       "id": "EP135",
