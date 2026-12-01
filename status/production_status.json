@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-01T10:35:09Z",
+  "last_synced": "2026-12-01T11:35:08Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4806,7 +4806,7 @@
       "id": "EP94",
       "number": 94,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -4870,7 +4870,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T10:35:09Z"
+      "updated_at": "2026-12-01T11:35:08Z"
     },
     {
       "id": "EP95",
@@ -6180,7 +6180,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -6200,7 +6200,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T08:05:13Z"
+      "updated_at": "2026-12-01T11:35:08Z"
     },
     {
       "id": "EP115",
@@ -6250,7 +6250,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -6270,7 +6270,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T08:05:13Z"
+      "updated_at": "2026-12-01T11:35:08Z"
     },
     {
       "id": "EP116",
@@ -6600,7 +6600,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -6620,7 +6620,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T08:05:13Z"
+      "updated_at": "2026-12-01T11:35:08Z"
     },
     {
       "id": "EP121",
@@ -7326,7 +7326,7 @@
       "id": "EP131",
       "number": 131,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -7390,13 +7390,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T10:35:09Z"
+      "updated_at": "2026-12-01T11:35:08Z"
     },
     {
       "id": "EP132",
       "number": 132,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -7460,7 +7460,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T10:35:09Z"
+      "updated_at": "2026-12-01T11:35:08Z"
     },
     {
       "id": "EP133",
@@ -7606,7 +7606,7 @@
       "id": "EP135",
       "number": 135,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -7670,7 +7670,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T10:35:09Z"
+      "updated_at": "2026-12-01T11:35:08Z"
     }
   ]
 }
