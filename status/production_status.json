@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-01T01:05:08Z",
+  "last_synced": "2026-12-01T02:05:08Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -1699,7 +1699,7 @@
       "id": "EP45",
       "number": 45,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -1763,7 +1763,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-29T08:35:07Z"
+      "updated_at": "2026-12-01T02:05:07Z"
     },
     {
       "id": "EP46",
@@ -5600,7 +5600,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -5640,7 +5640,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-29T08:35:07Z"
+      "updated_at": "2026-12-01T02:05:08Z"
     },
     {
       "id": "EP106",
@@ -7420,11 +7420,11 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -7460,7 +7460,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T01:05:08Z"
+      "updated_at": "2026-12-01T02:05:08Z"
     },
     {
       "id": "EP133",
