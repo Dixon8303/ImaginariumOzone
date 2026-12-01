@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-01T14:35:08Z",
+  "last_synced": "2026-12-01T15:35:08Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4946,7 +4946,7 @@
       "id": "EP96",
       "number": 96,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -4970,7 +4970,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -5010,7 +5010,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T14:35:08Z"
+      "updated_at": "2026-12-01T15:35:08Z"
     },
     {
       "id": "EP97",
@@ -5600,7 +5600,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -5640,7 +5640,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T14:35:08Z"
+      "updated_at": "2026-12-01T15:35:08Z"
     },
     {
       "id": "EP106",
@@ -7498,11 +7498,11 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
@@ -7530,7 +7530,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T14:35:08Z"
+      "updated_at": "2026-12-01T15:35:08Z"
     },
     {
       "id": "EP134",
@@ -7568,7 +7568,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "voice_ssml",
@@ -7600,13 +7600,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T14:35:08Z"
+      "updated_at": "2026-12-01T15:35:08Z"
     },
     {
       "id": "EP135",
       "number": 135,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7670,7 +7670,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T11:35:08Z"
+      "updated_at": "2026-12-01T15:35:08Z"
     }
   ]
 }
