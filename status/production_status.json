@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-01T19:05:14Z",
+  "last_synced": "2026-12-01T19:35:17Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2811,7 +2811,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -2831,7 +2831,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T19:05:13Z"
+      "updated_at": "2026-12-01T19:35:17Z"
     },
     {
       "id": "EP64",
@@ -4853,7 +4853,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -4873,7 +4873,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T19:05:13Z"
+      "updated_at": "2026-12-01T19:35:17Z"
     },
     {
       "id": "EP95",
@@ -4993,7 +4993,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -5013,7 +5013,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T15:35:08Z"
+      "updated_at": "2026-12-01T19:35:17Z"
     },
     {
       "id": "EP97",
@@ -7399,7 +7399,7 @@
       "id": "EP132",
       "number": 132,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "approved",
       "stages": [
         {
           "name": "batch_primer",
@@ -7459,11 +7459,11 @@
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "done"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T19:05:14Z"
+      "updated_at": "2026-12-01T19:35:17Z"
     },
     {
       "id": "EP133",
