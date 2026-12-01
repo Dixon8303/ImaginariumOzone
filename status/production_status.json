@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-01T19:35:17Z",
+  "last_synced": "2026-12-01T20:35:08Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4981,7 +4981,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "voice_ssml",
@@ -5013,7 +5013,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T19:35:17Z"
+      "updated_at": "2026-12-01T20:35:08Z"
     },
     {
       "id": "EP97",
@@ -5405,11 +5405,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -5433,7 +5433,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T19:05:13Z"
+      "updated_at": "2026-12-01T20:35:08Z"
     },
     {
       "id": "EP103",
@@ -6139,7 +6139,7 @@
       "id": "EP114",
       "number": 114,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -6171,7 +6171,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "voice_ssml",
@@ -6183,7 +6183,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -6203,7 +6203,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T12:35:08Z"
+      "updated_at": "2026-12-01T20:35:08Z"
     },
     {
       "id": "EP115",
@@ -6253,7 +6253,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -6273,7 +6273,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T12:35:08Z"
+      "updated_at": "2026-12-01T20:35:08Z"
     },
     {
       "id": "EP116",
@@ -6603,7 +6603,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -6623,7 +6623,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T11:35:08Z"
+      "updated_at": "2026-12-01T20:35:08Z"
     },
     {
       "id": "EP121",
