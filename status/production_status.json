@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-01T03:05:08Z",
+  "last_synced": "2026-12-01T04:05:07Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2764,7 +2764,7 @@
       "id": "EP63",
       "number": 63,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -2788,7 +2788,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -2828,7 +2828,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-29T07:35:07Z"
+      "updated_at": "2026-12-01T04:05:07Z"
     },
     {
       "id": "EP64",
@@ -3896,7 +3896,7 @@
       "id": "EP81",
       "number": 81,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -3920,7 +3920,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -3960,7 +3960,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-29T08:35:07Z"
+      "updated_at": "2026-12-01T04:05:07Z"
     },
     {
       "id": "EP82",
@@ -5600,7 +5600,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -5640,7 +5640,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T03:05:08Z"
+      "updated_at": "2026-12-01T04:05:07Z"
     },
     {
       "id": "EP106",
