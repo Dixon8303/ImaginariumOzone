@@ -103,8 +103,8 @@ EP129,129,Unreleased episode,draft,batch_primer,0,15,,,2026-11-23T20:05:09Z
 EP130,130,Unreleased episode,draft,batch_primer,0,15,,,2026-11-27T22:35:08Z
 EP131,131,Unreleased episode,failed,generation,9,15,,,2026-12-02T08:05:08Z
 EP132,132,Unreleased episode,approved,complete,15,15,,,2026-12-01T19:35:17Z
-EP133,133,Unreleased episode,running,assembly,11,15,,,2026-12-02T14:35:11Z
+EP133,133,Unreleased episode,review,upload,14,15,,,2026-12-02T15:35:09Z
 EP134,134,Unreleased episode,running,generation,9,15,,,2026-12-01T22:35:08Z
 EP135,135,Unreleased episode,review,generation,9,15,,,2026-12-02T04:35:09Z
 EP136,136,Unreleased episode,review,generation,9,15,,,2026-12-02T09:05:09Z
-_last_synced,,2026-12-02T14:35:11Z,,,,,,,
+_last_synced,,2026-12-02T15:35:09Z,,,,,,,
