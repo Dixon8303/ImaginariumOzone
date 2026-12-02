@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-02T04:35:09Z",
+  "last_synced": "2026-12-02T08:05:08Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7329,7 +7329,7 @@
       "id": "EP131",
       "number": 131,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -7357,7 +7357,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "ken_burns",
@@ -7393,7 +7393,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-02T04:35:09Z"
+      "updated_at": "2026-12-02T08:05:08Z"
     },
     {
       "id": "EP132",
@@ -7497,7 +7497,7 @@
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -7533,7 +7533,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T22:35:08Z"
+      "updated_at": "2026-12-02T08:05:08Z"
     },
     {
       "id": "EP134",
