@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-02T14:35:11Z",
+  "last_synced": "2026-12-02T15:35:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7469,7 +7469,7 @@
       "id": "EP133",
       "number": 133,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -7517,15 +7517,15 @@
         },
         {
           "name": "assembly",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -7533,7 +7533,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-02T14:35:11Z"
+      "updated_at": "2026-12-02T15:35:09Z"
     },
     {
       "id": "EP134",
