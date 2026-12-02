@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-01T23:35:08Z",
+  "last_synced": "2026-12-02T00:05:12Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4809,7 +4809,7 @@
       "id": "EP94",
       "number": 94,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -4873,7 +4873,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T23:35:08Z"
+      "updated_at": "2026-12-02T00:05:12Z"
     },
     {
       "id": "EP95",
@@ -6591,7 +6591,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -6623,7 +6623,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T23:35:08Z"
+      "updated_at": "2026-12-02T00:05:12Z"
     },
     {
       "id": "EP121",
@@ -7329,7 +7329,7 @@
       "id": "EP131",
       "number": 131,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7361,7 +7361,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "voice_ssml",
@@ -7393,7 +7393,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T18:05:13Z"
+      "updated_at": "2026-12-02T00:05:12Z"
     },
     {
       "id": "EP132",
@@ -7609,7 +7609,7 @@
       "id": "EP135",
       "number": 135,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7641,7 +7641,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "voice_ssml",
@@ -7673,7 +7673,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T19:05:14Z"
+      "updated_at": "2026-12-02T00:05:12Z"
     },
     {
       "id": "EP136",
