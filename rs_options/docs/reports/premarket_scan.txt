@@ -1,17 +1,24 @@
-generated: 2026-12-01
+generated: 2026-12-02
 
-PRE-OPEN SCAN — 2026-12-01 (signals from the 2026-11-30 close)
-paper equity: $90,821.15
+PRE-OPEN SCAN — 2026-12-02 (signals from the 2026-12-01 close)
+paper equity: $90,809.23
 
-CANDIDATES FOR TODAY (0):
-  none — nothing passed breakout + regime + quality
+CANDIDATES FOR TODAY (2):
+  SBUX  ref close 109.52  stop 105.06  target 122.90  (1R = 4.46)  score 7/10
+      pullback closed under the 20d SMA within 5 bars, reclaimed at 109.52 on 1.0x volume
+      volume profile: 5% of 60d volume sits ABOVE here, heaviest at 94.95  (context only, gates nothing)
+      option guidance: CALL, 21-60 DTE, delta ~0.6, strike near 110, spread <= 10%
+  CVX  ref close 213.59  stop 206.73  target 234.17  (1R = 6.86)  score 5/10
+      pullback closed under the 20d SMA within 5 bars, reclaimed at 213.59 on 1.1x volume
+      volume profile: 49% of 60d volume sits ABOVE here, heaviest at 206.93  (context only, gates nothing)
+      option guidance: CALL, 21-60 DTE, delta ~0.6, strike near 214, spread <= 10%
 
 ORDERS QUEUED FOR THE OPEN (0): none
 
 OPEN POSITIONS (3):
-  AMD  qty 6  unrealized $-735.93  stop 402.1 / target 1004.98
-  KO  qty 47  unrealized $-191.50  stop 95.67 / target 111.41
-  KO270115C00100000  qty 2  unrealized $-404.00  stop ? / target ?
+  AMD  qty 6  unrealized $-686.07  stop 402.1 / target 1004.98
+  KO  qty 47  unrealized $-179.28  stop 95.67 / target 111.41
+  KO270115C00100000  qty 2  unrealized $-478.00  stop ? / target ?
 
 OPTION POSITIONS (Robinhood): none on file.
   Add trades to paper/open_options.json to have them reviewed here each day.
