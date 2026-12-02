@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-02T02:35:15Z",
+  "last_synced": "2026-12-02T03:35:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2799,7 +2799,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "voice_ssml",
@@ -2831,7 +2831,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T19:35:17Z"
+      "updated_at": "2026-12-02T03:35:09Z"
     },
     {
       "id": "EP64",
@@ -7703,7 +7703,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -7715,15 +7715,15 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "assembly",
@@ -7743,7 +7743,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-02T02:35:15Z"
+      "updated_at": "2026-12-02T03:35:10Z"
     }
   ]
 }
