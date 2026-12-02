@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-02T08:05:08Z",
+  "last_synced": "2026-12-02T09:05:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7723,7 +7723,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -7743,7 +7743,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-02T04:35:09Z"
+      "updated_at": "2026-12-02T09:05:09Z"
     }
   ]
 }
