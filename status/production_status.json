@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-02T09:05:09Z",
+  "last_synced": "2026-12-02T13:05:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -6349,27 +6349,27 @@
       "id": "EP117",
       "number": 117,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -6413,7 +6413,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-19T01:05:15Z"
+      "updated_at": "2026-12-02T13:05:09Z"
     },
     {
       "id": "EP118",
