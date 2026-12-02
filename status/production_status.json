@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-02T03:35:10Z",
+  "last_synced": "2026-12-02T04:35:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2799,7 +2799,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -2831,7 +2831,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-02T03:35:09Z"
+      "updated_at": "2026-12-02T04:35:08Z"
     },
     {
       "id": "EP64",
@@ -7329,7 +7329,7 @@
       "id": "EP131",
       "number": 131,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -7393,7 +7393,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-02T01:05:26Z"
+      "updated_at": "2026-12-02T04:35:09Z"
     },
     {
       "id": "EP132",
@@ -7609,7 +7609,7 @@
       "id": "EP135",
       "number": 135,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -7673,13 +7673,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-02T01:05:26Z"
+      "updated_at": "2026-12-02T04:35:09Z"
     },
     {
       "id": "EP136",
       "number": 136,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -7703,7 +7703,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "generation",
@@ -7723,7 +7723,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -7743,7 +7743,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-02T03:35:10Z"
+      "updated_at": "2026-12-02T04:35:09Z"
     }
   ]
 }
