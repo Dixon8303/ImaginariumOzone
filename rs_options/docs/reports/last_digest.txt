@@ -3,7 +3,7 @@ RS paper track — 2026-12-03
 equity $91,104.83   (-8.9% from $100,000)
 last session +258.10
 NEW ENTRIES STOPPED: FREEZE (spec limit reached)
-risk: drawdown 10.6% of the 10% freeze (peak $101,858.65 on 2026-10-30) | session +0.3% vs the 3% daily halt
+risk: drawdown 10.5% of the 10% freeze (peak $101,858.65 on 2026-10-30) | session +0.3% vs the 3% daily halt
 open 3: 2/8 stock slots, 1 contracts
 signals 0, 0 order(s) placed
 record: 22 closed | win rate 36% | expectancy -0.781R | total -17.17R
