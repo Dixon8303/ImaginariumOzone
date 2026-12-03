@@ -1,5 +1,5 @@
 RS paper track — 2026-11-30
-STALE: newest report is 2026-11-30, but 2026-12-01 has already closed. A session may have been skipped — check the trader's run mode, not just its exit code.
+STALE: newest report is 2026-11-30, but 2026-12-02 has already closed. A session may have been skipped — check the trader's run mode, not just its exit code.
 
 equity $90,846.73   (-9.2% from $100,000)
 last session -147.31
