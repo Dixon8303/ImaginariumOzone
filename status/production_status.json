@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-04T18:05:09Z",
+  "last_synced": "2026-12-04T19:05:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7398,8 +7398,9 @@
     {
       "id": "EP132",
       "number": 132,
-      "topic": "Unreleased episode",
-      "status": "approved",
+      "topic": "Tupac Shakur",
+      "mode": "standalone",
+      "status": "published",
       "stages": [
         {
           "name": "batch_primer",
@@ -7463,7 +7464,9 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T19:35:17Z"
+      "video_id": "6H0k0l2vIB8",
+      "publish_at": "2026-12-04T19:00:00Z",
+      "updated_at": "2026-12-04T19:05:09Z"
     },
     {
       "id": "EP133",
@@ -7819,7 +7822,7 @@
       "id": "EP138",
       "number": 138,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -7851,7 +7854,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -7883,7 +7886,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-04T18:05:09Z"
+      "updated_at": "2026-12-04T19:05:09Z"
     }
   ]
 }
