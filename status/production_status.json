@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-04T04:05:08Z",
+  "last_synced": "2026-12-04T05:05:12Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -3079,7 +3079,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "voice_ssml",
@@ -3111,7 +3111,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T05:05:07Z"
+      "updated_at": "2026-12-04T05:05:11Z"
     },
     {
       "id": "EP69",
@@ -7749,7 +7749,7 @@
       "id": "EP137",
       "number": 137,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7769,7 +7769,7 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -7781,11 +7781,11 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -7793,7 +7793,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -7813,7 +7813,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-03T20:35:08Z"
+      "updated_at": "2026-12-04T05:05:12Z"
     }
   ]
 }
