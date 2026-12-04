@@ -219,24 +219,19 @@
       "r": 0.175,
       "reason": "time/other",
       "ticker": "AAPL"
+    },
+    {
+      "entry": 559.265,
+      "entry_date": "2026-11-11",
+      "exit": 458.89,
+      "exit_date": "2026-12-04",
+      "micro_override": false,
+      "r": -0.639,
+      "reason": "time/other",
+      "ticker": "AMD"
     }
   ],
   "open": {
-    "AMD": {
-      "closing": "2026-12-03",
-      "entry": 559.265,
-      "entry_cap": 563.8764000000001,
-      "entry_date": "2026-11-11",
-      "entry_estimated": false,
-      "fractional": false,
-      "micro_override": false,
-      "order_id": "560483ad-42b8-425b-b703-b30fd1772fba",
-      "qty": 6,
-      "setup": "H-25",
-      "signal_close": 552.82,
-      "stop": 402.1,
-      "target": 1004.98
-    },
     "KO": {
       "entry": 98.954468,
       "entry_cap": 101.59710000000001,
@@ -252,36 +247,7 @@
       "target": 111.41
     }
   },
-  "options": {
-    "KO270115C00100000": {
-      "basis": "delta",
-      "delta": 0.5364,
-      "entry_date": "2026-11-16",
-      "entry_price": 3.175,
-      "entry_underlying": 99.605,
-      "expiry": "2027-01-15",
-      "fundamental_net_income": null,
-      "invalidation_price": 95.67,
-      "qty": 2,
-      "sell_order_ids": [
-        "ca6418d1-1a3d-4c4f-96f4-605a1f0e574c",
-        "3a3b7dd4-9e73-4435-8150-89c234d34fad"
-      ],
-      "sell_pending": {
-        "date": "2026-12-03",
-        "kind": "exit",
-        "limit": 0.845,
-        "order_id": "3a3b7dd4-9e73-4435-8150-89c234d34fad",
-        "qty": 2,
-        "reasons": [
-          "INVALIDATION: underlying 94.82 <= 95.67"
-        ]
-      },
-      "spread_pct": 0.0535,
-      "strike": 100.0,
-      "ticker": "KO"
-    }
-  },
+  "options": {},
   "orphan_closing": {},
   "risk_freeze": {
     "since": "2026-11-19"
