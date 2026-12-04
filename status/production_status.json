@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-04T05:05:12Z",
+  "last_synced": "2026-12-04T06:05:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -6171,7 +6171,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "voice_ssml",
@@ -6203,7 +6203,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T23:35:08Z"
+      "updated_at": "2026-12-04T06:05:08Z"
     },
     {
       "id": "EP115",
@@ -6241,7 +6241,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "voice_ssml",
@@ -6273,7 +6273,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T23:35:08Z"
+      "updated_at": "2026-12-04T06:05:08Z"
     },
     {
       "id": "EP116",
@@ -7679,76 +7679,6 @@
       "id": "EP136",
       "number": 136,
       "topic": "Unreleased episode",
-      "status": "review",
-      "stages": [
-        {
-          "name": "batch_primer",
-          "status": "done"
-        },
-        {
-          "name": "topic_scoring",
-          "status": "done"
-        },
-        {
-          "name": "research",
-          "status": "done"
-        },
-        {
-          "name": "outline",
-          "status": "done"
-        },
-        {
-          "name": "script",
-          "status": "done"
-        },
-        {
-          "name": "storyboard",
-          "status": "done"
-        },
-        {
-          "name": "generation",
-          "status": "running"
-        },
-        {
-          "name": "ken_burns",
-          "status": "running"
-        },
-        {
-          "name": "voice_ssml",
-          "status": "done"
-        },
-        {
-          "name": "audio_prod",
-          "status": "done"
-        },
-        {
-          "name": "titles_seo",
-          "status": "done"
-        },
-        {
-          "name": "assembly",
-          "status": "pending"
-        },
-        {
-          "name": "qa_gates",
-          "status": "pending"
-        },
-        {
-          "name": "shorts",
-          "status": "pending"
-        },
-        {
-          "name": "upload",
-          "status": "pending"
-        }
-      ],
-      "gates": {},
-      "updated_at": "2026-12-04T04:05:08Z"
-    },
-    {
-      "id": "EP137",
-      "number": 137,
-      "topic": "Unreleased episode",
       "status": "running",
       "stages": [
         {
@@ -7773,11 +7703,11 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -7785,15 +7715,15 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -7813,7 +7743,77 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-04T05:05:12Z"
+      "updated_at": "2026-12-04T06:05:09Z"
+    },
+    {
+      "id": "EP137",
+      "number": 137,
+      "topic": "Unreleased episode",
+      "status": "review",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "done"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "done"
+        },
+        {
+          "name": "research",
+          "status": "done"
+        },
+        {
+          "name": "outline",
+          "status": "done"
+        },
+        {
+          "name": "script",
+          "status": "done"
+        },
+        {
+          "name": "storyboard",
+          "status": "running"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "running"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "done"
+        },
+        {
+          "name": "audio_prod",
+          "status": "done"
+        },
+        {
+          "name": "titles_seo",
+          "status": "done"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2026-12-04T06:05:09Z"
     }
   ]
 }
