@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-04T01:05:12Z",
+  "last_synced": "2026-12-04T02:05:08Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7385,7 +7385,7 @@
         },
         {
           "name": "shorts",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -7393,7 +7393,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-04T01:05:12Z"
+      "updated_at": "2026-12-04T02:05:08Z"
     },
     {
       "id": "EP132",
