@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-05T17:05:08Z",
+  "last_synced": "2026-12-05T18:35:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7962,7 +7962,7 @@
       "id": "EP140",
       "number": 140,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7982,7 +7982,7 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -7994,11 +7994,11 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -8026,7 +8026,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-05T17:05:08Z"
+      "updated_at": "2026-12-05T18:35:09Z"
     }
   ]
 }
