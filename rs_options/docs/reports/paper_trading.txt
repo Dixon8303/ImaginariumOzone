@@ -1,7 +1,7 @@
 generated: 2026-12-04
 
 PAPER SHADOW TRACK — RS-02/H-25 doctrine, as of 2026-12-04
-paper equity: $90,958.97   cash: $86,463.42
+paper equity: $90,967.90   cash: $86,463.42
 RISK LIMITS: drawdown 10.7% of the 10% freeze (peak $101,858.65 on 2026-10-30) | session -0.2% vs the 3% daily halt
   ENTRIES BLOCKED — FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
@@ -23,13 +23,13 @@ TODAY'S SIGNALS (2):
       option guidance (Robinhood, per playbook): CALL, 21-60 DTE, delta ~0.6, strike near 29, spread <= 10%; exit on stop/target/15 sessions
 
 OPTION COST RECORDER (2 contracts priced) — no orders, no buying power used:
-  PFE    PFE270115C00028000  delta 0.66  42d  mid 1.59  spread 3.8%
+  PFE    PFE270115C00028000  delta 0.67  42d  mid 1.59  spread 3.8%
          costs $159.00 per contract; needs $3,180 equity to buy one inside the 5% position cap
-  VZ     VZ270115C00048000  delta 0.59  42d  mid 1.75  spread 5.2%
+  VZ     VZ270115C00048000  delta 0.60  42d  mid 1.75  spread 5.2%
          costs $174.50 per contract; needs $3,490 equity to buy one inside the 5% position cap
 
   cheapest doctrine contract today: PFE at $159.00
-  at $90,958.97 equity you can buy 2 of 2 inside the position cap
+  at $90,967.90 equity you can buy 2 of 2 inside the position cap
   (doctrine contract: delta ~0.6, 21-60 DTE, spread <= 10%)
 
 PAPER ORDERS PLACED (0):
@@ -37,14 +37,11 @@ PAPER ORDERS PLACED (0):
   skipped VZ: FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
   skipped PFE: FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
-CLOSED SINCE LAST RUN:
-  AMD  2026-11-11 -> 2026-12-04  -0.64R  (time/other)
-
 OPEN POSITIONS (1) — 1 of 8 stock slots used, 0 option contracts:
-  KO  qty 47  unrealized $-155.31  stop 95.67  target 111.41  since 2026-11-16
+  KO  qty 47  unrealized $-146.38  stop 95.67  target 111.41  since 2026-11-16
 
 PAPER OPTIONS (Alpaca, autonomous):
-  CLOSED 4x KO270115C00100000  P&L $-756.00  (INVALIDATION: underlying 94.82 <= 95.67) — sold; the broker no longer holds it
+  no option trades today
   note: no option entries — FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
 OPTION POSITIONS (Robinhood): none on file.
