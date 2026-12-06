@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-06T21:05:09Z",
+  "last_synced": "2026-12-06T22:05:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2474,11 +2474,11 @@
         },
         {
           "name": "upload",
-          "status": "done"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-17T10:35:10Z"
+      "updated_at": "2026-12-06T22:05:08Z"
     },
     {
       "id": "EP59",
@@ -8102,7 +8102,7 @@
       "id": "EP142",
       "number": 142,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -8166,7 +8166,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-06T21:05:09Z"
+      "updated_at": "2026-12-06T22:05:09Z"
     }
   ]
 }
