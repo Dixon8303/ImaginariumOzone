@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-06T08:05:09Z",
+  "last_synced": "2026-12-06T09:35:14Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7924,7 +7924,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "voice_ssml",
@@ -7956,7 +7956,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-05T08:35:08Z"
+      "updated_at": "2026-12-06T09:35:14Z"
     },
     {
       "id": "EP140",
@@ -7994,7 +7994,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "voice_ssml",
@@ -8026,7 +8026,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-05T20:35:14Z"
+      "updated_at": "2026-12-06T09:35:14Z"
     },
     {
       "id": "EP141",
