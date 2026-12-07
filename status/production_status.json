@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-07T03:05:10Z",
+  "last_synced": "2026-12-07T04:05:13Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2484,7 +2484,7 @@
       "id": "EP59",
       "number": 59,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -2504,7 +2504,7 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -2516,15 +2516,15 @@
         },
         {
           "name": "ken_burns",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -2548,7 +2548,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-20T08:35:09Z"
+      "updated_at": "2026-12-07T04:05:12Z"
     },
     {
       "id": "EP60",
@@ -4829,7 +4829,7 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -4845,7 +4845,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -4873,7 +4873,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-02T00:05:12Z"
+      "updated_at": "2026-12-07T04:05:12Z"
     },
     {
       "id": "EP95",
@@ -5599,11 +5599,11 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "done"
         },
         {
           "name": "generation",
@@ -5615,11 +5615,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -5643,7 +5643,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T15:35:08Z"
+      "updated_at": "2026-12-07T04:05:13Z"
     },
     {
       "id": "EP106",
