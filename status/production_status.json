@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-07T04:05:13Z",
+  "last_synced": "2026-12-07T04:35:25Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5019,7 +5019,7 @@
       "id": "EP97",
       "number": 97,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "halted",
       "stages": [
         {
           "name": "batch_primer",
@@ -5051,7 +5051,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "halted"
         },
         {
           "name": "voice_ssml",
@@ -5083,7 +5083,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-17T02:05:59Z"
+      "updated_at": "2026-12-07T04:35:24Z"
     },
     {
       "id": "EP98",
