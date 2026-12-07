@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-07T05:35:15Z",
+  "last_synced": "2026-12-07T06:35:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4809,7 +4809,7 @@
       "id": "EP94",
       "number": 94,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -4833,7 +4833,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -4849,7 +4849,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -4873,7 +4873,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-07T05:35:14Z"
+      "updated_at": "2026-12-07T06:35:09Z"
     },
     {
       "id": "EP95",
@@ -5615,11 +5615,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -5643,7 +5643,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-07T04:05:13Z"
+      "updated_at": "2026-12-07T06:35:09Z"
     },
     {
       "id": "EP106",
