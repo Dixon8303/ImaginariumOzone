@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-07T15:35:09Z",
+  "last_synced": "2026-12-07T17:05:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5603,7 +5603,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -5643,7 +5643,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-07T06:35:09Z"
+      "updated_at": "2026-12-07T17:05:09Z"
     },
     {
       "id": "EP106",
@@ -8102,7 +8102,7 @@
       "id": "EP142",
       "number": 142,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -8130,7 +8130,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "ken_burns",
@@ -8166,7 +8166,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-07T03:05:10Z"
+      "updated_at": "2026-12-07T17:05:09Z"
     },
     {
       "id": "EP143",
