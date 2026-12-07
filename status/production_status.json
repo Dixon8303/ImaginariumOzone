@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-07T08:05:12Z",
+  "last_synced": "2026-12-07T09:05:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5019,7 +5019,7 @@
       "id": "EP97",
       "number": 97,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -5043,7 +5043,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -5083,7 +5083,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-07T08:05:11Z"
+      "updated_at": "2026-12-07T09:05:09Z"
     },
     {
       "id": "EP98",
