@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-07T19:05:11Z",
+  "last_synced": "2026-12-07T22:35:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5599,11 +5599,11 @@
         },
         {
           "name": "script",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "halted"
         },
         {
           "name": "generation",
@@ -5619,7 +5619,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -5643,7 +5643,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-07T19:05:10Z"
+      "updated_at": "2026-12-07T22:35:09Z"
     },
     {
       "id": "EP106",
