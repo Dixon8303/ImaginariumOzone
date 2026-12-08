@@ -1,48 +1,31 @@
-generated: 2026-12-04
+generated: 2026-12-07
 
-PAPER SHADOW TRACK — RS-02/H-25 doctrine, as of 2026-12-04
-paper equity: $90,962.26   cash: $86,463.42
-RISK LIMITS: drawdown 10.7% of the 10% freeze (peak $101,858.65 on 2026-10-30) | session -0.2% vs the 3% daily halt
+PAPER SHADOW TRACK — RS-02/H-25 doctrine, as of 2026-12-07
+paper equity: $90,987.05   cash: $86,463.30
+RISK LIMITS: drawdown 10.7% of the 10% freeze (peak $101,858.65 on 2026-10-30) | session +0.0% vs the 3% daily halt
   ENTRIES BLOCKED — FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
 ACCOUNT GROWTH — reporting only; sizing is unaffected by this module (docs/RESEARCH_LOG.md 2026-08-24).
-  2026-08-24  $100,000.00  ->  2026-12-04  $90,958.97   (-9,041.03, -9.0%)
-  over 102 calendar days, 65 recorded sessions: 63 with a change, 1 flat.
+  2026-08-24  $100,000.00  ->  2026-12-07  $90,987.05   (-9,012.95, -9.0%)
+  over 105 calendar days, 66 recorded sessions: 64 with a change, 1 flat.
   range so far: $90,616.38 (low) to $101,858.65 (high).
   Equity is at or above $500 — doctrine sizing is active; the micro override is dormant.
   Most sessions will show no change: this system trades ~25 times a year across the universe, roughly once every 10 trading days. Flat stretches are the expected shape, not a malfunction.
 
-TODAY'S SIGNALS (2):
-  VZ  [RS-02]  close 48.45  stop 46.34  target 54.78  (1R = 2.11)  score 9/10
-      RS persistence 70%, close 48.45 > 20d high 48.02, rel volume 1.4x
-      volume profile: 7% of 60d volume sits ABOVE here, heaviest at 46.34  (context only, gates nothing)
-      option guidance (Robinhood, per playbook): CALL, 21-60 DTE, delta ~0.6, strike near 48, spread <= 10%; exit on stop/target/15 sessions
-  PFE  [H-25]  close 28.86  stop 28.05  target 31.29  (1R = 0.81)  score 7/10
-      pullback closed under the 20d SMA within 5 bars, reclaimed at 28.86 on 1.0x volume
-      volume profile: 43% of 60d volume sits ABOVE here, heaviest at 27.68  (context only, gates nothing)
-      option guidance (Robinhood, per playbook): CALL, 21-60 DTE, delta ~0.6, strike near 29, spread <= 10%; exit on stop/target/15 sessions
+TODAY'S SIGNALS (0):
+  none — no ticker passed breakout + regime + quality
 
-OPTION COST RECORDER (2 contracts priced) — no orders, no buying power used:
-  PFE    PFE270115C00028000  delta 0.67  42d  mid 1.59  spread 3.8%
-         costs $159.00 per contract; needs $3,180 equity to buy one inside the 5% position cap
-  VZ     VZ270115C00048000  delta 0.60  42d  mid 1.75  spread 5.2%
-         costs $174.50 per contract; needs $3,490 equity to buy one inside the 5% position cap
-
-  cheapest doctrine contract today: PFE at $159.00
-  at $90,962.26 equity you can buy 2 of 2 inside the position cap
-  (doctrine contract: delta ~0.6, 21-60 DTE, spread <= 10%)
+OPTION COST RECORDER: no quotes today (no signals, or the account has no options data subscription). Nothing recorded — a missing quote is not a zero cost.
 
 PAPER ORDERS PLACED (0):
   none
-  skipped VZ: FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
-  skipped PFE: FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
+TIME EXITS SUBMITTED: KO
 
 OPEN POSITIONS (1) — 1 of 8 stock slots used, 0 option contracts:
-  KO  qty 47  unrealized $-152.02  stop 95.67  target 111.41  since 2026-11-16
+  KO  qty 47  unrealized $-127.11  stop 95.67  target 111.41  since 2026-11-16
 
 PAPER OPTIONS (Alpaca, autonomous):
   no option trades today
-  note: no option entries — FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
 OPTION POSITIONS (Robinhood): none on file.
   Add trades to paper/open_options.json to have them reviewed here each day.
