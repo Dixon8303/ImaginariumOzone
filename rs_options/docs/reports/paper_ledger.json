@@ -229,25 +229,19 @@
       "r": -0.639,
       "reason": "time/other",
       "ticker": "AMD"
+    },
+    {
+      "entry": 98.954468,
+      "entry_date": "2026-11-16",
+      "exit": 95.70383,
+      "exit_date": "2026-12-08",
+      "micro_override": false,
+      "r": -0.99,
+      "reason": "stop",
+      "ticker": "KO"
     }
   ],
-  "open": {
-    "KO": {
-      "closing": "2026-12-07",
-      "entry": 98.954468,
-      "entry_cap": 101.59710000000001,
-      "entry_date": "2026-11-16",
-      "entry_estimated": false,
-      "fractional": false,
-      "micro_override": false,
-      "order_id": "cbc396cf-1fc4-4d1e-aaee-050b2893c500",
-      "qty": 47,
-      "setup": "RS-02",
-      "signal_close": 99.605,
-      "stop": 95.67,
-      "target": 111.41
-    }
-  },
+  "open": {},
   "options": {},
   "orphan_closing": {},
   "risk_freeze": {

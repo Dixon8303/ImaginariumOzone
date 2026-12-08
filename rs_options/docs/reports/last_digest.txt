@@ -1,11 +1,11 @@
-RS paper track — 2026-12-07
+RS paper track — 2026-12-08
 
-equity $90,987.05   (-9.0% from $100,000)
-last session +28.08
+equity $90,961.38   (-9.0% from $100,000)
+last session -25.67
 NEW ENTRIES STOPPED: FREEZE (spec limit reached)
-risk: drawdown 10.7% of the 10% freeze (peak $101,858.65 on 2026-10-30) | session +0.0% vs the 3% daily halt
-open 1: 1/8 stock slots, 0 contracts
+risk: drawdown 10.7% of the 10% freeze (peak $101,858.65 on 2026-10-30) | session -0.0% vs the 3% daily halt
+open 0: 0/8 stock slots, 0 contracts
 signals 0, 0 order(s) placed
-record: 23 closed | win rate 35% | expectancy -0.774R | total -17.81R
+record: 24 closed | win rate 33% | expectancy -0.783R | total -18.80R
 
 https://github.com/Dixon8303/ImaginariumOzone/blob/main/rs_options/docs/reports/paper_trading.txt
