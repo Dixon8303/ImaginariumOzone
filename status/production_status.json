@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-08T17:05:09Z",
+  "last_synced": "2026-12-08T19:05:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -3828,8 +3828,9 @@
     {
       "id": "EP80",
       "number": 80,
-      "topic": "Unreleased episode",
-      "status": "approved",
+      "topic": "A Washerwoman Gave Away $150,000 — And Proved That Philanthropy Was Never About the Money",
+      "mode": "standalone",
+      "status": "published",
       "stages": [
         {
           "name": "batch_primer",
@@ -3893,7 +3894,9 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-17T05:05:16Z"
+      "video_id": "KfszM3aT3oA",
+      "publish_at": "2026-12-08T19:00:00Z",
+      "updated_at": "2026-12-08T19:05:11Z"
     },
     {
       "id": "EP81",
@@ -8242,7 +8245,7 @@
       "id": "EP144",
       "number": 144,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -8262,7 +8265,7 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -8274,11 +8277,11 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -8306,7 +8309,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-08T06:35:09Z"
+      "updated_at": "2026-12-08T19:05:11Z"
     }
   ]
 }
