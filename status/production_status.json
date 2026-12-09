@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-09T02:35:10Z",
+  "last_synced": "2026-12-09T03:35:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -3902,7 +3902,7 @@
       "id": "EP81",
       "number": 81,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -3926,7 +3926,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -3966,7 +3966,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T04:05:07Z"
+      "updated_at": "2026-12-09T03:35:08Z"
     },
     {
       "id": "EP82",
@@ -4952,7 +4952,7 @@
       "id": "EP96",
       "number": 96,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -4976,7 +4976,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -5016,7 +5016,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T23:35:08Z"
+      "updated_at": "2026-12-09T03:35:08Z"
     },
     {
       "id": "EP97",
@@ -6562,7 +6562,7 @@
       "id": "EP120",
       "number": 120,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -6586,7 +6586,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -6626,7 +6626,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-02T00:05:12Z"
+      "updated_at": "2026-12-09T03:35:09Z"
     },
     {
       "id": "EP121",
@@ -8281,11 +8281,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -8309,7 +8309,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-09T02:35:10Z"
+      "updated_at": "2026-12-09T03:35:09Z"
     }
   ]
 }
