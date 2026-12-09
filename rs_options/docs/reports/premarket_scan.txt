@@ -1,15 +1,15 @@
-generated: 2026-12-08
+generated: 2026-12-09
 
-PRE-OPEN SCAN — 2026-12-08 (signals from the 2026-12-07 close)
-paper equity: $90,961.20
+PRE-OPEN SCAN — 2026-12-09 (signals from the 2026-12-08 close)
+paper equity: $90,961.38
 
 CANDIDATES FOR TODAY (0):
   none — nothing passed breakout + regime + quality
 
 ORDERS QUEUED FOR THE OPEN (0): none
 
-OPEN POSITIONS (1):
-  KO  qty 47  unrealized $-152.96  stop 95.67 / target 111.41
+OPEN POSITIONS (0):
+  none
 
 OPTION POSITIONS (Robinhood): none on file.
   Add trades to paper/open_options.json to have them reviewed here each day.
