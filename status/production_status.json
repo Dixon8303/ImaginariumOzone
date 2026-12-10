@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-10T21:05:09Z",
+  "last_synced": "2026-12-10T21:35:16Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2484,7 +2484,7 @@
       "id": "EP59",
       "number": 59,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -2504,7 +2504,7 @@
         },
         {
           "name": "script",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -2548,7 +2548,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-08T11:05:08Z"
+      "updated_at": "2026-12-10T21:35:15Z"
     },
     {
       "id": "EP60",
