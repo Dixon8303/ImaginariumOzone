@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-10T12:35:09Z",
+  "last_synced": "2026-12-10T13:35:09Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -6702,7 +6702,7 @@
       "id": "EP122",
       "number": 122,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -6766,7 +6766,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-10T12:35:09Z"
+      "updated_at": "2026-12-10T13:35:09Z"
     },
     {
       "id": "EP123",
