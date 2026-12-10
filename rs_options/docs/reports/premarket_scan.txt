@@ -1,7 +1,7 @@
-generated: 2026-12-09
+generated: 2026-12-10
 
-PRE-OPEN SCAN — 2026-12-09 (signals from the 2026-12-08 close)
-paper equity: $90,961.38
+PRE-OPEN SCAN — 2026-12-10 (signals from the 2026-12-09 close)
+paper equity: $90,961.27
 
 CANDIDATES FOR TODAY (0):
   none — nothing passed breakout + regime + quality
