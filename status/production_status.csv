@@ -92,7 +92,7 @@ EP118,118,Unreleased episode,draft,batch_primer,0,15,,,2026-11-19T01:05:15Z
 EP119,119,Unreleased episode,review,script,4,15,,,2026-12-08T12:35:09Z
 EP120,120,Unreleased episode,failed,storyboard,8,15,,,2026-12-09T05:35:09Z
 EP121,121,Unreleased episode,draft,batch_primer,0,15,,,2026-11-23T20:05:09Z
-EP122,122,Unreleased episode,review,script,4,15,,,2026-12-10T12:35:09Z
+EP122,122,Unreleased episode,failed,script,4,15,,,2026-12-10T13:35:09Z
 EP123,123,Unreleased episode,draft,batch_primer,0,15,,,2026-11-23T20:05:09Z
 EP124,124,Unreleased episode,failed,script,4,15,,,2026-12-03T17:05:08Z
 EP125,125,Unreleased episode,review,script,4,15,,,2026-11-26T03:35:08Z
@@ -115,4 +115,4 @@ EP141,141,Unreleased episode,review,upload,14,15,,,2026-12-09T16:05:09Z
 EP142,142,Unreleased episode,failed,generation,10,15,,,2026-12-09T20:35:09Z
 EP143,143,Unreleased episode,draft,batch_primer,0,15,,,2026-12-07T15:35:09Z
 EP144,144,Unreleased episode,failed,generation,9,15,,,2026-12-10T02:35:09Z
-_last_synced,,2026-12-10T12:35:09Z,,,,,,,
+_last_synced,,2026-12-10T13:35:09Z,,,,,,,
