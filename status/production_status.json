@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-11T19:06:00Z",
+  "last_synced": "2026-12-11T20:05:12Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -6702,7 +6702,7 @@
       "id": "EP122",
       "number": 122,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -6766,7 +6766,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-11T19:06:00Z"
+      "updated_at": "2026-12-11T20:05:12Z"
     },
     {
       "id": "EP123",
@@ -8094,7 +8094,7 @@
         },
         {
           "name": "shorts",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -8102,7 +8102,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-11T19:06:00Z"
+      "updated_at": "2026-12-11T20:05:12Z"
     },
     {
       "id": "EP142",
