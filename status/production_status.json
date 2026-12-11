@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-11T17:36:35Z",
+  "last_synced": "2026-12-11T18:35:40Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7388,7 +7388,7 @@
         },
         {
           "name": "shorts",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "upload",
@@ -7396,7 +7396,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-04T02:05:08Z"
+      "updated_at": "2026-12-11T18:35:40Z"
     },
     {
       "id": "EP132",
@@ -7601,7 +7601,7 @@
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -7609,7 +7609,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-11T17:36:33Z"
+      "updated_at": "2026-12-11T18:35:40Z"
     },
     {
       "id": "EP135",
@@ -8091,7 +8091,7 @@
         },
         {
           "name": "shorts",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "upload",
@@ -8099,7 +8099,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-09T16:05:09Z"
+      "updated_at": "2026-12-11T18:35:40Z"
     },
     {
       "id": "EP142",
