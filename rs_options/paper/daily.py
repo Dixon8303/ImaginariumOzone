@@ -47,6 +47,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from datetime import date, timedelta
 
 import pandas as pd
@@ -382,6 +383,183 @@ def held_qty(position: dict, fallback: int) -> int:
         return int(float(position["qty"]))
     except (KeyError, TypeError, ValueError):
         return fallback
+
+
+# Entries on or after this session carry stops and targets that stay
+# live for the whole hold. Every trade entered before it was protected
+# on its entry day only: the bracket was sent `day`, Alpaca gives a
+# bracket's legs the parent's time-in-force, and the legs expired at
+# that session's close. Found 2026-12-10 from the forward record itself
+# — 22 of 24 trades ran to the 15-day time exit, nine stayed open for
+# 3-11 sessions after closing below their stop, and exits labelled
+# "stop" lost as much as -5.1R. The record is kept, never rewritten; the
+# report splits it at this date so the two eras are not read as one.
+STOPS_LIVE_FROM = "2026-12-11"
+
+
+EXIT_RETRY_WAITS = (0.5, 1.5, 3.0)     # seconds between close attempts
+_sleep = time.sleep                     # patched out in tests
+
+
+def exit_position(broker, sym: str) -> None:
+    """Cancel a position's working orders, then sell it at market.
+
+    With stops that stay live, the shares are reserved by the stop and
+    target legs until their cancel completes, and a close sent in the
+    same instant can be refused for "insufficient qty available". The
+    cancel is asynchronous at the broker, so try the close a few times
+    before giving up; the caller reports a failure and the next run
+    retries. (While the legs expired after one day there was never
+    anything to cancel, which is why this never showed.)"""
+    broker.cancel_symbol_orders(sym)
+    for wait in EXIT_RETRY_WAITS:
+        try:
+            broker.close_position(sym)
+            return
+        except Exception:
+            _sleep(wait)
+    broker.close_position(sym)
+
+
+def protective_stops(broker, sym: str) -> list | None:
+    """Working sell-stop orders for `sym` (bracket or OCO legs), or None
+    when the broker's order book cannot be read. Legs are accepted flat
+    or nested under their parent, whichever the API returns."""
+    if not hasattr(broker, "orders"):
+        return None
+    try:
+        rows = broker.orders(status="open", symbols=sym, limit=100) or []
+    except Exception:
+        return None
+    flat = []
+    for o in rows:
+        flat.append(o)
+        flat.extend(o.get("legs") or [])
+    return [o for o in flat
+            if o.get("side") == "sell" and o.get("symbol", sym) == sym
+            and str(o.get("type", "")).lower() in ("stop", "stop_limit")]
+
+
+def audit_protection(broker, positions: dict, ledger: dict, all_bars: dict,
+                     today: str) -> dict:
+    """Make sure every filled doctrine stock position can actually be
+    stopped out. Returns {symbol: state} for the report.
+
+    Runs every evening and trusts nothing: not the bracket, not last
+    night's result. For each position it (1) exits at the next open when
+    the session CLOSED through the stop or the target and the position
+    is somehow still here — a live order would already have filled;
+    (2) otherwise looks for a working sell-stop covering the held
+    quantity and, finding none, re-arms a good-till-cancelled OCO at the
+    ledger's stop and target. Anything it cannot fix is reported as
+    UNPROTECTED, loudly. Had this existed in September the expired legs
+    would have been caught on the second evening instead of the 68th.
+
+    Fractional (micro) positions are skipped: they cannot carry broker
+    stops and step 3b already enforces theirs at the close."""
+    out = {}
+    for sym, rec in ledger["open"].items():
+        if sym not in positions or rec.get("entry_estimated") \
+                or rec.get("fractional"):
+            continue
+        if rec.get("closing") == today:
+            out[sym] = "exit queued for the next open"
+            continue
+        qty = held_qty(positions[sym], 0)
+        if qty < 1:
+            continue
+        bars = all_bars.get(sym)
+        close = (float(bars["close"].iloc[-1])
+                 if bars is not None and not bars.empty else None)
+        breach = None
+        if close is not None:
+            breach = ("stop" if close <= rec["stop"]
+                      else "target" if close >= rec["target"] else None)
+        if breach or rec.get("closing"):
+            # Through the level and still held, or an exit sent on an
+            # earlier session that never completed: sell at the open.
+            try:
+                exit_position(broker, sym)
+            except Exception as e:
+                out[sym] = f"UNPROTECTED — exit failed ({_error_text(e)})"
+                continue
+            rec["closing"] = today
+            if breach:
+                rec["exit_hint"] = f"{breach} (enforced at the close)"
+                out[sym] = (f"EXIT SENT — closed {close:.2f}, "
+                            + ("at or below the stop" if breach == "stop"
+                               else "at or above the target")
+                            + ", and no order had sold it")
+            else:
+                out[sym] = "EXIT RE-SENT — an earlier exit never completed"
+            continue
+        stops = protective_stops(broker, sym)
+        if stops is None:
+            out[sym] = "protection UNVERIFIED — order book unreadable"
+            continue
+        covered = sum(held_qty(o, 0) for o in stops)
+        if covered >= qty:
+            out[sym] = "stop LIVE at the broker"
+            continue
+        try:
+            broker.cancel_symbol_orders(sym)   # free shares a stale leg holds
+            broker.submit_oco_exit(sym, qty, rec["stop"], rec["target"])
+        except Exception as e:
+            out[sym] = f"UNPROTECTED — re-arm failed ({_error_text(e)})"
+            continue
+        rec["rearmed"] = today
+        out[sym] = "stop RE-ARMED tonight — no live stop was found"
+    return out
+
+
+def exit_reason(rec: dict, exit_order: dict | None, exit_px) -> str:
+    """Why a trade ended, from the order that actually sold it. The
+    first 24 trades were labelled from the exit PRICE instead, which
+    called a time exit far below the stop a "stop" and hid that the
+    stops were not working."""
+    otype = str((exit_order or {}).get("type", "")).lower()
+    if otype in ("stop", "stop_limit"):
+        return "stop"
+    if otype == "limit":
+        return "target"
+    if otype == "market":
+        return rec.get("exit_hint") or ("time" if rec.get("closing")
+                                        else "other")
+    # No order type to read (older records, test brokers): infer.
+    if exit_px and exit_px >= rec["target"] * 0.98:
+        return "target"
+    if exit_px and exit_px <= rec["stop"] * 1.02:
+        return "stop"
+    return "time/other"
+
+
+def record_lines(closed: list) -> list:
+    """The cumulative record, split at STOPS_LIVE_FROM."""
+    def stats(trades):
+        rs = [t["r"] for t in trades if t.get("r") is not None]
+        if not rs:
+            return None
+        wins = [r for r in rs if r > 0]
+        return (f"{len(rs)} closed | win rate {len(wins) / len(rs):.0%} | "
+                f"expectancy {sum(rs) / len(rs):+.3f}R | "
+                f"total {sum(rs):+.2f}R"), len(rs), len(wins) / len(rs)
+    everything = stats(closed)
+    if not everything:
+        return ["CUMULATIVE RECORD: no closed trades yet"]
+    before = stats([t for t in closed if t["entry_date"] < STOPS_LIVE_FROM])
+    since = stats([t for t in closed if t["entry_date"] >= STOPS_LIVE_FROM])
+    lines = [f"CUMULATIVE RECORD: {everything[0]}"]
+    if before:
+        lines.append(
+            f"  entered before {STOPS_LIVE_FROM}: {before[0]} — stops and "
+            "targets were NOT live after the entry day (bracket legs "
+            "expired; RESEARCH_LOG 2026-12-10). This measures unprotected "
+            "trades, not the doctrine.")
+        lines.append("  entered since (stops live for the whole hold): "
+                     + (since[0] if since else "no closed trades yet"))
+    judged = since or everything
+    lines.append(forward_track_line(judged[1], judged[2]))
+    return lines
 
 
 def orphan_close_active(today: str) -> bool:
@@ -971,7 +1149,20 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
     # happening. An unfilled order has NO position, so without this it
     # would fall into the closure branch below and be recorded as a
     # trade that exited at an unknown price. It is not a trade at all.
+    #
+    # Brackets are GTC so their stops survive (see alpaca_paper), which
+    # means an unfilled entry no longer expires by itself. Its one
+    # session is over by the time this run happens, so cancel it here:
+    # an entry that filled days later on a pullback would be a trade the
+    # doctrine never took. During market hours (a manual daytime run)
+    # the session is NOT over, so a working entry is left alone.
     gap_cancelled = []
+    session_open = False
+    if hasattr(broker, "market_is_open"):
+        try:
+            session_open = bool(broker.market_is_open())
+        except Exception:
+            session_open = False
     for sym, rec in list(ledger["open"].items()):
         if sym in positions or not rec.get("entry_estimated"):
             continue
@@ -983,10 +1174,13 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
             continue                      # unknown state: leave it alone
         if o.get("filled_avg_price"):
             continue                      # handled in step 1
-        if str(o.get("status", "")).lower() in (
-                "new", "accepted", "pending_new", "held", "partially_filled"):
-            continue                      # still working
-        broker.cancel_symbol_orders(sym)
+        if session_open and str(o.get("status", "")).lower() in \
+                WORKING_ORDER_STATES:
+            continue                      # still inside its session
+        try:
+            broker.cancel_symbol_orders(sym)
+        except Exception:
+            continue                      # retried next run; keep the record
         ledger["open"].pop(sym)
         gap_cancelled.append((sym, rec.get("entry_cap"),
                               rec.get("signal_close")))
@@ -999,37 +1193,52 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
     for sym in [s for s, r in list(ledger["open"].items())
                 if s not in positions and not r.get("entry_estimated")]:
         rec = ledger["open"].pop(sym)
-        exit_px = None
+        exit_px, exit_order = None, None
         try:
             sells = [o for o in broker.orders(status="closed", symbols=sym,
                                               limit=10)
                      if o.get("side") == "sell" and o.get("filled_avg_price")]
             if sells:
-                exit_px = float(sells[0]["filled_avg_price"])
+                exit_order = sells[0]
+                exit_px = float(exit_order["filled_avg_price"])
         except Exception:
             pass
         denom = rec["entry"] - rec["stop"]
         r = round((exit_px - rec["entry"]) / denom, 3) \
             if exit_px and denom > 0 else None
-        reason = ("target" if exit_px and exit_px >= rec["target"] * 0.98
-                  else "stop" if exit_px and exit_px <= rec["stop"] * 1.02
-                  else "time/other")
-        closed_today.append(dict(ticker=sym, entry_date=rec["entry_date"],
-                                 exit_date=today, entry=rec["entry"],
-                                 exit=exit_px, r=r, reason=reason,
-                                 micro_override=rec.get("micro_override",
-                                                        False)))
+        closed_today.append(dict(
+            ticker=sym, entry_date=rec["entry_date"], exit_date=today,
+            entry=rec["entry"], exit=exit_px, r=r,
+            reason=exit_reason(rec, exit_order, exit_px),
+            exit_order_type=(exit_order or {}).get("type"),
+            # Which setup produced the trade. Missing from the first 24
+            # records, so the forward record could not be split by setup.
+            setup=rec.get("setup"),
+            micro_override=rec.get("micro_override", False)))
     ledger["closed"].extend(closed_today)
 
     # 3. time exits (held past the doctrine's 15 trading days)
-    time_exits = []
+    time_exits, exit_failures = [], {}
     for sym, rec in list(ledger["open"].items()):
         if sym in positions and bdays_between(rec["entry_date"],
                                               today) >= MAX_HOLD_BARS:
-            broker.cancel_symbol_orders(sym)
-            broker.close_position(sym)
+            try:
+                exit_position(broker, sym)
+            except Exception as e:      # one failure must not end the run
+                exit_failures[sym] = ("EXIT FAILED — time exit "
+                                      f"({_error_text(e)}); retried next run")
+                continue
             time_exits.append(sym)
             rec["closing"] = today            # reconciled next run
+
+    # 3a. protection audit — every filled position must be stoppable.
+    # After the time exits so a position already being closed is left
+    # alone. Never fatal: a broker error becomes an UNPROTECTED line.
+    try:
+        protection = audit_protection(broker, positions, ledger, all_bars,
+                                      today)
+    except Exception as e:
+        protection = {"*": f"protection audit FAILED ({e})"}
 
     # 3b. micro fractional exits — a fractional entry carries no bracket
     # (Alpaca rejects fractional quantities in bracket orders), so for
@@ -1052,14 +1261,21 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
         reason = ("stop" if close <= rec["stop"]
                   else "target" if close >= rec["target"] else None)
         if reason:
-            broker.cancel_symbol_orders(sym)
-            broker.close_position(sym)
+            try:
+                exit_position(broker, sym)
+            except Exception as e:
+                exit_failures[sym] = ("EXIT FAILED — micro exit "
+                                      f"({_error_text(e)}); retried next run")
+                continue
             rec["closing"] = today
             micro_exits.append((sym, close, reason))
     micro_exit_lines = [
         f"  MICRO EXIT: {sym} {reason.upper()} at close ${close:.2f} — "
         "market sell submitted; booked by next run's reconciliation."
         for sym, close, reason in micro_exits]
+    for sym, msg in exit_failures.items():
+        state = protection.get(sym)
+        protection[sym] = msg + (f" | now: {state}" if state else "")
 
     # 3c. operator-directed cleanup of MANUAL positions (see
     # MANUAL_CLOSE_TICKERS). A listed ticker held without a ledger
@@ -1218,7 +1434,8 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
                         cost_rows=cost_rows, equity=equity,
                         micro_warnings=micro_warnings, growth=growth,
                         manual_closes=manual_closes, risk_gate=gate,
-                        orphan_closes=(orphan_sent, orphan_notes))
+                        orphan_closes=(orphan_sent, orphan_notes),
+                        protection=protection)
 
 
 def build_report(today, acct, positions, signals, placed, skipped,
@@ -1228,7 +1445,7 @@ def build_report(today, acct, positions, signals, placed, skipped,
                  equity: float | None = None,
                  micro_warnings=None, growth=None,
                  manual_closes=None, risk_gate=None,
-                 orphan_closes=None) -> str:
+                 orphan_closes=None, protection=None) -> str:
     lines = [f"PAPER SHADOW TRACK — {'/'.join(ACTIVE_SETUPS)} doctrine, "
              f"as of {today}",
              f"paper equity: ${float(acct['equity']):,.2f}   "
@@ -1325,9 +1542,11 @@ def build_report(today, acct, positions, signals, placed, skipped,
         rec = ledger["open"].get(sym)
         opt = ledger.get("options", {}).get(sym)
         if rec:
+            state = (protection or {}).get(sym)
             lines.append(head + f"stop {rec.get('stop', '?')}  "
                          f"target {rec.get('target', '?')}  "
-                         f"since {rec.get('entry_date', '?')}")
+                         f"since {rec.get('entry_date', '?')}"
+                         + (f"  [{state}]" if state else ""))
         elif opt:
             lines.append(head + "option, stop-if-underlying <= "
                          f"{opt['invalidation_price']:.2f}  "
@@ -1350,6 +1569,13 @@ def build_report(today, acct, positions, signals, placed, skipped,
         lines.append(f"  WARNING: {len(unmanaged)} unmanaged position(s): "
                      + ", ".join(unmanaged)
                      + ". Nothing in this system will exit them.")
+    exposed = sorted(f"{sym} ({state})" for sym, state
+                     in (protection or {}).items()
+                     if state.startswith(("UNPROTECTED", "protection",
+                                          "EXIT FAILED")))
+    if exposed:
+        lines.append(f"  WARNING: {len(exposed)} position(s) WITHOUT a "
+                     "confirmed live stop: " + "; ".join(exposed))
     lines.append("")
 
     if option_cycle:
@@ -1358,16 +1584,7 @@ def build_report(today, acct, positions, signals, placed, skipped,
     if option_review:
         lines += [option_review, ""]
 
-    rs = [t["r"] for t in ledger["closed"] if t.get("r") is not None]
-    if rs:
-        wins = [r for r in rs if r > 0]
-        lines += [f"CUMULATIVE RECORD: {len(rs)} closed | "
-                  f"win rate {len(wins) / len(rs):.0%} | "
-                  f"expectancy {sum(rs) / len(rs):+.3f}R | "
-                  f"total {sum(rs):+.2f}R"]
-        lines.append(forward_track_line(len(rs), len(wins) / len(rs)))
-    else:
-        lines.append("CUMULATIVE RECORD: no closed trades yet")
+    lines += record_lines(ledger["closed"])
     lines += ["", "Paper account, fake money, §87 shadow track. Live "
               "execution remains co-pilot only — the operator's word, "
               "per trade, in Robinhood."]

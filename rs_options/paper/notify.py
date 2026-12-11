@@ -113,6 +113,10 @@ def digest(now: datetime | None = None) -> str:
     orphans = find(r"ORPHANED POSITIONS \((\d+) held\)", report)
     if orphans and orphans != "0":
         lines.append(f"orphaned positions still held: {orphans} (closing)")
+    exposed = find(r"WARNING: (\d+) position\(s\) WITHOUT a confirmed", report)
+    if exposed:
+        lines.append(f"WARNING: {exposed} position(s) have NO confirmed "
+                     "live stop — see the report")
     unmanaged = find(r"WARNING: (\d+) unmanaged position", report)
     if unmanaged:
         lines.append(f"WARNING: {unmanaged} position(s) no rule manages")
@@ -134,6 +138,10 @@ def digest(now: datetime | None = None) -> str:
     record = find(r"CUMULATIVE RECORD: (.+)", report)
     if record:
         lines.append(f"record: {record.strip()}")
+    since = find(r"entered since \(stops live for the whole hold\): (.+)",
+                 report)
+    if since:
+        lines.append(f"since stops went live: {since.strip()}")
 
     lines += ["", REPORT_URL]
     return "\n".join(lines)

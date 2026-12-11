@@ -71,10 +71,21 @@ class PaperBroker:
         the open when the open is at or below it, and simply does not
         fill when the open gapped through — which is the cancellation.
         Omitted only by callers that deliberately want an uncapped
-        market order; live doctrine always passes it."""
+        market order; live doctrine always passes it.
+
+        GTC, not day. Alpaca gives a bracket's stop and target legs the
+        PARENT's time-in-force and accepts no separate one, so a `day`
+        bracket's legs expired at the close of the session the entry
+        filled: from day two every position ran with no stop and no
+        target. That is how the first 24 forward trades were held —
+        nine stayed open for days after closing below their stop, and
+        "stops" were booked at -2R to -5R (RESEARCH_LOG 2026-12-10). GTC
+        keeps the legs alive for the whole hold. The price of that is an
+        entry that no longer expires by itself, so paper.daily cancels
+        any entry still unfilled after its one session (H15a intact)."""
         body = {
             "symbol": symbol, "qty": str(qty), "side": "buy",
-            "time_in_force": "day", "order_class": "bracket",
+            "time_in_force": "gtc", "order_class": "bracket",
             "take_profit": {"limit_price": f"{target_price:.2f}"},
             "stop_loss": {"stop_price": f"{stop_price:.2f}"},
         }
@@ -84,6 +95,23 @@ class PaperBroker:
             body["type"] = "limit"
             body["limit_price"] = f"{limit_price:.2f}"
         return self._req("POST", "/v2/orders", body=body)
+
+    def submit_oco_exit(self, symbol: str, qty: int, stop_price: float,
+                        target_price: float) -> dict:
+        """Stop and target for a position already held: one cancels the
+        other, good till cancelled. Used by paper.daily's protection
+        audit to re-arm a position found without a live stop. Alpaca
+        requires type "limit" on an OCO (the limit is the target leg)."""
+        return self._req("POST", "/v2/orders", body={
+            "symbol": symbol, "qty": str(qty), "side": "sell",
+            "type": "limit", "time_in_force": "gtc", "order_class": "oco",
+            "take_profit": {"limit_price": f"{target_price:.2f}"},
+            "stop_loss": {"stop_price": f"{stop_price:.2f}"},
+        })
+
+    def market_is_open(self) -> bool:
+        """True while the regular session is trading (Alpaca's clock)."""
+        return bool((self._req("GET", "/v2/clock") or {}).get("is_open"))
 
     def submit_fractional_limit(self, symbol: str, qty: float,
                                 limit_price: float) -> dict:

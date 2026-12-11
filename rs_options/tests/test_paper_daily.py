@@ -111,6 +111,11 @@ class FakeBroker:
         self.fractionals.append((symbol, qty, limit_price))
         return {"id": f"frac-{symbol}"}
 
+    def submit_oco_exit(self, symbol, qty, stop_price, target_price):
+        self.ocos = getattr(self, "ocos", [])
+        self.ocos.append((symbol, qty, stop_price, target_price))
+        return {"id": f"oco-{symbol}"}
+
     def cancel_symbol_orders(self, symbol):
         self.cancelled.append(symbol)
         return 1
@@ -483,21 +488,46 @@ def test_unfilled_entry_is_cancelled_not_booked_as_a_trade():
     assert "cancelled GAPD" in report
 
 
-def test_working_order_is_left_alone():
-    """An order still live at the broker must not be cancelled just
-    because it has not filled yet."""
+WORK_LEDGER = {"open": {"WORK": dict(
+    entry_date="2026-08-10", entry=100.0, entry_estimated=True,
+    entry_cap=102.0, signal_close=100.0, stop=95.0, target=115.0,
+    qty=10, order_id="ord-WORK", setup="RS-02")}, "closed": []}
+
+
+def test_working_order_is_left_alone_while_its_session_is_open():
+    """A manual run during market hours must not cancel an entry that is
+    still inside the one session it is allowed to fill in."""
+    class Working(FakeBroker):
+        def order(self, order_id):
+            return {"id": order_id, "status": "new"}
+
+        def market_is_open(self):
+            return True
+
+    broker = Working()
+    daily.save_ledger(WORK_LEDGER)
+    daily.run(broker, breakout_universe(), TODAY)
+    assert "WORK" in daily.load_ledger()["open"]
+    assert "WORK" not in broker.cancelled
+
+
+def test_unfilled_entry_is_cancelled_once_its_session_is_over():
+    """This test used to assert the opposite — that a "new" order from an
+    earlier session is always left alone. That was safe only while
+    brackets were `day` orders that expired by themselves. They are GTC
+    now (so the stop survives the entry day), and a GTC entry left
+    working would fill days later on a pullback: a trade the doctrine
+    never took, at a price H15a exists to refuse."""
     class Working(FakeBroker):
         def order(self, order_id):
             return {"id": order_id, "status": "new"}
 
     broker = Working()
-    daily.save_ledger({"open": {"WORK": dict(
-        entry_date="2026-08-10", entry=100.0, entry_estimated=True,
-        entry_cap=102.0, signal_close=100.0, stop=95.0, target=115.0,
-        qty=10, order_id="ord-WORK", setup="RS-02")}, "closed": []})
-    daily.run(broker, breakout_universe(), TODAY)
-    assert "WORK" in daily.load_ledger()["open"]
-    assert "WORK" not in broker.cancelled
+    daily.save_ledger(WORK_LEDGER)
+    report = daily.run(broker, breakout_universe(), TODAY)
+    assert "WORK" not in daily.load_ledger()["open"]
+    assert "WORK" in broker.cancelled
+    assert "cancelled WORK" in report
 
 
 def test_tonights_order_is_not_cancelled_before_the_open():
