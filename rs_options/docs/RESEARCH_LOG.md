@@ -2619,3 +2619,66 @@ fixed and pinned by tests before merge:
 - DAL and CVX stock join the orphan list (DAL's 11-20 call is in the
   money; exercise would deliver ~400 unmanaged shares), and the whole
   orphan decision ends 2026-12-31 so it cannot sell future lots.
+
+## 2026-12-10 — The stops were live for one day; the forward record measured unprotected trades
+
+The operator asked for a progress report and for the trading data to be
+used to improve the system. Read as data rather than as a score, the
+24-trade forward record says one thing first:
+
+- **21 of 24 trades ran to the 15-day time exit** (one more, PFE on
+  2026-10-15, was sold by something outside the committed runs). The
+  only two that ended earlier were stopped out on their ENTRY day.
+- **Six exits labelled "stop" lost 2.0R to 5.1R** (F, BAC, JPM, DAL,
+  AMZN, IWM). A working stop loses about 1R.
+- **Eight trades stayed open 5-12 sessions after trading below their
+  stop in regular hours** (F, NVDA, BAC, JPM, KO twice, AMZN, IWM),
+  confirmed from the committed daily reports and late-delivered
+  pre-open snapshots. BAC closed at 59.66 against a 61.37 stop on
+  09-14 and was held to 56.26.
+
+Cause, inferred: `submit_bracket` sent every entry `day`. Alpaca gives a
+bracket's stop and target legs the parent's time-in-force and accepts no
+separate one, so the legs expired at the close of the session the entry
+filled. No committed code path cancels them (checked call site by call
+site). The mechanism is an inference from prices and hold lengths until
+the order history is read; `python -m paper.order_audit` (Actions →
+"RS Data Entitlement Census" → probe `orders`) reads each leg's
+recorded fate and is the confirming evidence still outstanding.
+
+It stayed hidden for three months because the ledger's `reason` was
+inferred from the exit PRICE: a time exit far below the stop was booked
+as "stop". An expectancy worse than -1R was reported on 2026-10-12
+(-1.837R over 7 trades) and repeated without anyone, this log's author
+included, noticing that a stop cannot average a loss larger than itself.
+
+**What the record does and does not show.** Counting each of the trades
+that closed at or below its stop as -1R instead of what it became puts
+the track near -6.9R instead of -18.8R (daily-close resolution, no gap
+or intraday credit — an approximation, not a result). That is still
+negative over 24 trades, and with a per-trade spread near 1.5R it is
+about one standard error below the backtest's +0.12R. The forward track
+has therefore not yet tested the doctrine at all: it tested the
+doctrine's entries with a 15-day hold and no exits.
+
+**Where the money went.** Account: $100,000.00 → $90,961.27 (-$9,039).
+The stock doctrine's 24 trades account for roughly -$2,270 of it, of
+which about $890 was lost beyond the stop. The 5% notional cap binds
+before the 1% risk rule on almost every trade, so a stock trade really
+risks 0.1-0.3% of equity. The other ~-$6,770 is the autonomous long-call
+overlay, sized at a full 1% of equity in premium per signal, together
+with the contracts it stranded and the shares their exercise delivered
+(fixed 2026-11-19). The instrument that was never validated was sized
+five to ten times larger than the one that was, and it moved the
+account.
+
+**Fix (this change).** Brackets are GTC, so the legs last; an entry
+still unfilled after its one session is cancelled by the next run,
+which keeps H15a. A protection audit runs every evening over every
+filled position: sold at the open if the session closed through the
+stop or target and it is still held, otherwise a working sell-stop must
+cover the held quantity or a GTC OCO is re-armed. Anything it cannot fix
+is reported as UNPROTECTED in the report and the digest. Exit reasons
+now come from the order that sold; closed records carry their setup;
+the cumulative record is split at `STOPS_LIVE_FROM` (2026-12-11) and the
+earlier trades are kept and labelled, never rewritten.

@@ -115,6 +115,8 @@ recent data). For every open options position from `data/executions.jsonl`:
 
 **Enforced on the paper track since 2026-11-18.** Until then the 3% daily halt and the 10% drawdown freeze above lived only in the risk engine; the evening paper run checked neither. It now stops NEW entries (stock and options) at either limit and keeps every exit running. A halt clears the next session on its own. A freeze holds until you re-arm it: open `paper/risk_rearm.json` on github.com, set `"rearmed_on"` to today's date in quotes, and commit. That restarts the peak from that date.
 
+**Stops stay live for the whole trade (paper track, since 2026-12-11).** Until then each stock position's stop and target orders lasted only the day it was bought, so losing trades ran to the 15-day time limit instead of stopping out. Orders are now good-till-cancelled, and every evening run checks that each open position has a working stop at the broker; if one is missing it puts it back, and the daily report says `stop LIVE`, `stop RE-ARMED` or `UNPROTECTED` beside each position. If you ever see UNPROTECTED, that position has no stop: close it in the Alpaca paper dashboard or ask for a look. In Robinhood the same lesson applies by hand: a stop entered as a *day* order is gone tomorrow — use *good till cancelled*.
+
 **The one deliberate exception: micro-account override (paper only).**
 At paper equity under $500 — the size where 1%/5% sizing returns zero
 shares for nearly the whole universe — set `RS_MICRO_ACCOUNT_OVERRIDE=YES`
