@@ -359,20 +359,55 @@ def format_account_gate(gate: dict) -> str:
     return line
 
 
-def contract_mid(broker, underlying: str, symbol: str) -> float | None:
-    """Mid for one held contract. The chain call returns one page of at
-    most 1,000 contracts, so a far-dated contract on a deep chain can be
-    absent from it; ask for it by name before giving up. Errors from the
-    chain call propagate (the caller reports them); the by-name lookup is
-    a fallback and fails quietly to None."""
-    mid = mid_price((broker.quotes(underlying) or {}).get(symbol, {}))
-    if mid is None and hasattr(broker, "contract_quote"):
+def contract_quote(broker, underlying: str, symbol: str) -> dict:
+    """{bid, ask} for one held contract, or {}. The chain call returns
+    one page of at most 1,000 contracts, so a far-dated contract on a
+    deep chain can be absent from it; ask for it by name before giving
+    up. Errors from the chain call propagate (the caller reports them);
+    the by-name lookup is a fallback and fails quietly to {}."""
+    q = (broker.quotes(underlying) or {}).get(symbol) or {}
+    if mid_price(q) is None and hasattr(broker, "contract_quote"):
         try:
-            mid = mid_price((broker.contract_quote(symbol) or {})
-                            .get(symbol, {}))
+            q = (broker.contract_quote(symbol) or {}).get(symbol) or {}
         except Exception:
-            mid = None
-    return mid
+            q = {}
+    return q
+
+
+def contract_mid(broker, underlying: str, symbol: str) -> float | None:
+    """Mid for one held contract (see contract_quote)."""
+    return mid_price(contract_quote(broker, underlying, symbol))
+
+
+# How far toward the bid an option EXIT gives up, by attempt: the first
+# sell goes at the mid, as the doctrine always priced it; if that has
+# not filled by the next session, halfway to the bid; from the third
+# attempt, at the bid. In a contract's last LAST_SESSIONS_DTE days it
+# goes at the bid at once. Always a LIMIT order, never market (§38).
+#
+# Why (2026-12-11): a mid that never fills is how option positions were
+# left hanging. A sell sent after the close at the closing mid misses
+# whenever the open is lower — exactly when an exit is due because the
+# trade went wrong — and the old code would re-send the same mid
+# forever, through expiry. Giving up half the spread on a contract the
+# doctrine has already decided to sell is cheaper than riding it to
+# zero or into exercise. Entries are unchanged: still the mid.
+EXIT_LADDER = (0.0, 0.5, 1.0)
+LAST_SESSIONS_DTE = 2
+
+
+def exit_limit(quote: dict, attempt: int, dte: int | None) -> float | None:
+    """Limit price for the `attempt`-th sell of a doctrine exit, or None
+    when the contract has no tradable quote (no bid, crossed, missing):
+    an exit is then retried next run, never sent at market."""
+    mid = mid_price(quote or {})
+    if mid is None:
+        return None
+    bid, ask = float(quote["bid"]), float(quote["ask"])
+    give = EXIT_LADDER[min(max(attempt, 1), len(EXIT_LADDER)) - 1]
+    if dte is not None and dte <= LAST_SESSIONS_DTE:
+        give = EXIT_LADDER[-1]
+    return round(mid - give * (ask - bid) / 2.0, 4)
 
 
 # ── broker positions the doctrine does not manage ────────────────────
@@ -890,18 +925,25 @@ def run_option_cycle(broker, signals: list, all_bars: dict, today: str,
         if exit_due or excess > 0:
             what = ("EXIT due (" + ", ".join(reasons) + ")" if exit_due
                     else f"{excess} contract(s) over the sized {rec['qty']}")
-            # Exit sells the same way entries buy — limit at the mid, day
-            # only (§38) — so a fresh quote is required here too. A stale
-            # or missing quote means the sell is deferred to the next
-            # run rather than falling back to a market order, the exact
-            # thing this rule exists to prevent.
+            # Exits are LIMIT orders, day only (§38), so a fresh quote is
+            # required. A stale or missing quote defers the sell to the
+            # next run rather than falling back to a market order. The
+            # price walks from the mid toward the bid on each session the
+            # sell has not filled (EXIT_LADDER), so a decided exit cannot
+            # hang on an unreachable price through expiry.
+            kind = "exit" if exit_due else "excess"
+            attempt = ((sell.get("attempt") or 1) + 1
+                       if sell and sell.get("kind") == kind else 1)
+            dte = (date.fromisoformat(rec["expiry"]) - as_of).days \
+                if rec.get("expiry") else None
             try:
-                mid = contract_mid(broker, rec["ticker"], symbol)
+                limit = exit_limit(contract_quote(broker, rec["ticker"],
+                                                  symbol), attempt, dte)
             except Exception as e:
                 notes.append(f"{symbol}: {what} but quote fetch failed "
                              f"({e}) — retrying next run")
                 continue
-            if mid is None:
+            if limit is None:
                 notes.append(f"{symbol}: {what} but no tradable quote — "
                              "retrying next run")
                 continue
@@ -909,7 +951,7 @@ def run_option_cycle(broker, signals: list, all_bars: dict, today: str,
             # One rejected order must not cost every exit after it: until
             # 2026-11-18 an unguarded rejection here aborted the cycle.
             try:
-                order = broker.sell_to_close(symbol, qty, mid) or {}
+                order = broker.sell_to_close(symbol, qty, limit) or {}
             except Exception as e:
                 notes.append(f"{symbol}: {what} but the sell was rejected "
                              f"({_error_text(e)}) — retrying next run")
@@ -917,13 +959,15 @@ def run_option_cycle(broker, signals: list, all_bars: dict, today: str,
             if order.get("id"):
                 rec.setdefault("sell_order_ids", []).append(order["id"])
             rec["sell_pending"] = dict(
-                kind="exit" if exit_due else "excess", date=today, qty=qty,
-                limit=round(mid, 4), order_id=order.get("id"),
-                reasons=reasons)
-            notes.append(f"{symbol}: SELL SENT {qty}x limit {mid:.2f} — "
-                         f"{what}. Booked when the broker confirms the "
-                         "position is gone; re-sent each session until "
-                         "then.")
+                kind=kind, date=today, qty=qty, limit=limit,
+                attempt=attempt, order_id=order.get("id"), reasons=reasons)
+            where = ("at the mid" if attempt == 1 and
+                     (dte is None or dte > LAST_SESSIONS_DTE)
+                     else f"attempt {attempt}, stepped toward the bid")
+            notes.append(f"{symbol}: SELL SENT {qty}x limit {limit:.2f} "
+                         f"({where}) — {what}. Booked when the broker "
+                         "confirms the position is gone; re-sent each "
+                         "session, closer to the bid, until then.")
         elif sell and sell.get("kind") == "excess":
             rec.pop("sell_pending")       # surplus sold; nothing pending
 
