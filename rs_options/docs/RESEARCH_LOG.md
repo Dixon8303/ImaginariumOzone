@@ -2661,16 +2661,32 @@ about one standard error below the backtest's +0.12R. The forward track
 has therefore not yet tested the doctrine at all: it tested the
 doctrine's entries with a 15-day hold and no exits.
 
-**Where the money went.** Account: $100,000.00 → $90,961.27 (-$9,039).
-The stock doctrine's 24 trades account for roughly -$2,270 of it, of
-which about $890 was lost beyond the stop. The 5% notional cap binds
-before the 1% risk rule on almost every trade, so a stock trade really
-risks 0.1-0.3% of equity. The other ~-$6,770 is the autonomous long-call
-overlay, sized at a full 1% of equity in premium per signal, together
-with the contracts it stranded and the shares their exercise delivered
-(fixed 2026-11-19). The instrument that was never validated was sized
-five to ten times larger than the one that was, and it moved the
-account.
+**Where the money went.** Account: $100,000.00 → $90,961.27 (-$9,039),
+reconciled against cash by an independent recount of all 125 committed
+reports.
+
+- **Stock doctrine, all 24 trades: -$2,317 (26%).** About $1,576 of it
+  was lost beyond the stop on six trades that sat below their stop and
+  stayed open (F $268, BAC $404, JPM $185, DAL $172, AMZN $340, IWM
+  $206). Net of two that breached and recovered, the dead stops cost
+  about $1,400; with working stops the stock side loses roughly
+  $0.7-0.9k. The 5% notional cap bound on 23 of 24 orders, so planned
+  risk per stock trade had a median of 0.19% of equity (range
+  0.06-0.92%), not the nominal 1%.
+- **Long-call overlay, with the contracts it stranded and the shares
+  their exercise delivered: about -$6,735 (74%).** Roughly -$3.2k of
+  that is the overlay working as designed and roughly -$3.5k is the
+  defects fixed on 2026-11-19 — duplicate buys at two to three times the
+  intended size and exit sells that never filled (medium-low confidence
+  on that split; the total is firm). Exercise created stock lots of
+  15-27% of equity. The delivered shares were not themselves the loss:
+  KO's 300 gained $2,181 over strike.
+- Hand-placed positions about -$27, fees about -$5.
+
+Sized as designed, an option entry puts up to 1% of equity in premium
+while a stock entry risks about a fifth of that. The instrument that
+was never validated was the one that moved the account, and it loses
+more than the stock side even with its defects removed.
 
 **Fix (this change).** Brackets are GTC, so the legs last; an entry
 still unfilled after its one session is cancelled by the next run,
