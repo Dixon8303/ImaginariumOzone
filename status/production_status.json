@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-11T18:35:40Z",
+  "last_synced": "2026-12-11T19:06:00Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -6702,7 +6702,7 @@
       "id": "EP122",
       "number": 122,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -6766,7 +6766,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-10T13:35:09Z"
+      "updated_at": "2026-12-11T19:06:00Z"
     },
     {
       "id": "EP123",
@@ -7388,7 +7388,7 @@
         },
         {
           "name": "shorts",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -7396,7 +7396,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-11T18:35:40Z"
+      "updated_at": "2026-12-11T19:06:00Z"
     },
     {
       "id": "EP132",
@@ -7474,8 +7474,9 @@
     {
       "id": "EP133",
       "number": 133,
-      "topic": "Unreleased episode",
-      "status": "approved",
+      "topic": "East Coast Vs West Coast",
+      "mode": "standalone",
+      "status": "published",
       "stages": [
         {
           "name": "batch_primer",
@@ -7539,7 +7540,9 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-11T16:35:11Z"
+      "video_id": "LwWgNiDMPZA",
+      "publish_at": "2026-12-11T19:00:00Z",
+      "updated_at": "2026-12-11T19:06:00Z"
     },
     {
       "id": "EP134",
@@ -8091,7 +8094,7 @@
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "upload",
@@ -8099,7 +8102,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-11T18:35:40Z"
+      "updated_at": "2026-12-11T19:06:00Z"
     },
     {
       "id": "EP142",
