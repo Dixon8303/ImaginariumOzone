@@ -119,6 +119,8 @@ recent data). For every open options position from `data/executions.jsonl`:
 
 **Stops stay live for the whole trade (paper track, since 2026-12-11).** Until then each stock position's stop and target orders lasted only the day it was bought, so losing trades ran to the 15-day time limit instead of stopping out. Orders are now good-till-cancelled, and every evening run checks that each open position has a working stop at the broker; if one is missing it puts it back, and the daily report says `stop LIVE`, `stop RE-ARMED` or `UNPROTECTED` beside each position. If you ever see UNPROTECTED, that position has no stop: close it in the Alpaca paper dashboard or ask for a look. In Robinhood the same lesson applies by hand: a stop entered as a *day* order is gone tomorrow — use *good till cancelled*.
 
+**Unfilled buys are cancelled after their one day (paper track, since 2026-12-11).** Because orders now last until cancelled, a buy that did not fill at the open would otherwise stay working and could fill days later at a price the strategy never chose. Each run now cancels it once its day is over — the morning briefing too, if the evening run was missed — and lists it under `CANCELLED THIS MORNING` or `ORDER HOUSEKEEPING`. If one fills late anyway, it is sold at the next open and kept out of the results (`LATE FILL`). Nothing for you to do; these lines are there so nothing happens silently. In Robinhood by hand: if a limit buy did not fill on the day you meant, cancel it.
+
 **The one deliberate exception: micro-account override (paper only).**
 At paper equity under $500 — the size where 1%/5% sizing returns zero
 shares for nearly the whole universe — set `RS_MICRO_ACCOUNT_OVERRIDE=YES`

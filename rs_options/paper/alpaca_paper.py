@@ -12,8 +12,11 @@ from __future__ import annotations
 import json
 import os
 import urllib.parse
+import urllib.error
 import urllib.request
+import uuid
 
+ENTRY_TAG = "rs-entry-"      # client_order_id prefix of doctrine entries
 PAPER_URL = "https://paper-api.alpaca.markets"   # hard-coded, never overridden
 
 
@@ -82,9 +85,15 @@ class PaperBroker:
         "stops" were booked at -2R to -5R (RESEARCH_LOG 2026-12-10). GTC
         keeps the legs alive for the whole hold. The price of that is an
         entry that no longer expires by itself, so paper.daily cancels
-        any entry still unfilled after its one session (H15a intact)."""
+        any entry still unfilled after its one session (H15a intact).
+
+        Tagged with a client_order_id starting ENTRY_TAG, so a later run
+        can find and cancel an entry of ours that no ledger record points
+        to (a run that crashed between the order and the ledger save).
+        Orders placed by hand carry no tag and are never touched."""
         body = {
             "symbol": symbol, "qty": str(qty), "side": "buy",
+            "client_order_id": f"{ENTRY_TAG}{uuid.uuid4().hex}",
             "time_in_force": "gtc", "order_class": "bracket",
             "take_profit": {"limit_price": f"{target_price:.2f}"},
             "stop_loss": {"stop_price": f"{stop_price:.2f}"},
@@ -128,11 +137,32 @@ class PaperBroker:
             "time_in_force": "day",
         })
 
+    def cancel_order(self, order_id: str) -> bool:
+        """Ask the broker to cancel one order. False when it is already
+        gone: 404 (no such order) or 422 (no longer cancelable, e.g. a
+        bracket leg its sibling's cancel already took). Any other error
+        is raised. The cancel itself completes asynchronously."""
+        try:
+            self._req("DELETE", f"/v2/orders/{order_id}")
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 422):
+                return False
+            raise
+        return True
+
     def cancel_symbol_orders(self, symbol: str) -> int:
-        n = 0
-        for o in self.orders(status="open", symbols=symbol):
-            self._req("DELETE", f"/v2/orders/{o['id']}")
-            n += 1
+        """Cancel every open order for `symbol`. Bracket and OCO legs are
+        listed as their own rows and cancelling one can take its sibling
+        with it, so an order that is already gone is skipped, not fatal.
+        Every order is attempted; the first real error is raised after."""
+        n, errors = 0, []
+        for o in self.orders(status="open", symbols=symbol) or []:
+            try:
+                n += bool(self.cancel_order(o["id"]))
+            except Exception as e:
+                errors.append(e)
+        if errors:
+            raise errors[0]
         return n
 
     def close_position(self, symbol: str) -> dict:
