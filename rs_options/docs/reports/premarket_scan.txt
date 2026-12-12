@@ -1,13 +1,10 @@
-generated: 2026-12-11
+generated: 2026-12-12
 
-PRE-OPEN SCAN — 2026-12-11 (signals from the 2026-12-10 close)
+PRE-OPEN SCAN — 2026-12-12 (signals from the 2026-12-11 close)
 paper equity: $90,961.27
 
-CANDIDATES FOR TODAY (1):
-  ABBV  ref close 292.98  stop 285.66  target 314.94  (1R = 7.32)  score 6/10
-      pullback closed under the 20d SMA within 5 bars, reclaimed at 292.98 on 1.2x volume
-      volume profile: 16% of 60d volume sits ABOVE here, heaviest at 289.93  (context only, gates nothing)
-      option guidance: CALL, 21-60 DTE, delta ~0.6, strike near 293, spread <= 10%
+CANDIDATES FOR TODAY (0):
+  none — nothing passed breakout + regime + quality
 
 ORDERS QUEUED FOR THE OPEN (0): none
 
@@ -17,4 +14,4 @@ OPEN POSITIONS (0):
 OPTION POSITIONS (Robinhood): none on file.
   Add trades to paper/open_options.json to have them reviewed here each day.
 
-Read-only briefing — no orders placed by this run. The evening run trades and keeps the record.
+Briefing — no orders placed by this run; its only write is cancelling a stale entry (listed above, if any). The evening run trades and keeps the record.
