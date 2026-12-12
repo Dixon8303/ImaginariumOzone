@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-12T17:05:10Z",
+  "last_synced": "2026-12-12T18:05:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4642,7 +4642,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -4666,7 +4666,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T17:05:10Z"
+      "updated_at": "2026-12-12T18:05:10Z"
     },
     {
       "id": "EP92",
