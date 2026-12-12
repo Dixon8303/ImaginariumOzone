@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-12T10:35:16Z",
+  "last_synced": "2026-12-12T11:35:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4638,11 +4638,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -4666,7 +4666,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T04:05:17Z"
+      "updated_at": "2026-12-12T11:35:11Z"
     },
     {
       "id": "EP92",
@@ -4782,7 +4782,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -4806,7 +4806,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T10:05:10Z"
+      "updated_at": "2026-12-12T11:35:11Z"
     },
     {
       "id": "EP94",
