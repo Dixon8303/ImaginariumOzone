@@ -20,6 +20,8 @@ import json
 import sys
 from dataclasses import dataclass, field
 
+import pandas as pd
+
 from .rs_features import compute_features
 from .setups import detect_all
 from .store import DataStore
@@ -72,6 +74,7 @@ class Trade:
     score: int = 0          # opportunity score at signal (H17 sizing study)
     gap_pct: float = 0.0    # how far the fill opened above the signal close
     signal_date: str = ""   # joins signal-time measurements (H19 confluence)
+    r_denom: float = 0.0    # entry - initial stop (1R in price), H-32 context
 
 
 @dataclass
@@ -83,6 +86,7 @@ class BacktestResult:
     signal_dates: list = field(default_factory=list)   # for clustering (H16)
     thin_stop_signals: int = 0     # r_denom below the sanity floor (bad data)
     suspect_trades: list = field(default_factory=list)  # |R| beyond SUSPECT_R
+    dropped_at_end: int = 0        # positions still open when the run ended
 
     def per_score(self) -> dict:
         """Expectancy by opportunity-score bucket (H17). If conviction
@@ -185,13 +189,92 @@ def manage_position(pos: Position, bar) -> tuple:
     return None, None
 
 
+def atr14(bars) -> float | None:
+    """Simple mean of true range over the last 14 bars (Cutler's ATR,
+    the same formula as mve.exit_study.atr). None when too short."""
+    if len(bars) < 15:
+        return None
+    h, l, c = bars["high"], bars["low"], bars["close"]
+    prev = c.shift()
+    tr = pd.concat([h - l, (h - prev).abs(), (l - prev).abs()],
+                   axis=1).max(axis=1)
+    return float(tr.iloc[-14:].mean())
+
+
+def manage_with_policy(pos: Position, bar, policy: dict,
+                       trail_level: float | None = None) -> tuple:
+    """manage_position for a non-default exit policy (H-31).
+
+    `policy`: target_r (None = no target), max_hold, trail_lookback
+    (None = no trailing stop). `trail_level` is the lowest low of the
+    `trail_lookback` COMPLETED bars before this one, computed by the
+    caller, so the bar being examined never sets its own stop (LAW 11).
+    The stop only ever moves up. Same conservative ordering as
+    manage_position: gap-through, stop, target, time."""
+    if (policy.get("trail_lookback") and trail_level is not None
+            and trail_level == trail_level          # not NaN
+            and trail_level > pos.stop):
+        pos.stop = float(trail_level)
+    if bar["open"] <= pos.stop:
+        return float(bar["open"]), "gap_stop"
+    if bar["low"] <= pos.stop:
+        return pos.stop, "stop"
+    if policy.get("target_r") and bar["high"] >= pos.target:
+        return pos.target, "target"
+    if pos.bars_held + 1 >= policy["max_hold"]:
+        return float(bar["close"]), "time"
+    return None, None
+
+
+def manage_entry_day_bar(pos: Position, bar, has_target: bool = True) -> tuple:
+    """The entry day's own bar, examined once after the fill at the
+    open (H-30). Stop first, so a bar that touches both is a loss
+    (LAW 14). No gap-stop — the entry IS the open — and no time exit."""
+    if bar["low"] <= pos.stop:
+        return pos.stop, "stop_day1"
+    if has_target and bar["high"] >= pos.target:
+        return pos.target, "target_day1"
+    return None, None
+
+
 def run_backtest(store: DataStore, universe: list | None = None,
                  benchmark: str = BENCHMARK, sector_map: dict | None = None,
                  start: str | None = None, end: str | None = None,
                  active: tuple = ("RS-01", "RS-02"),
                  entry_filter=None, max_gap_pct: float | None = None,
-                 cost_bps: float = 0.0
+                 cost_bps: float = 0.0,
+                 manage_entry_day: bool = False,
+                 exit_policy: dict | None = None,
+                 runout: bool = False,
+                 stop_floor_atr: float | None = None,
+                 close_at_end: bool = False,
+                 detect_cache: dict | None = None,
                  ) -> BacktestResult:
+    # The parameters from manage_entry_day on default to the behaviour
+    # every earlier verdict was produced under, so those verdicts stay
+    # reproducible. The live scanner's signal path (ACTIVE_SETUPS with
+    # ENTRY_FILTERS) is reached with active=None, exactly as
+    # paper.daily calls detect_all.
+    #   manage_entry_day   H-30: examine the entry day's own bar after
+    #                      the fill (the default loop skips it entirely,
+    #                      so no trade can be stopped out on day one).
+    #   exit_policy        H-31: dict(target_r, max_hold, trail_lookback)
+    #                      instead of the adopted +3R / 15-bar exit.
+    #   runout             positions and pending entries from signals
+    #                      inside [start, end] are followed past `end`
+    #                      to their exit; no NEW signals after `end`.
+    #                      Without it a position still open at `end` is
+    #                      dropped, which would bias a long-hold policy.
+    #   stop_floor_atr     H-32: stop = min(invalidation, signal close -
+    #                      k x ATR14 at the signal bar), never closer.
+    #   close_at_end       H-31/H-32 continuous run: a position still open
+    #                      on the last session exits at that session's
+    #                      close as `end_of_data` instead of vanishing.
+    #                      Without it the count is kept in dropped_at_end.
+    #   detect_cache       a dict shared by runs over the SAME store and
+    #                      `active`: signal detection is a pure function of
+    #                      the bars up to the day, so arms that differ only
+    #                      in how positions are managed can reuse it.
     # Research evaluates ALL setups, including disabled ones — that is how
     # a killed setup earns its way back (LAW 20). The live scanner honors
     # setups.ACTIVE_SETUPS instead.
@@ -204,14 +287,43 @@ def run_backtest(store: DataStore, universe: list | None = None,
                 set(universe) | {benchmark} | set(sector_map.values())}
     bench = all_bars[benchmark]
     dates = [d for d in bench["trade_date"]
-             if (not start or d >= start) and (not end or d <= end)]
+             if (not start or d >= start)
+             and (runout or not end or d <= end)]
+    policy = exit_policy
+    target_r = (policy.get("target_r") if policy else TARGET_R)
+    trail_n = policy.get("trail_lookback") if policy else None
 
     by_date = {t: df.set_index("trade_date") for t, df in all_bars.items()}
+    # Lowest low of the N completed bars BEFORE each date (shift(1)).
+    trail = ({t: idx["low"].rolling(trail_n).min().shift(1)
+              for t, idx in by_date.items()} if trail_n else {})
+
+    def book(pos, d, exit_price, reason):
+        if cost_bps:
+            exit_price *= (1.0 - cost_bps / 10_000.0)
+        trade = Trade(
+            ticker=pos.ticker, setup=pos.setup, entry_date=pos.entry_date,
+            exit_date=d, entry=pos.entry, exit=exit_price,
+            r_multiple=round((exit_price - pos.entry) / pos.r_denom, 3),
+            exit_reason=reason, bars_held=pos.bars_held,
+            score=getattr(pos, "score", 0),
+            gap_pct=getattr(pos, "gap_pct", 0.0),
+            signal_date=pos.signal_date, r_denom=pos.r_denom)
+        # An |R| this size is a corrupt bar, not a market outcome.
+        # Quarantine rather than let one bad print poison every
+        # aggregate downstream — but keep it visible in summary().
+        if abs(trade.r_multiple) > SUSPECT_R:
+            result.suspect_trades.append(trade)
+        else:
+            result.trades.append(trade)
     result = BacktestResult()
     open_pos: dict = {}          # ticker -> Position
     pending: list = []           # signals awaiting next-open entry
 
     for d in dates:
+        past_end = bool(end) and d > end
+        if past_end and not open_pos and not pending:
+            break                      # runout finished: nothing left open
         # ── fill pending entries at today's open ─────────────────────
         still_pending = []
         for sig in pending:
@@ -236,20 +348,34 @@ def run_backtest(store: DataStore, universe: list | None = None,
             # r_denom: a worse fill is more risk to the same stop.
             if cost_bps:
                 entry *= (1.0 + cost_bps / 10_000.0)
-            r_denom = entry - sig["invalidation"]
-            if r_denom <= 0 or sig["ticker"] in open_pos:
+            # Both fill checks run against the signal's INVALIDATION,
+            # whatever protective stop follows (H-32): a fill at or below
+            # it is an invalidated entry, and a bar within 0.5% of it is
+            # suspect whichever stop is used afterwards.
+            check = entry - sig["invalidation"]
+            if check <= 0 or sig["ticker"] in open_pos:
                 result.skipped_signals += 1
                 continue
-            if r_denom < entry * MIN_R_DENOM_FRAC:
+            if check < entry * MIN_R_DENOM_FRAC:
                 result.thin_stop_signals += 1
                 continue
+            stop = sig.get("stop", sig["invalidation"])
+            r_denom = entry - stop
             pos = Position(
                 ticker=sig["ticker"], setup=sig["setup"],
                 signal_date=sig["date"], entry_date=d, entry=entry,
-                stop=sig["invalidation"], target=entry + TARGET_R * r_denom,
+                stop=stop,
+                target=(entry + target_r * r_denom if target_r
+                        else float("inf")),
                 r_denom=r_denom)
             pos.score = sig.get("score", 0)
             pos.gap_pct = (entry / sig["close"] - 1.0) if sig["close"] else 0.0
+            if manage_entry_day:
+                exit_price, reason = manage_entry_day_bar(
+                    pos, idx.loc[d], has_target=bool(target_r))
+                if exit_price is not None:
+                    book(pos, d, exit_price, reason)
+                    continue           # never becomes an open position
             open_pos[sig["ticker"]] = pos
         pending = still_pending
 
@@ -259,27 +385,19 @@ def run_backtest(store: DataStore, universe: list | None = None,
             if d not in idx.index or d == pos.entry_date:
                 continue
             bar = idx.loc[d]
-            exit_price, reason = manage_position(pos, bar)
+            if policy:
+                level = trail[ticker].get(d) if trail_n else None
+                exit_price, reason = manage_with_policy(pos, bar, policy,
+                                                        level)
+            else:
+                exit_price, reason = manage_position(pos, bar)
             pos.bars_held += 1
             if exit_price is not None:
-                if cost_bps:
-                    exit_price *= (1.0 - cost_bps / 10_000.0)
-                trade = Trade(
-                    ticker=ticker, setup=pos.setup, entry_date=pos.entry_date,
-                    exit_date=d, entry=pos.entry, exit=exit_price,
-                    r_multiple=round((exit_price - pos.entry) / pos.r_denom, 3),
-                    exit_reason=reason, bars_held=pos.bars_held,
-                    score=getattr(pos, "score", 0),
-                    gap_pct=getattr(pos, "gap_pct", 0.0),
-                    signal_date=pos.signal_date)
-                # An |R| this size is a corrupt bar, not a market outcome.
-                # Quarantine rather than let one bad print poison every
-                # aggregate downstream — but keep it visible in summary().
-                if abs(trade.r_multiple) > SUSPECT_R:
-                    result.suspect_trades.append(trade)
-                else:
-                    result.trades.append(trade)
+                book(pos, d, exit_price, reason)
                 del open_pos[ticker]
+
+        if past_end:
+            continue                   # runout: no new signals after `end`
 
         # ── detect new signals (point-in-time), enter at NEXT open ───
         bench_slice = bench[bench["trade_date"] <= d]
@@ -288,29 +406,60 @@ def run_backtest(store: DataStore, universe: list | None = None,
         for ticker in universe:
             if ticker in open_pos:
                 continue
-            df = all_bars.get(ticker)
-            if df is None:
-                continue
-            bars = df[df["trade_date"] <= d]
-            if len(bars) < MIN_HISTORY or bars["trade_date"].iloc[-1] != d:
-                continue
-            sector_ticker = sector_map.get(ticker)
-            sector = (all_bars[sector_ticker][all_bars[sector_ticker]["trade_date"] <= d]
-                      if sector_ticker in all_bars else None)
-            features = compute_features(bars, bench_slice, sector)
-            for hit in detect_all(bars, features, active=active):
+            key = (ticker, d, active, sector_map.get(ticker))
+            cached = detect_cache.get(key) if detect_cache is not None \
+                else None
+            if cached is not None:
+                hits, bars = cached, None
+            else:
+                df = all_bars.get(ticker)
+                if df is None:
+                    continue
+                bars = df[df["trade_date"] <= d]
+                if len(bars) < MIN_HISTORY or \
+                        bars["trade_date"].iloc[-1] != d:
+                    hits = []
+                else:
+                    sector_ticker = sector_map.get(ticker)
+                    sector = (all_bars[sector_ticker][
+                        all_bars[sector_ticker]["trade_date"] <= d]
+                        if sector_ticker in all_bars else None)
+                    features = compute_features(bars, bench_slice, sector)
+                    hits = [dict(h, atr14=atr14(bars)) for h in
+                            detect_all(bars, features, active=active)]
+                if detect_cache is not None:
+                    detect_cache[key] = hits
+            if hits and entry_filter is not None and bars is None:
+                df = all_bars[ticker]
+                bars = df[df["trade_date"] <= d]
+            for hit in hits:
                 if entry_filter is not None and not entry_filter(
                         ticker, bars, bench_slice):
                     result.filtered_signals += 1
                     break
                 result.signal_dates.append(d)
+                stop = hit["invalidation_price"]
+                if stop_floor_atr and hit.get("atr14"):
+                    stop = min(stop, hit["close"] - stop_floor_atr * hit["atr14"])
                 pending.append({"ticker": ticker, "setup": hit["setup_id"],
                                 "invalidation": hit["invalidation_price"],
+                                "stop": stop,
                                 "close": hit["close"],
                                 "score": hit.get("opportunity_score", 0),
                                 "date": d})
                 break                          # one signal per ticker per day
 
+    if close_at_end and dates:
+        last = dates[-1]
+        for ticker, pos in list(open_pos.items()):
+            idx = by_date[ticker]
+            held = idx.loc[:last]
+            if held.empty:
+                continue
+            book(pos, str(held.index[-1]), float(held["close"].iloc[-1]),
+                 "end_of_data")
+            del open_pos[ticker]
+    result.dropped_at_end = len(open_pos)
     return result
 
 

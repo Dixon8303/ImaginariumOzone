@@ -1,14 +1,27 @@
-# RS Options — H-24 / H-25 setup study (docs/PREREGISTERED.md).
+# RS Options — registered setup studies (docs/PREREGISTERED.md).
 # Manual-trigger only, same pattern as rs_expansion_study: backfills
 # ~20 years of daily bars from Stooq/Yahoo (reachable from Actions
-# runners, not from restricted-egress Claude sessions), runs the
-# registered walk-forward for both setups, and commits the report. The
-# study is run once per registration, read against the frozen
-# criterion, and closed.
+# runners, not from restricted-egress Claude sessions), runs the chosen
+# registered walk-forward, and commits the report. Each study is run
+# once per registration, read against the frozen criterion, and closed.
+#
+#   setup    H-24 / H-25 setup study   -> docs/reports/setup_study.txt
+#   realism  H-30 entry-day realism,
+#            H-31 trailing exit,
+#            H-32 2-ATR stop floor     -> docs/reports/realism_study.txt
+#
+# A run that does not finish produces no verdict and is re-run whole
+# (H-30 "Run"); never assemble a report from partial output.
 name: RS Setup Study
 
 on:
   workflow_dispatch:
+    inputs:
+      study:
+        description: "Which registered study to run"
+        type: choice
+        default: realism
+        options: [realism, setup]
 
 permissions:
   contents: write
@@ -20,7 +33,10 @@ concurrency:
 jobs:
   study:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # The realism study runs nine per-year arms over 18 test years plus
+    # three continuous arms; arms of one population share their signal
+    # detection, so roughly three detection passes in all.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
@@ -37,15 +53,27 @@ jobs:
           TICKERS=$(python -c "from mve.universe import expansion_required_tickers; print(' '.join(expansion_required_tickers()))")
           python -m mve.backfill --years 20 $TICKERS
 
-      - name: Run the registered setup study
+      - name: Run the registered study
         working-directory: rs_options
-        run: python -m mve.setup_study
+        run: |
+          if [ "${{ inputs.study }}" = "setup" ]; then
+            python -m mve.setup_study
+          else
+            python -m mve.realism_study
+          fi
 
       - name: Commit report
+        # Stage and commit BEFORE rebasing (the step above writes into the
+        # working tree; `git pull --rebase` refuses to run over unstaged
+        # changes). Rebase onto and push to the ref the run was started
+        # from, so a run dispatched from a branch lands there.
         run: |
           git config user.name "rs-paper-bot"
           git config user.email "noreply@github.com"
-          git add rs_options/docs/reports/setup_study.txt
-          git diff --cached --quiet || git commit -m "H-24/H-25 setup study report"
-          git pull --rebase origin main
-          git push
+          for f in rs_options/docs/reports/setup_study.txt \
+                   rs_options/docs/reports/realism_study.txt; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          git diff --cached --quiet || git commit -m "RS ${{ inputs.study }} study report"
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"
