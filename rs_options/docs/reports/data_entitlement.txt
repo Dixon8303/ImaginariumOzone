@@ -1,35 +1,37 @@
-generated: 2026-10-12
+generated: 2026-12-12
 
 H-27 GATE 1 DATA CENSUS — can this account reach a SIP-class tape?
 
-probe symbol: SPY   window: 5 minutes   stored: status codes and counts only
+probe symbol: SPY   window: 1 minutes   stored: status codes and counts only
 
 window         feed  endpoint  status  records 
 ------------------------------------------------------
-recent (30d)   iex   trades    200     100     
-recent (30d)   iex   quotes    200     100     
-recent (30d)   sip   trades    200     100     
-recent (30d)   sip   quotes    200     100     
-deep (400d)    iex   trades    200     100     
-deep (400d)    iex   quotes    200     100     
-deep (400d)    sip   trades    200     100     
-deep (400d)    sip   quotes    200     100     
+recent (30d)   iex   trades    200     33      
+recent (30d)   iex   quotes    200     10000   
+recent (30d)   sip   trades    200     2621    
+recent (30d)   sip   quotes    200     10000   
+deep (400d)    iex   trades    200     160     
+deep (400d)    iex   quotes    200     10000   
+deep (400d)    sip   trades    200     5393    
+deep (400d)    sip   quotes    200     10000   
 
 ======================================================
 
-SIP-class trades AND quotes returned records at both reaches.
+NO VERDICT — SIP cannot be distinguished from IEX.
 
-Gate 1's data requirement is therefore NOT ruled out on
-entitlement grounds. It is not yet satisfied either: the tape
-must still cover every scanned candidate from one consistent
-pull (LAW 18), and coverage on $2-$20 low-float names at
-RVOL >= 5 is a separate question this census does not answer.
+  both feeds hit the 10000 ceiling on recent (30d) quotes — the comparison carries no signal
 
-Gate 0's latency half stays UNMEASURED, deliberately. It must
-be measured on whichever execution path is actually chosen —
-not on paper-api.alpaca.markets, which performs no routing and
-would understate the envelope on the exact leg that matters.
+The SIP request returned records, but that is not by itself
+entitlement: a vendor may serve what the plan permits rather
+than refusing what it does not. SIP is consolidated across
+every venue and IEX is one venue holding a small share of it,
+so a genuine SIP tape comes back materially larger on the same
+window. Without that gap the two responses are consistent with
+a silent downgrade.
 
-Either way this census does not close Gate 0 by itself, and no
-number here may be composed into one. Recording the verdict in
-docs/PREREGISTERED.md is the operator's decision.
+This matters in the permissive direction. Reading it as
+entitlement would send the operator to buy a tick tape and
+build a study on a feed that cannot support Gate 1.
+
+H-27's disposition is unchanged. Re-run after widening the
+window or raising the ceiling so neither feed saturates.
