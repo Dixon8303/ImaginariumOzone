@@ -395,3 +395,68 @@ def test_closing_a_partial_entry_cancels_its_working_remainder():
     assert broker.cancelled_ids == ["ord-KO"]
     assert "KO" not in daily.load_ledger()["open"]
     assert "unfilled rest of its entry was cancelled" in report
+
+
+# ── second review round: stops being cancelled, splits ────────────────
+from paper.daily import adjust_for_splits, protective_stops  # noqa: E402
+
+
+@pytest.mark.parametrize("status,counts", [
+    ("held", True), ("new", True), ("accepted", True),
+    ("pending_cancel", False), ("canceled", False), ("expired", False)])
+def test_a_stop_being_cancelled_is_not_protection(status, counts):
+    class B(FakeBroker):
+        def orders(self, status="open", symbols=None, limit=50):
+            return [{"symbol": "KO", "side": "sell", "type": "stop",
+                     "qty": "47", "status": leg_status}]
+    leg_status = status
+    assert bool(protective_stops(B(), "KO")) is counts
+
+
+def split_case(broker_qty, broker_px):
+    ledger = ko(qty=47, entry=98.0, stop=95.0, target=104.0)
+    positions = {"KO": {"qty": str(broker_qty),
+                        "avg_entry_price": str(broker_px)}}
+    return ledger, positions
+
+
+def test_a_two_for_one_split_rescales_the_levels():
+    ledger, positions = split_case(94, 49.0)
+    notes = adjust_for_splits(ledger, positions, TODAY)
+    rec = ledger["open"]["KO"]
+    assert (rec["entry"], rec["stop"], rec["target"]) == (49.0, 47.5, 52.0)
+    assert rec["qty"] == 94 and rec["rearm"] is True
+    assert "split detected" in notes["KO"]
+
+
+def test_a_reverse_split_rescales_too():
+    ledger, positions = split_case(4, 1176.0)      # 1-for-12, cash in lieu
+    adjust_for_splits(ledger, positions, TODAY)
+    assert ledger["open"]["KO"]["stop"] == pytest.approx(95.0 * 12)
+
+
+@pytest.mark.parametrize("qty,px", [
+    (47, 98.40),       # an ordinary fill difference
+    (47, 60.0),        # price far off but shares unchanged: not a split
+    (94, 98.0),        # shares doubled at the same price: not a split
+])
+def test_nothing_that_is_not_a_split_is_rescaled(qty, px):
+    ledger, positions = split_case(qty, px)
+    assert adjust_for_splits(ledger, positions, TODAY) == {}
+    assert ledger["open"]["KO"]["stop"] == 95.0
+
+
+def test_split_through_the_run_rearms_instead_of_selling():
+    """Bars are split-adjusted, so without the rescale the close (~515 in
+    the fixture) would be read against pre-split levels."""
+    broker = FakeBroker(positions={"KO": {"qty": "20",
+                                          "avg_entry_price": "500.0",
+                                          "unrealized_pl": "0"}})
+    daily.save_ledger(ko(qty=10, entry=1000.0, stop=960.0, target=1120.0,
+                         entry_complete=True))
+    report = daily.run(broker, breakout_universe(), TODAY)
+    rec = daily.load_ledger()["open"]["KO"]
+    assert broker.closed_syms == []
+    assert rec["stop"] == pytest.approx(480.0) and rec["qty"] == 20
+    assert broker.ocos == [("KO", 20, 480.0, 560.0)]
+    assert "split detected" in report

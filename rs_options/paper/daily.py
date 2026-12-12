@@ -514,7 +514,55 @@ def protective_stops(broker, sym: str) -> list | None:
         flat.extend(o.get("legs") or [])
     return [o for o in flat
             if o.get("side") == "sell" and o.get("symbol", sym) == sym
-            and str(o.get("type", "")).lower() in ("stop", "stop_limit")]
+            and str(o.get("type", "")).lower() in ("stop", "stop_limit")
+            and str(o.get("status", "")).lower() not in NOT_PROTECTION]
+
+
+# Statuses an open-orders listing can still show for an order that will
+# not be there tomorrow. A stop being cancelled (an exit whose close was
+# refused, for one) is not protection: counting it reported "stop LIVE"
+# for a position about to go into the next session with no stop.
+NOT_PROTECTION = ("pending_cancel", "pending_replace", "canceled",
+                  "cancelled", "expired", "rejected", "replaced", "filled",
+                  "done_for_day")
+
+
+def adjust_for_splits(ledger: dict, positions: dict, today: str) -> dict:
+    """Rescale a position's ledger levels after a stock split.
+
+    The bars are split-adjusted; the ledger's entry, stop and target are
+    in the prices of the day they were set. After a 2:1 split the close
+    is half the stop, and the audit would read that as a stop breach and
+    sell a winning position. A split is recognised only when the
+    broker's cost basis agrees: its average entry differs from the
+    ledger's by more than 25% while shares x price is unchanged within
+    3% (what a split does and nothing else does). Entry, stop and target
+    are divided by the ratio, the quantity becomes the broker's, and the
+    position is marked for a stop re-armed at the new levels. Returns
+    {symbol: note}."""
+    notes = {}
+    for sym, rec in ledger["open"].items():
+        p = positions.get(sym)
+        if not p or rec.get("entry_estimated") or rec.get("fractional"):
+            continue
+        try:
+            q_b, px_b = float(p["qty"]), float(p["avg_entry_price"])
+            q_r, px_r = float(rec["qty"]), float(rec["entry"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if min(q_b, px_b, q_r, px_r) <= 0:
+            continue
+        f = px_r / px_b
+        if abs(f - 1.0) <= 0.25 or abs((q_b * px_b) / (q_r * px_r) - 1.0) > 0.03:
+            continue
+        for k in ("entry", "stop", "target"):
+            rec[k] = round(rec[k] / f, 4)
+        rec["qty"] = int(q_b)
+        rec["rearm"] = True
+        rec.setdefault("splits", []).append(dict(date=today, ratio=round(f, 4)))
+        notes[sym] = (f"split detected (x{f:.4g}): entry, stop and target "
+                      "rescaled; stop re-armed at the new levels")
+    return notes
 
 
 def audit_protection(broker, positions: dict, ledger: dict, all_bars: dict,
@@ -1448,6 +1496,7 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
                                          all_bars, today, session_open)
     partial_notes = settle_partial_entries(broker, ledger, positions,
                                            all_bars, today, session_open)
+    partial_notes.update(adjust_for_splits(ledger, positions, today))
     for sym in cancel_orphan_entries(broker, ledger):
         order_notes.append(f"{sym}: a working entry with no ledger record "
                            "(left by a run that crashed) was cancelled")
