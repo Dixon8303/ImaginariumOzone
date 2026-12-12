@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import math
 import os
-from datetime import date, timedelta
+from bisect import bisect_left, bisect_right
 
 from .backtest import DATA_ROOT, run_backtest
 from .expansion_study import coverage_check
@@ -176,6 +176,7 @@ def arm_stats(arm: dict, value=r_of) -> dict:
         thin=arm["thin"], dropped=arm["dropped"],
         suspect_n=len(arm["suspect"]),
         suspect_r=sum(x.r_multiple for x in arm["suspect"]),
+        suspect_names=[f"{x.ticker} {x.signal_date}" for x in arm["suspect"]],
         end_of_data=sum(1 for x in trades if x.exit_reason == "end_of_data"))
 
 
@@ -231,7 +232,8 @@ def paired(a: dict, b: dict, value=r_of, adjust: bool = False) -> dict:
 def drop_quarantined_pairs(a: dict, b: dict) -> tuple:
     """H-32: a trade quarantined (|R| > SUSPECT_R) in either arm removes
     its pair from BOTH arms' figures, because the quarantine is measured
-    in each arm's own R. Returns (a', b', removed_from_a, removed_from_b)."""
+    in each arm's own R. Returns (a', b', removed_from_a, removed_from_b,
+    sorted removed pair keys)."""
     bad = {(t.ticker, t.signal_date)
            for arm in (a, b) for t in arm["suspect"]}
 
@@ -244,7 +246,7 @@ def drop_quarantined_pairs(a: dict, b: dict) -> tuple:
         return dict(arm, windows=kept), removed
     a2, ra = strip(a)
     b2, rb = strip(b)
-    return a2, b2, ra, rb
+    return a2, b2, ra, rb, sorted(bad)
 
 
 def _t_words(t) -> str:
@@ -358,7 +360,10 @@ def percent_profile(trades: list) -> dict:
     total = sum(rs)
 
     def median(xs):
-        return xs[len(xs) // 2] if xs else None
+        n = len(xs)
+        if not n:
+            return None
+        return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
     return dict(
         win_rate=len(wins) / len(pct) if pct else None,
         avg_pct=sum(pct) / len(pct) if pct else None,
@@ -383,18 +388,22 @@ def stop_distance_pct(trades: list) -> float | None:
     return sum(ds) / len(ds) if ds else None
 
 
-def concurrency(trades: list) -> tuple:
-    """(average, 95th percentile) positions open per business day."""
+def concurrency(trades: list, sessions: list) -> tuple:
+    """(average, 95th percentile) positions open per trading session,
+    over EVERY session from the first test day to the last exit, the
+    sessions with nothing open included. Only trading sessions are
+    counted, so a holiday inside a hold is not a day."""
     if not trades:
         return None, None
-    counts: dict = {}
+    last = max(str(t.exit_date) for t in trades)
+    days = [d for d in sessions if d <= last]
+    if not days:
+        return None, None
+    counts = dict.fromkeys(days, 0)
     for t in trades:
-        d = date.fromisoformat(str(t.entry_date))
-        end = date.fromisoformat(str(t.exit_date))
-        while d <= end:
-            if d.weekday() < 5:
-                counts[d] = counts.get(d, 0) + 1
-            d += timedelta(days=1)
+        a, b = str(t.entry_date), str(t.exit_date)
+        for d in days[bisect_left(days, a):bisect_right(days, b)]:
+            counts[d] += 1
     vals = sorted(counts.values())
     return sum(vals) / len(vals), vals[int(0.95 * (len(vals) - 1))]
 
@@ -411,6 +420,10 @@ def run_study(store: DataStore) -> dict:
     splits = test_splits()
     bps = REALISTIC_BPS
     caches = {"live": _caches(), "unfiltered": _caches(), "h24": _caches()}
+    bench = store.bars(BENCHMARK) if store is not None else None
+    sessions = sorted(str(d) for d in bench["trade_date"]
+                      if str(d) >= splits[0][2]) \
+        if bench is not None and not bench.empty else []
     out = {"splits": len(splits), "universe": len(UNIVERSE), "bps": bps,
            "years": f"{TEST_YEARS[0]}-{TEST_YEARS[-1]}"}
 
@@ -450,11 +463,11 @@ def run_study(store: DataStore) -> dict:
         control_pct_day=arm_stats(control_arm, value=net_pct)["per_pday"],
         runner_pct=percent_profile(runner["trades"]),
         control_pct=percent_profile(control["trades"]),
-        runner_conc=concurrency(runner["trades"]),
-        control_conc=concurrency(control["trades"]))
+        runner_conc=concurrency(runner["trades"], sessions),
+        control_conc=concurrency(control["trades"], sessions))
 
-    v_arm, c_arm, removed_v, removed_c = drop_quarantined_pairs(floor_arm,
-                                                                control_arm)
+    v_arm, c_arm, removed_v, removed_c, removed_keys = \
+        drop_quarantined_pairs(floor_arm, control_arm)
     variant = arm_stats(v_arm, value=net_pct)
     control_pct = arm_stats(c_arm, value=net_pct)
     pair32 = paired(v_arm, c_arm, value=net_pct, adjust=True)
@@ -463,7 +476,8 @@ def run_study(store: DataStore) -> dict:
         raw_pair=paired(v_arm, c_arm, value=net_pct),
         verdict=judge_h32(variant, control_pct, pair32),
         removed=(removed_v, removed_c),
-        variant_r=arm_stats(v_arm),
+        removed_names=[f"{k[0]} {k[1]}" for k in removed_keys],
+        variant_r=arm_stats(v_arm), control_r=arm_stats(c_arm),
         variant_pct=percent_profile(variant["trades"]),
         control_profile=percent_profile(control_pct["trades"]),
         stop_dist=(stop_distance_pct(variant["trades"]),
@@ -482,6 +496,13 @@ def _line(name: str, s: dict, unit: str = "R", prof: dict | None = None) -> str:
     if unit == "%" and prof is not None:       # percent-quoting rule
         line += f"  win rate {_fmt(prof['win_rate'], '{:.0%}')}"
     return line
+
+
+def _quarantine(name: str, s: dict) -> str:
+    """Quarantined trades, counted, summed and named (H-31/H-32)."""
+    names = ", ".join(s["suspect_names"]) or "none"
+    return (f"quarantined {name} {s['suspect_n']} ({s['suspect_r']:+.1f}R: "
+            f"{names})")
 
 
 def _counts(name: str, s: dict) -> str:
@@ -547,11 +568,14 @@ def format_study(res: dict) -> str:
         else:
             n0, e0 = BASELINE
             cg = h["control_gross"]
+            diff = (f"{cg['n'] - n0:+d} trades, "
+                    + (f"{cg['exp'] - e0:+.3f}R" if cg["exp"] is not None
+                       else "n/a"))
             lines.append(f"  beside the committed baseline (n={n0}, {e0:+.3f}R "
                          f"gross, 2026-09-15): this run n={cg['n']}, "
-                         f"{_fmt(cg['exp'], '{:+.3f}R')}. It cannot match "
-                         "exactly (longer 2026 window, fresh pull); reported, "
-                         "never adjusted.")
+                         f"{_fmt(cg['exp'], '{:+.3f}R')}; difference {diff}. "
+                         "It cannot match exactly (longer 2026 window, fresh "
+                         "pull); reported, never adjusted.")
         n1, share, avg = h["day1"]
         lines += ["  context, never criteria:",
                   f"    trades ending on the entry day: {n1} "
@@ -581,7 +605,9 @@ def format_study(res: dict) -> str:
               f"{_fmt(h['runner']['per_pday'], '{:+.4f}R')}, control "
               f"{_fmt(h['control']['per_pday'], '{:+.4f}R')}",
               _pair_line("time-adjusted paired difference", h["pair"], "R"),
-              f"  VERDICT: {h['verdict'][0]} — {h['verdict'][1]}",
+              f"  VERDICT: {h['verdict'][0]} — {h['verdict'][1]}; "
+              + _quarantine("runner", h["runner"]) + ", "
+              + _quarantine("control", h["control"]),
               "  context only, never criteria (LAW 19/20):",
               "  " + _pair_line("raw paired difference", h["raw_pair"],
                                 "R").strip(),
@@ -612,18 +638,25 @@ def format_study(res: dict) -> str:
               _pair_line("time-adjusted paired difference", h["pair"], "%",
                          both),
               f"  VERDICT: {h['verdict'][0]} — {h['verdict'][1]}; "
-              f"quarantined pairs removed: variant {h['removed'][0]}, "
-              f"control {h['removed'][1]}",
+              + _quarantine("variant", h["variant"]) + ", "
+              + _quarantine("control", h["control"])
+              + f"; pairs removed: variant {h['removed'][0]}, control "
+              f"{h['removed'][1]} ({', '.join(h['removed_names']) or 'none'})"
+              f"; worst trade: variant {_fmt(vp['worst_pct'], '{:+.1f}%')}, "
+              f"control {_fmt(cp['worst_pct'], '{:+.1f}%')}" + both,
               "  context only, never criteria (LAW 19/20):",
               "  " + _pair_line("raw paired difference", h["raw_pair"], "%",
                                 both).strip(),
               f"    average stop distance: variant "
               f"{_fmt(h['stop_dist'][0], '{:.2f}%')}, control "
-              f"{_fmt(h['stop_dist'][1], '{:.2f}%')}; variant expectancy "
-              f"in its own R {_fmt(h['variant_r']['exp'], '{:+.3f}R')}"]
+              f"{_fmt(h['stop_dist'][1], '{:.2f}%')}; expectancy in "
+              f"each policy's own R: variant "
+              f"{_fmt(h['variant_r']['exp'], '{:+.3f}R')}, control "
+              f"{_fmt(h['control_r']['exp'], '{:+.3f}R')}"]
     lines += _profile("variant", vp)
     lines += _profile("control", cp)
     lines += [_counts("variant", h["variant"]),
+              _counts("control", h["control"]),
               "",
               "Each verdict is read against its registration and recorded "
               "there. H-30 is read on the wide exit only; if its primary "

@@ -196,7 +196,8 @@ def test_percent_profile_reports_frequency_and_medians():
     ts = [trade(entry=100.0, exit=x) for x in (112.0, 104.0, 99.0, 97.0)]
     p = percent_profile(ts)
     assert p["share_10pct_plus"] == 0.25 and p["win_rate"] == 0.5
-    assert p["median_win_pct"] == pytest.approx(12.0)
+    assert p["median_win_pct"] == pytest.approx(8.0)      # (4 + 12) / 2
+    assert p["median_loss_pct"] == pytest.approx(-2.0)    # (-3 + -1) / 2
     assert p["worst_pct"] == pytest.approx(-3.0)
 
 
@@ -243,9 +244,9 @@ def test_a_quarantined_trade_removes_its_pair_from_both_arms():
                    suspect=[bad])
     variant = dict(windows=[("2010", [partner, keep])], thin=0, dropped=0,
                    suspect=[])
-    v2, c2, rv, rc = rs.drop_quarantined_pairs(variant, control)
+    v2, c2, rv, rc, keys = rs.drop_quarantined_pairs(variant, control)
     assert [t.ticker for _, ts in v2["windows"] for t in ts] == ["K"]
-    assert (rv, rc) == (1, 0)
+    assert (rv, rc) == (1, 0) and keys == [("Q", "2010-05-05")]
 
 
 def test_history_must_reach_back_before_2009(tmp_path):
@@ -263,6 +264,23 @@ def test_history_must_reach_back_before_2009(tmp_path):
     st2 = DataStore(str(tmp_path / "b"))
     st2.ingest_bars(spy("2006-12-12"))
     assert rs.history_problem(st2) is None
+
+
+def test_concurrency_counts_every_session_including_empty_ones():
+    """One position Mon-Fri, three empty weeks, one more Mon-Fri: 10
+    position-sessions over 25 sessions is 0.4 open on average, not 1.0."""
+    import pandas as pd
+    sessions = list(pd.bdate_range("2010-01-04", "2010-02-05")
+                    .date.astype(str))
+    a = T(entry_date="2010-01-04", exit_date="2010-01-08")
+    b = T(entry_date="2010-02-01", exit_date="2010-02-05")
+    avg, p95 = rs.concurrency([a, b], sessions)
+    assert avg == pytest.approx(10 / 25) and p95 == 1
+    # a holiday is not a session, so it is never counted as a day open
+    no_mlk = [d for d in sessions if d != "2010-01-18"]
+    c = T(entry_date="2010-01-15", exit_date="2010-01-19")
+    # sessions Jan 4 - Jan 19 without the 18th: 11; open on 2 of them
+    assert rs.concurrency([c], no_mlk)[0] == pytest.approx(2 / 11)
 
 
 # ── wiring: each arm gets exactly its registered switches ────────────
@@ -327,7 +345,8 @@ def test_run_study_wires_the_registered_arms(monkeypatch):
     for phrase in ("H-30", "H-31", "H-32", "committed baseline",
                    "end_of_data", "time-adjusted paired difference",
                    "raw paired difference", "license nothing",
-                   "quarantined pairs removed"):
+                   "pairs removed", "quarantined runner", "worst trade",
+                   "difference"):
         assert phrase in text
 
 

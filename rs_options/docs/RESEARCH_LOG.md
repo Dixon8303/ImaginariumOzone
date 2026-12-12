@@ -2747,7 +2747,16 @@ Implementation notes:
   0 of 9,593 shared keys differing. The whole study is about three
   detection passes, roughly half an hour on Actions.
 
-768 tests passing (57 new). Run: Actions -> "RS Setup Study" -> Run
+Before the study was handed over, two independent reviewers checked the
+implementation against the frozen text. The backtester came through
+clean. Its default path gave trade lists identical to the committed
+version across 248 synthetic runs, and 1,724 trades replayed under the
+registered rules matched exactly. The shared detection cache changed
+nothing across 144 runs. Six report-level fixes followed, the largest
+being that "positions open at once" had skipped sessions with nothing
+open, which inflated the figure set against the 8-slot cap.
+
+769 tests passing (58 new). Run: Actions -> "RS Setup Study" -> Run
 workflow -> study: realism. The report lands in
 `docs/reports/realism_study.txt`; each verdict is then read against its
 registration and recorded there.
