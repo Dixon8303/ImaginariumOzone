@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-12T13:05:14Z",
+  "last_synced": "2026-12-12T14:05:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2229,7 +2229,7 @@
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -2265,7 +2265,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T06:35:13Z"
+      "updated_at": "2026-12-12T14:05:09Z"
     },
     {
       "id": "EP55",
@@ -4918,11 +4918,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -4946,7 +4946,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T04:05:17Z"
+      "updated_at": "2026-12-12T14:05:10Z"
     },
     {
       "id": "EP96",
@@ -7548,7 +7548,7 @@
       "id": "EP134",
       "number": 134,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -7576,7 +7576,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "ken_burns",
@@ -7612,7 +7612,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T04:05:17Z"
+      "updated_at": "2026-12-12T14:05:10Z"
     },
     {
       "id": "EP135",
