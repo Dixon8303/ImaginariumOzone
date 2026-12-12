@@ -305,6 +305,670 @@ accrual begins when it is, and the start date is recorded here then.
 
 ---
 
+## H-32 — A stop no closer than two ATRs: fewer stop-outs, more per trade?
+
+**Registered:** 2026-12-12, BEFORE any stop-floor code or run exists.
+H-30, H-31 and H-32 are registered in one commit, which precedes the
+implementation commit; git history is the timestamp. H-30 defines the
+terms this entry uses (live population, fixed test years, CR1 standard
+error, paired trades, the time-adjusted difference, judged windows);
+H-31 defines the continuous window design.
+
+**Provenance.** The operator asked for trading "without stops being hit
+all the time". In the first 24 paper trades the stops were not being
+hit. On the evidence so far they were not there after the entry day:
+RESEARCH_LOG 2026-12-10 infers this from prices and hold lengths, and
+the order audit that would confirm it has not yet been committed. The
+stops are live now, and the doctrine places them close. The stop is the
+lower of the 5-bar swing low and 0.99 x the signal close, so it can sit
+as little as 1% under the price; in the backtest a fill within 0.5% of
+it is skipped as a suspected bad bar (`MIN_R_DENOM_FRAC`; live has no
+such guard). On a stock whose ordinary day moves 2-3%, a 1% stop sits
+inside the noise. A wider stop has never been tested here. The
+2026-08-15 exit study's `atr_trail` used 2 x ATR as a TRAILING exit from
+the close, a different mechanism (it moves, this does not); it was
+watch-listed and never adopted, and is disclosed so this test is not
+read as blind to ATR.
+
+**Claim.** On the same entries, a stop no closer than 2 x ATR(14) below
+the signal close earns more net return per trade, in percent, than the
+doctrine's stop, beyond what its longer holds would earn anyway, and
+does not earn less per position-day.
+
+### Frozen rules
+
+**Entries: unchanged.** H-30's primary population exactly: the live
+scanner's path, `detect_all` with `active=None` at this commit
+(`ACTIVE_SETUPS` = RS-02 + H-25, RS-02 under H2b + H4b), next-open fill
+under the H15a 2% cap, one position per ticker.
+
+**The one change: the protective stop.** Stop = the lower of the
+signal's invalidation price and (signal close - 2.0 x ATR14). ATR14 is
+the simple mean of true range over the 14 bars ending on the signal
+bar, the same Cutler ATR `mve/exit_study.py` computes. It is known at
+the signal close, so there is no look-ahead (LAW 11). A ticker with
+fewer than 15 bars of history keeps its invalidation stop. The stop is
+never closer than the invalidation. 2.0 is a common practitioner choice
+and the multiplier of the watch-listed `atr_trail`; it is taken as
+given and may not be varied.
+
+**Entry checks stay on the invalidation, in BOTH arms.** A fill at or
+below the signal's invalidation price, or within 0.5% of it
+(`MIN_R_DENOM_FRAC`), is skipped by both arms. The doctrine calls such
+an entry invalidated, and the guard exists to catch corrupt bars, which
+are corrupt whichever stop follows. The variant therefore takes exactly
+the fills the control takes; only the protective stop, and with it R and
+the target, differ.
+
+**Consequences accepted, not tuned.** R is redefined by the wider stop,
+so the target, entry + 3 x (entry - stop), moves out with it. The
+15-bar time exit is unchanged. The entry day is managed as H-30 freezes
+it.
+
+**Why the arms still trade different sets, and why pairing.** A paired
+trade is identical in both arms until the price either falls between the
+two stops or reaches the control's nearer target. From then on the
+variant exits no earlier than the control, so one position per ticker
+can let the control take a later signal on that ticker that the
+variant, still holding, cannot. The precision clauses are therefore
+judged on paired trades, and each arm's unpaired count is reported.
+
+**Quarantine.** The |R| > 50 (`SUSPECT_R`) quarantine marks a corrupt
+bar, not a result, but it is measured in each arm's own R, so one print
+could be quarantined in the control's tighter unit and kept in the
+variant as a percent loss. A trade quarantined in either arm removes
+its pair (same ticker, same signal date) from both arms' figures. Each
+arm's quarantined and removed trades are counted and named in the
+verdict line, and none is restored by hand.
+
+**Windows.** H-31's continuous design over H-30's fixed test years.
+
+**Control.** H-31's control arm, unchanged: the doctrine's stop, +3R,
+15 bars, entry day managed. Same run, same pull, same windows.
+
+**Why percent, not R.** R cannot compare two different stops, because a
+wider stop changes the unit. The live account is sized at 1% of equity
+at risk, capped at 5% of equity in notional, and the cap bound on 23 of
+the first 24 orders. A 2-ATR stop is expected to sit several percent
+away (an estimate; the report gives the average stop distance), far
+short of the 20% beyond which the cap stops binding. A trade therefore
+earns about 5% of equity times its percent move, whatever its R. The
+comparison is in **net percent per trade**, `(exit / entry - 1) x 100`,
+with the 5 bp per side (`REALISTIC_BPS`) that `run_backtest` charges
+when given `cost_bps` built into both prices.
+
+### Success criterion, fixed now
+
+Definitions are H-30's: paired trades, the time-adjusted difference (in
+percent here), judged windows (both arms hold >= 10 trades in the
+window), and the CR1 standard error with the test window as the unit.
+**Position-days** are the sessions a position was held, the entry day
+counted as one (bars held + 1).
+
+- **CONFIRMED (adoption-eligible)** requires ALL of:
+  1. variant net average return per trade **>= control + 0.20
+     percentage points**;
+  2. variant **total net percent**, summed over every test-window trade,
+     **>= the control's**;
+  3. variant **net percent per position-day** (total net percent /
+     total position-days) **>= the control's**;
+  4. on paired trades, the mean **time-adjusted difference** variant -
+     control has **t >= 2.0** (`T_SIGNIFICANT`, CR1, window as unit);
+  5. that time-adjusted difference is **positive in >= half of judged
+     windows**;
+  6. **n >= 300** variant trades.
+- **FAILED** if n >= 300 and any clause is missed.
+- **INCONCLUSIVE** below n = 300, or if no window can be judged.
+
+**Why these clauses.** +0.20 percentage points is H-31's +0.05R in
+money: at the forward record's median stop, about 3.8% below the close
+(0.19% of equity at risk under the 5% cap, RESEARCH_LOG 2026-12-10),
+0.05R is about 0.19 percentage points. For scale, the doctrine's return
+per trade is +0.12R gross on the unfiltered H-26 baseline, about +0.09R
+after 5 bp per side (`docs/reports/setup_study.txt`,
+`robustness.txt`), roughly +0.3% to +0.45% on stops 3-5% away. It is the
+smallest gain worth changing how every stop is placed. A wider stop
+makes the target farther and the hold longer, so clause 3 stops a
+variant from winning per trade while earning less per slot: the live
+book holds at most 8 stocks (`MAX_OPEN`) and the backtest has no cap.
+Clause 4 is the precision clause, time-adjusted because the wider stop
+holds trades longer, and a longer hold earns the sample's drift whether
+or not the stop is better placed. Clause 6 only guards against a broken
+run.
+
+**Reported as context, never criteria (LAW 19, LAW 20):**
+- the share of trades that exit at the stop under each policy (reasons
+  `stop`, `gap_stop`, `stop_day1`), which answers the operator's "stops
+  hit" question directly;
+- win rate, mean and median winner and loser in percent, the worst
+  trade, and the share of trades ending at or above +10%;
+- average stop distance in percent, expectancy in each policy's own R,
+  and average bars held;
+- the raw (not time-adjusted) paired difference with its t;
+- the time-adjusted paired difference over 2009-2020 and 2021-2026
+  separately;
+- the count of unpaired trades in each arm, `end_of_data` exits, and
+  quarantined and removed trades.
+
+No percent return (a gain, a loss, or a difference between arms, in
+percent) is quoted in a report, digest or verdict line without that
+arm's average net percent per trade and its win rate on the same line.
+Shares of trades and stop distances are not returns and are exempt.
+
+**What the wider stop costs, stated now.** Under notional sizing a wider
+stop puts more dollars at risk per trade. A 6% stop on a 5% position
+risks 0.3% of equity where a 3% stop risks 0.15%. That stays far inside
+the 1% per-trade limit, but each losing trade costs more even as fewer
+trades lose. The criterion measures the net of both effects. It does
+not measure a worse worst case, so the largest loss in percent under
+each policy is reported beside the verdict.
+
+**Multiple comparisons.** H-30, H-31 and H-32 run in one study. Each is
+judged only on its own frozen criterion, and none may be adopted
+because another failed. If both H-31 and H-32 confirm, they are separate
+decisions. Their combination has not been tested and may not be
+assumed. **If H-30's primary line reads FAILS, CONFIRMED here licenses
+nothing:** a different stop on entries whose validation has failed is a
+new doctrine, not a rescue of the old one.
+
+**What the backtest does not model.** Everything H-30 lists under that
+heading applies here except its item 6, which the continuous windows
+replace: no position is dropped at a year end.
+
+**CONFIRMED licenses** eligibility for an operator decision to change
+how stops are placed, and nothing automatic: paper first, tracked under
+its own label.
+
+**What may NOT be done before the verdict.** No change to
+`INVALIDATION_LOOKBACK`, the 0.99 floor, or any live stop.
+
+**Run.** As H-30 states it.
+
+**Status:** OPEN — registered, implementation and study to follow.
+
+---
+
+## H-31 — Letting winners run: a 10-bar-low trailing exit
+
+**Registered:** 2026-12-12, BEFORE any exit-policy parameter, harness or
+backtest for this variant exists. It is registered with H-30 and H-32
+in one commit that precedes the implementation commit; git history is
+the timestamp. H-30 defines the live population, the fixed test years,
+the CR1 standard error, paired trades, the time-adjusted difference and
+judged windows.
+
+**Provenance.** The operator asked for research into strategies that
+"get 10-15% per trade". On this doctrine's own numbers the average trade
+is about +0.12R gross, and with stops 3-5% below entry that is roughly
+half a percent. Only a trade that reaches the +3R target makes 9-15%,
+and the target caps it there. The per-trade size a strategy can reach is
+set by its EXIT. The exit-policy study of 2026-08-15 chose "wide" (+3R
+target, 15 bars) from four policies on about 150 RS-02 signals from
+2021-2026. An anchored-VWAP trail was run the same day and rejected, and
+two partial-exit variants (H12) were added to the same module on
+2026-08-17 with no verdict recorded. Every one of the seven policies now
+in `exit_study.POLICIES` ends within 20 bars, and two of them are
+trailing exits with no target. One, `atr_trail` (a 2 x ATR trail with a
+20-bar cap), scored best on that study's 2025-2026 test (+0.198R on 52
+trades) and was watch-listed for re-test on new out-of-sample data. No
+exit that can hold a winner past four weeks has been tested. **This
+test is not blind:** the 2021-2026 windows both chose the control and
+glimpsed a trailing exit doing well. No exit-study run on the test
+windows before 2021 is recorded, and clause 5 below requires the
+advantage to hold there.
+
+**Claim.** On the live doctrine's entries, replacing the +3R target and
+15-bar time exit with a 10-bar-low trailing stop raises net expectancy
+per trade beyond what its longer holds would earn anyway, without
+lowering the total net R the book earns or the net R it earns per
+position-day.
+
+### Frozen rules
+
+**Entries: unchanged.** H-30's primary population exactly: `detect_all`
+with `active=None` at this commit (`ACTIVE_SETUPS` = RS-02 + H-25, RS-02
+under H2b + H4b), next-open fill, H15a 2% entry cap, one position per
+ticker. A study that passes `active` explicitly gets unfiltered RS-02
+and is not this population.
+
+**Initial stop: unchanged.** The signal's invalidation price. R is
+measured against the initial stop throughout.
+
+**Entry day.** Managed as H-30 freezes it: after the fill at the open,
+the entry day's own bar can stop the trade at the initial stop. There
+is no target, so nothing else can end it on the entry day.
+
+**Trailing stop.** From the first bar AFTER the entry day, before that
+bar is examined, the stop is raised to the lowest LOW of that ticker's
+10 bars immediately before it in the pull, if that is higher than the
+current stop. The stop never moves down. The 10 bars may include the
+entry day and bars from before the entry. Because the level comes from
+completed bars only, the bar being examined never sets its own stop
+(LAW 11). Live, the level can be computed after each close and re-armed
+before the next open, the cadence the evening run already keeps.
+
+**Exit.** On each bar after the entry day, in this order:
+1. a bar that opens at or below the stop exits at the open;
+2. a bar whose low is at or below the stop exits at the stop;
+3. on the 60th session after the entry day, counted as `MAX_HOLD_BARS`
+   counts its 15 (the entry day not counted), the trade exits at that
+   bar's close.
+
+There is no profit target.
+
+**Why these numbers.** A 10-bar low is the textbook short-term
+trend-following exit (the Donchian channel exit of the Turtle rules),
+and 60 sessions is one quarter. Both are taken as given. Neither is
+chosen on this data, and neither may be varied after the run.
+
+**Control.** The adopted wide exit (+3R, 15 bars) with the same
+entry-day management, in the same continuous run on the same pull.
+
+**Windows, and positions open at the end.** Both policies run as ONE
+continuous backtest over H-30's fixed test years. It starts at the first
+session of 2009 and takes no new signal after 2026-12-31. Signals, fills
+and the one-position-per-ticker rule carry across year ends. Each trade
+belongs to the calendar year of its signal date, and those years, 2009
+through 2026, are the test windows the criterion judges (so a signal on
+a year's last session counts in that year, whenever it fills). A
+position still open after the benchmark's last session in the pull exits
+at the close of its ticker's last bar on or before that session, is
+counted, and is labelled `end_of_data`, its bars held being the sessions
+managed until then; each arm's count is reported. (A signal on that last
+session has no next open and is not taken.) This departs on purpose from
+the per-year runs of H-24 to H-26 and of H-30. `run_backtest` drops a
+position still open on a window's last day without recording it. A
+60-session hold entered in a year's last quarter would then vanish while
+it was still running, which removes the runner's surviving trades, its
+winners, far more often than the 15-bar control's. Nothing is fitted on
+a training span in this study, so one continuous pass is the same out-
+of-sample evidence without that bias. The control here therefore differs
+slightly from H-30's managed arm.
+
+**Instruments and data.** The 38-name tradeable `UNIVERSE` at this
+commit, from the pull H-30 describes. The corrupt-bar guards apply to
+both arms exactly as in `run_backtest`, including the |R| > 50
+(`SUSPECT_R`) quarantine. Without a target a real trade can reach that
+level, so quarantined trades are counted and summed per arm in the
+report and named in the verdict line. None is restored by hand after
+the run.
+
+**Friction.** Judged NET at 5 bp per side (`REALISTIC_BPS`), charged the
+way `run_backtest` charges it, in both arms.
+
+### Success criterion, fixed now
+
+Definitions are H-30's: paired trades (both arms took them: same
+ticker, same signal date), the time-adjusted difference (in R here),
+judged windows (both arms hold >= 10 trades in the window), and the CR1
+standard error with the test window as the unit. **Position-days** are
+the sessions a position was held, the entry day counted as one (bars
+held + 1).
+
+- **CONFIRMED (adoption-eligible)** requires ALL of:
+  1. runner net expectancy per trade **>= 0R** and **>= control net
+     expectancy + 0.05R**;
+  2. runner **total net R**, summed over all test windows, **>= the
+     control's**;
+  3. runner **net R per position-day** (total net R / total
+     position-days) **>= the control's**;
+  4. on paired trades, the mean **time-adjusted difference** runner -
+     control has **t >= 2.0** (`T_SIGNIFICANT`, CR1, window as unit);
+  5. that time-adjusted difference is **positive in >= half of judged
+     windows** AND **positive pooled over all paired trades signalled
+     in 2009 through 2020**;
+  6. **n >= 300** runner trades.
+- **FAILED** if n >= 300 and any clause is missed.
+- **INCONCLUSIVE** below n = 300, or if no window can be judged.
+
+**Why these clauses.** +0.05R is H-26's tolerance, used here as the
+smallest gain worth a doctrine change. Holding three to four times
+longer means each ticker takes fewer trades, since one position per
+ticker is the rule, so expectancy per trade can rise while the book
+earns less: clause 2. The backtest has no cap on open positions, while
+the live book holds at most 8 stocks (`MAX_OPEN`). On the unfiltered
+H-26 baseline's rate (2,968 trades over 18 test years) and RS-02's
+12.3-bar average hold in the committed 20-year backtest
+(`docs/reports/backtest.txt`), a control like this one averages roughly
+8 positions open (an estimate from a related population), so an
+uncapped total can rise only on capacity the live book does not have.
+Once slots are full, what the book earns is what each slot-day earns:
+clause 3, in R like every clause here. Under the binding 5% notional
+cap the money unit is percent (H-32, "Why percent, not R"), so net
+percent per position-day is reported beside it. Clause 4 is the
+precision clause, and it is time-adjusted. A hold that runs longer earns
+the sample's upward drift whatever the exit does, so the margin of
+clause 1, the total of clause 2 and the raw paired difference can all
+be met by an exit with no skill, and clause 3 by fewer round trips per
+day. The runner must earn more than its extra days would have earned at
+the control's own rate. The window is the unit because 38 names trade
+the same tape and trend years cluster: in the committed H-25 study the
+per-window means spread 0.23R, against roughly 0.12-0.15R that
+per-trade noise alone would give at a per-trade spread of 1.2-1.5R (an
+estimate: the committed report gives no per-trade spread). Pairing
+removes the noise the arms share, because they are identical until the
+trailing level first rises or the control's target or time exit fires.
+Clause 5 applies the house rule that one lucky year must not carry a
+verdict to the quantity being claimed, and its 2009-2020 half answers
+the disclosure in the provenance. This is the program's eighth exit
+policy, and the 2026-08-17 multiple-comparisons guard requires the bar
+to rise with the number of questions asked. **Why n >= 300 is not the
+precision clause:** the runner will take far more than 300 trades, so
+the floor only guards against a broken run.
+
+**If H-30's primary line reads FAILS, CONFIRMED here licenses
+nothing.** A runner that clears this bar on entries whose validation has
+failed is a new doctrine, not a rescue of the old one. H-31 and H-32
+are separate decisions. Their combination has not been tested and may
+not be assumed.
+
+**Reported as context, never criteria (LAW 19, LAW 20):**
+- net percent per trade for both arms side by side, with the mean and
+  median winner and loser, the win rate, and the share of trades ending
+  at or above +10% (the operator's question, answered as a frequency);
+- net percent per position-day for both arms;
+- average bars held, and the share of total R carried by the best 5% of
+  trades;
+- the average and 95th-percentile number of positions open at once in
+  each arm;
+- the raw (not time-adjusted) paired difference with its t;
+- the time-adjusted paired difference over 2009-2020 and 2021-2026
+  separately;
+- `end_of_data` exits, quarantined trades, and unpaired trades in each
+  arm.
+
+No percent return (a gain, a loss, or a difference between arms, in
+percent) is quoted in a report, digest or verdict line without that
+arm's average net percent per trade and its win rate on the same line.
+Shares of trades are not returns and are exempt. The percentages are
+reported because the operator asked in percent. They are not evidence
+of edge: a wider exit makes winners larger by construction.
+
+**What the backtest does not model, stated so the result is not
+over-read.** Everything H-30 lists under that heading applies except its
+item 6: here no position is dropped at a year end, and one still open
+at the end of the pull closes as `end_of_data`. In addition, the
+backtest has no cap on simultaneous positions; clause 3 is the
+criterion's answer to that, and a replay capped at 8 slots is not built
+here. Nor does it model the options overlay. A 60-session hold runs
+about twelve weeks, past the 21-60 DTE contracts the doctrine buys
+(`chain_select.DTE_RANGE`), so CONFIRMED speaks to the stock exit only.
+An options version would need its own entry.
+
+**CONFIRMED licenses** eligibility for an operator decision to change
+the exit doctrine, and nothing automatic. A new exit is a doctrine
+change: paper first, forward-tracked under its own label.
+
+**What may NOT be done before the verdict.** No change to `TARGET_R`,
+`MAX_HOLD_BARS`, the bracket's target, or any live exit. The work exists
+as study code and nothing else. The study adds its rules as opt-in
+parameters of `run_backtest` whose defaults reproduce today's loop, so
+`TARGET_R`, `MAX_HOLD_BARS` and every existing backtest test stay as
+they are.
+
+**Run.** As H-30 states it.
+
+**Status:** OPEN — registered, implementation and study to follow.
+
+---
+
+## H-30 — The doctrine's edge survives a stop that is live on the entry day
+
+**Registered:** 2026-12-12, BEFORE the backtester can manage the entry
+day and before any run that does. It is registered with H-31 and H-32 in
+one commit that precedes the implementation commit; git history is the
+timestamp.
+
+**Provenance.** Found from the forward record on 2026-12-10. Two of the
+24 trades in the paper account's forward record (AAPL filled 2026-10-01,
+UNH filled 2026-11-17; the ledger dates them by signal, 2026-09-30 and
+2026-11-16) were stopped out on the day they were filled. In
+`mve/backtest.py` no trade can end that way. The position loop skips
+the entry day (`d == pos.entry_date: continue`), so after the fill at
+the open the rest of that session is never examined. A trade that dips
+through its stop on day one and recovers is carried at whatever it
+later becomes, where a live stop sells it for about -1R. Every verdict
+behind the live doctrine's entries was produced by that loop: RS-02's
+walk-forward, the H2b, H4b and H15a adoptions, H-23, H-24, H-25, H-26,
+and the +0.12R baseline. The exception is the 2026-08-15 exit-policy
+study that chose the +3R / 15-bar exit. `exit_study.simulate` replays
+each path from the entry bar, so there day one could stop a trade and
+counted as the first of the 15 bars. The stop sits as little as 1% under
+the signal close, so this is not a rare path. UNH is also a trade the
+backtest would never have taken. It opened 3.3% below its signal close,
+0.34% above its stop, inside the 0.5% thin-stop guard, and its stop
+filled 0.27% below the stop price for -1.81R (a paper fill). Half of the
+motivating evidence therefore comes from the guard and from slippage,
+which this entry leaves in place.
+
+**Claim.** With the entry-day bar managed, the live doctrine's pooled
+out-of-sample expectancy is still non-negative after costs.
+
+### Frozen rules
+
+**The one change.** On the entry day, after the fill at the open, that
+day's bar is examined once. If its low is at or below the stop, the
+trade exits at the stop. Otherwise, if its high is at or above the
+target, it exits at the target. The stop is checked first, so a bar that
+touches both is a loss, the same conservative ordering `manage_position`
+already uses (LAW 14). There is no gap-stop on the entry day, because
+the entry IS the open, and no time exit. A trade that ends on the entry
+day is labelled `stop_day1` or `target_day1` and recorded with 0 bars
+held.
+
+**Everything else is exactly as it was.** Entry at the next open under
+the H15a 2% cap; stop at the signal's invalidation; +3R target; time exit
+at the close of the 15th session after the entry day, the entry day not
+one of the 15. One position per ticker, and the corrupt-bar guards stay.
+A trade stopped on day one frees its ticker from its entry day, up to 15
+sessions sooner than the control's copy of it, so later signals on that
+ticker may now be taken. That is how the live book would behave, and it
+is intended. The check enters `run_backtest` as an opt-in parameter
+whose default is today's loop. The control is that default, and the
+existing backtest tests pass unchanged, including the one that pins
+every exit after its entry date.
+
+**The test years, fixed now: 2009 through 2026.** They are the years
+`yearly_splits` (`MIN_TRAIN_YEARS` = 3) gives for a 20-year pull taken
+in 2026. The study passes them explicitly, because a pull taken on or
+after 2027-01-01 would start later and `yearly_splits` would then drop
+2009 and add a 2027 stub. The 2026 window ends at 2026-12-31 or at the
+pull's last bar if that is earlier, and no signal after 2026-12-31 is
+taken. The pull must begin on or before 2007-01-31, giving at least two
+years of history before 2009 as the 2026 pull does; a pull that starts
+later aborts the study (LAW 18) and the backfill is re-run deeper. H-31
+and H-32 use the same years.
+
+**Control.** The unmodified loop, in the same run on the same pull, so
+the report states how much of the previously reported expectancy came
+from the unexamined entry day. Window boundaries are as in H-24, H-25
+and H-26: each test year runs on its own, and a position still open on
+its last bar is dropped, in both arms. Each arm's count of dropped
+positions is reported.
+
+**Judged populations, each with its own verdict line.**
+- **Primary — the live doctrine:** the signals the live scanner trades,
+  i.e. `detect_all` called with `active=None` at this commit:
+  `ACTIVE_SETUPS` (RS-02, H-25) with `ENTRY_FILTERS` applied (H2b + H4b
+  on RS-02; H-25 carries its filters inside its detector), every fill
+  under the H15a cap (`MAX_ENTRY_GAP`).
+- **Secondary — H-24 alone,** run as the H-24/H-25 setup study ran it
+  (`mve/setup_study.py`, run 2026-08-29, verdict recorded 2026-09-02):
+  `active=("H-24",)`, its own positions, H2b inside its detector, no H4b,
+  H15a cap, net, entry day managed. H-24 is CONFIRMED but inactive, and
+  this bears directly on whether it should ever be activated. It is
+  judged by the same criterion. It cannot change the primary verdict,
+  and its SURVIVES cannot license activation while the primary reads
+  FAILS.
+
+**The unfiltered pool, run beside as context only.** The same setups
+without `ENTRY_FILTERS` (`active=tuple(ACTIVE_SETUPS)`), the population
+behind the committed 2,968-trade, +0.123R gross baseline in
+`docs/reports/h26_study.txt`, through both arms, gross and net. Its
+control, gross, is reported beside that baseline. It cannot match it
+exactly: that report was produced on 2026-09-15, so this run's 2026 test
+window is about three months longer and comes from a fresh pull. The
+difference is reported, never adjusted, and no window is cut to make the
+two agree. The H-23 and H-26 studies ran RS-02 without H2b/H4b (H-23
+without H15a as well), so the primary control will not reproduce their
++0.123R (H-26) to +0.136R (H-23, `docs/reports/expansion_study.txt`);
+this line makes the comparison like for like. It cannot change any
+verdict.
+
+**The H-26 cohort is not judged here.** Its committed candidates-only
+edge is +0.039R gross at n = 880, roughly +0.01R after costs, the
+thinnest in the program, and it rests on the loop this entry tests. A
+primary SURVIVES does not lift the block on adopting it. That needs its
+own registration and a run with the entry day managed.
+
+**Instruments and data.** The 38-name tradeable `UNIVERSE` at this
+commit, from a single 20-year daily pull, TEST windows only. A coverage
+problem aborts the study (LAW 18).
+
+**Friction.** Judged NET at 5 bp per side (`REALISTIC_BPS`), charged as
+`run_backtest` charges it, in BOTH arms. Earlier verdicts were judged
+gross; H-24 and H-25 reported net beside them
+(`docs/reports/setup_study.txt`), while the committed H-23 and H-26
+reports carry no net figure. Judging net here is a deliberate departure,
+required by LAW 5 and LAW 14, and it cuts against the claim: on the
+committed numbers it costs about 0.03R per trade.
+
+### Success criterion, fixed now
+
+For each judged population, with the entry day managed:
+
+- **SURVIVES** requires net expectancy **>= 0R** at **n >= 50** closed
+  trades AND net expectancy positive in **>= half of judged test
+  windows** (a window is judged at >= 10 trades).
+- **FAILS** if n >= 50 and either clause is missed.
+- **INCONCLUSIVE** below n = 50, or if no window can be judged.
+
+The threshold is the house's own from H-24 and H-25. Applying it net
+raises the bar by the cost of trading, about 0.03R per trade, and in no
+other way. The question is whether the validation those entries
+received still stands once the stop is live and costs are paid, not
+whether a higher bar can be cleared.
+
+**Uncertainty, fixed now and printed on every verdict line.** Trades on
+38 names over the same years are not independent: in the committed H-25
+study the per-window means spread 0.23R, against roughly 0.12-0.15R
+that per-trade noise alone would give at a per-trade spread of 1.2-1.5R
+(an estimate: the committed report gives no per-trade spread). Each
+verdict line therefore carries the pooled net expectancy's standard
+error with the test window as the unit (CR1):
+
+  SE = sqrt( G/(G-1) x sum over windows g of ( sum over trades i in g
+  of (r_i - r_bar) )^2 ) / N,
+
+over the N trades the expectancy is computed on, r_bar being that
+expectancy, and the G test windows that hold at least one of them, and
+t = expectancy / SE. A window too small to be judged still counts as a
+cluster; the >= 10-trade rule applies only to the breadth clauses. With
+fewer than two such windows t is not computed: H-30's line then reads
+"not distinguishable from zero", and clause 4 of H-31 and H-32 is not
+met. If |t| < 2.0 (`T_SIGNIFICANT`), the line reads "SURVIVES — not
+distinguishable from zero" or "FAILS — not distinguishable from zero".
+The thresholds above decide the verdict; t decides only how it may be
+described.
+
+**Terms H-31 and H-32 share.**
+- **Paired trades** are the trades both arms took: same ticker, same
+  signal date. Each pair belongs to the window of its signal date.
+  Trades only one arm took are counted and reported, never dropped
+  silently.
+- **The time-adjusted difference** of a paired trade in window g is
+  (variant result - control result) - rho_g x (variant position-days -
+  control position-days). rho_g is the control arm's net result summed
+  over all its trades in window g, divided by their position-days (bars
+  held + 1), in the entry's own unit (R in H-31, percent in H-32). It is
+  what the variant earned beyond what its extra days would have earned
+  at the control's own rate that year. A hold that runs longer earns the
+  sample's drift whatever the exit or stop does, so the raw difference
+  is positive with no skill at all; the time-adjusted one is not.
+- **A paired comparison** is the mean of the per-trade (time-adjusted)
+  differences over ALL paired trades, with its CR1 standard error from
+  the formula above, the difference in place of r_i and their mean in
+  place of r_bar, each window holding a paired trade a cluster.
+- **Judged windows** for a paired comparison are those in which both
+  arms hold >= 10 trades.
+
+**Reported as context, never criteria (LAW 20):**
+- for the primary and the secondary population alike, the gross
+  expectancy of both arms and the control's net expectancy;
+- the managed - control difference on paired trades (raw), with its t
+  and the count of trades only one arm has;
+- the count and share of trades that ended on the entry day, and their
+  average R;
+- per-setup and per-window splits;
+- the pooled net expectancy with the one window removed whose removal
+  lowers it most;
+- per arm, the count of thin-stop skips (`thin_stop_signals`), positions
+  dropped at a window's end, and quarantined trades.
+
+**What the backtest still does not model, stated so a SURVIVES is not
+over-read.** The live bracket differs from this loop in six ways this
+entry does not change:
+1. The live target is set from the signal close, close + 3 x
+   (close - stop), not +3R from the fill. After a gap up it sits nearer
+   than 3R of the fill, and after a gap down farther.
+2. The live 15-day count starts at the signal date and counts weekdays
+   (`bdays_between`), and the time-exit sell is a market order at the
+   next open. Live therefore exits at the open of the session the
+   backtest exits at the close, and a session earlier for each market
+   holiday in the hold.
+3. The live entry is a limit at the H15a cap that keeps working through
+   its session. An open that gaps through the cap can still fill later
+   that day, a trade the backtest cancels.
+4. The backtest skips a fill within 0.5% of its stop as a suspected bad
+   bar (`MIN_R_DENOM_FRAC`); live has no such guard.
+5. Stops fill here at the stop less 5 bp. A live stop is a market order
+   that can fill lower.
+6. As in every earlier verdict produced by `run_backtest`, a position
+   still open on a test window's last session is dropped unrecorded, in
+   both arms.
+
+Any of these may be registered as its own entry. None is a reason to
+reread this one.
+
+**What each verdict means.**
+- **SURVIVES** — the earlier verdicts are not overturned. From the
+  verdict date, the managed net expectancy and its t, not the earlier
+  gross figures, are the doctrine's planning number wherever an
+  expectancy is quoted (reports, digest, forward-track comparisons). It
+  is the best backtest figure available, and the six differences above
+  travel with it. If t < 2.0, no earlier gross figure may be quoted as
+  evidence of an edge without this line beside it.
+- **FAILS (primary)** — the doctrine's validation does not hold once
+  the stop is live on day one and realistic costs are paid. The verdict
+  line states the control's net expectancy beside the managed figure,
+  so a reader can see whether the entry day or the cost crossed zero.
+  No setup may be activated and no universe expansion adopted, whatever
+  the secondary line shows. Whether the paper track continues is the
+  operator's decision, taken with this result in hand. The earlier
+  entries are not rewritten; a dated note pointing here is added to
+  each.
+- **FAILS (secondary only)** — H-24 is no longer adoption-eligible.
+- **H-30 is read on the wide exit only.** No result from H-31, H-32 or
+  any other exit or stop variant can reverse or soften this verdict. If
+  the primary FAILS, a better exit or stop is a new doctrine that needs
+  its own registration and forward evidence.
+
+**What may NOT be done before the verdict.** H-24 may not be activated
+and the H-26 cohort may not be adopted. Both rest on the loop this entry
+tests. The live doctrine itself is not suspended by registration. It
+keeps paper-trading under its existing limits, now with stops that are
+actually live, which is the forward version of this same question.
+
+**Run (H-30, H-31 and H-32).** One study, on GitHub Actions after the
+standard 20-year backfill, in a job of its own whose timeout fits it. A
+run that does not finish produces no verdict and is re-run whole, never
+assembled from partial output, and no registered figure is dropped to
+fit a timer.
+
+**Status:** OPEN — registered, implementation and study to follow.
+
+---
+
 ## H-29 — Opening-range breakout on single stocks, 5-minute trigger, 2R
 
 **Registered:** 2026-11-18, BEFORE any detector, harness, data pull or
