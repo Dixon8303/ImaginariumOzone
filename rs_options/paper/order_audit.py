@@ -26,13 +26,16 @@ import sys
 import urllib.parse
 import urllib.request
 from collections import Counter
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 PAPER_URL = "https://paper-api.alpaca.markets"   # hard-coded, never overridden
 SINCE = "2026-08-20T00:00:00Z"                   # before the track began
 PAGE = 500
 REPORT = os.path.join("docs", "reports", "order_audit.txt")
 
+
+NEW_YORK = ZoneInfo("America/New_York")
 
 def fetch_orders(headers: dict, since: str = SINCE) -> list:
     """Every order since `since`, oldest first, legs nested under their
@@ -52,8 +55,22 @@ def fetch_orders(headers: dict, since: str = SINCE) -> list:
         after = page[-1]["submitted_at"]
 
 
-def _day(ts) -> str | None:
-    return str(ts)[:10] if ts else None
+def ny_trading_day(ts) -> str | None:
+    """The New York trading date of a broker timestamp. Comparing UTC
+    calendar dates would put an expiry stamped after 19:00/20:00 New
+    York time on the NEXT day and reverse the verdict this probe gives."""
+    if not ts:
+        return None
+    try:
+        t = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except ValueError:
+        return str(ts)[:10]
+    if t.tzinfo is None:
+        return str(ts)[:10]
+    return t.astimezone(NEW_YORK).date().isoformat()
+
+
+_day = ny_trading_day
 
 
 def leg_fate(leg: dict) -> tuple:

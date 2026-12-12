@@ -69,6 +69,7 @@ from mve.vix_regime import load_term_structure, ratio_on, regime_label
 from mve.volume_profile import overhead_supply, point_of_control
 from rs_options_risk.config import HardRiskConstants
 
+from .alpaca_paper import ENTRY_TAG
 from .growth_tracker import format_growth, growth_summary, load_equity_history
 from .growth_tracker import record_equity
 from .micro_sizing import (count_open_micro_positions, micro_cooloff_active,
@@ -78,6 +79,7 @@ from .micro_sizing import (count_open_micro_positions, micro_cooloff_active,
 from .option_costs import collect as collect_option_costs
 from .option_costs import format_costs
 from .option_costs import record as record_option_costs
+from .order_audit import ny_trading_day
 from .options_broker import (contracts_to_buy, mid_price, parse_occ_symbol,
                              select_contract)
 
@@ -359,20 +361,55 @@ def format_account_gate(gate: dict) -> str:
     return line
 
 
-def contract_mid(broker, underlying: str, symbol: str) -> float | None:
-    """Mid for one held contract. The chain call returns one page of at
-    most 1,000 contracts, so a far-dated contract on a deep chain can be
-    absent from it; ask for it by name before giving up. Errors from the
-    chain call propagate (the caller reports them); the by-name lookup is
-    a fallback and fails quietly to None."""
-    mid = mid_price((broker.quotes(underlying) or {}).get(symbol, {}))
-    if mid is None and hasattr(broker, "contract_quote"):
+def contract_quote(broker, underlying: str, symbol: str) -> dict:
+    """{bid, ask} for one held contract, or {}. The chain call returns
+    one page of at most 1,000 contracts, so a far-dated contract on a
+    deep chain can be absent from it; ask for it by name before giving
+    up. Errors from the chain call propagate (the caller reports them);
+    the by-name lookup is a fallback and fails quietly to {}."""
+    q = (broker.quotes(underlying) or {}).get(symbol) or {}
+    if mid_price(q) is None and hasattr(broker, "contract_quote"):
         try:
-            mid = mid_price((broker.contract_quote(symbol) or {})
-                            .get(symbol, {}))
+            q = (broker.contract_quote(symbol) or {}).get(symbol) or {}
         except Exception:
-            mid = None
-    return mid
+            q = {}
+    return q
+
+
+def contract_mid(broker, underlying: str, symbol: str) -> float | None:
+    """Mid for one held contract (see contract_quote)."""
+    return mid_price(contract_quote(broker, underlying, symbol))
+
+
+# How far toward the bid an option EXIT gives up, by attempt: the first
+# sell goes at the mid, as the doctrine always priced it; if that has
+# not filled by the next session, halfway to the bid; from the third
+# attempt, at the bid. In a contract's last LAST_SESSIONS_DTE days it
+# goes at the bid at once. Always a LIMIT order, never market (§38).
+#
+# Why (2026-12-11): a mid that never fills is how option positions were
+# left hanging. A sell sent after the close at the closing mid misses
+# whenever the open is lower — exactly when an exit is due because the
+# trade went wrong — and the old code would re-send the same mid
+# forever, through expiry. Giving up half the spread on a contract the
+# doctrine has already decided to sell is cheaper than riding it to
+# zero or into exercise. Entries are unchanged: still the mid.
+EXIT_LADDER = (0.0, 0.5, 1.0)
+LAST_SESSIONS_DTE = 2
+
+
+def exit_limit(quote: dict, attempt: int, dte: int | None) -> float | None:
+    """Limit price for the `attempt`-th sell of a doctrine exit, or None
+    when the contract has no tradable quote (no bid, crossed, missing):
+    an exit is then retried next run, never sent at market."""
+    mid = mid_price(quote or {})
+    if mid is None:
+        return None
+    bid, ask = float(quote["bid"]), float(quote["ask"])
+    give = EXIT_LADDER[min(max(attempt, 1), len(EXIT_LADDER)) - 1]
+    if dte is not None and dte <= LAST_SESSIONS_DTE:
+        give = EXIT_LADDER[-1]
+    return round(mid - give * (ask - bid) / 2.0, 4)
 
 
 # ── broker positions the doctrine does not manage ────────────────────
@@ -410,8 +447,16 @@ def exit_position(broker, sym: str) -> None:
     cancel is asynchronous at the broker, so try the close a few times
     before giving up; the caller reports a failure and the next run
     retries. (While the legs expired after one day there was never
-    anything to cancel, which is why this never showed.)"""
-    broker.cancel_symbol_orders(sym)
+    anything to cancel, which is why this never showed.)
+
+    A cancel error does not stop the close: a leg that could not be
+    cancelled is usually one the broker already cancelled with its
+    sibling, and if the shares really are still reserved the close is
+    refused and retried below."""
+    try:
+        broker.cancel_symbol_orders(sym)
+    except Exception:
+        pass
     for wait in EXIT_RETRY_WAITS:
         try:
             broker.close_position(sym)
@@ -419,6 +464,38 @@ def exit_position(broker, sym: str) -> None:
         except Exception:
             _sleep(wait)
     broker.close_position(sym)
+
+
+def rearm_protection(broker, sym: str, qty: int, covered: int,
+                     stop: float, target: float, replace: bool = False) -> str:
+    """Give `sym` a good-till-cancelled stop covering `qty` shares.
+
+    Protection is never dropped before its replacement is accepted when
+    that can be avoided: if live stops already cover part of the
+    position, an OCO for the uncovered rest goes out first and nothing is
+    cancelled. Only when that is refused (shares held by some other sell
+    order) or `replace` is set are the symbol's orders cancelled and one
+    OCO for the whole quantity sent; the cancel completes asynchronously,
+    so the OCO is retried like a close in exit_position. Raises when
+    every attempt fails; the caller reports UNPROTECTED."""
+    if covered > 0 and not replace:
+        try:
+            broker.submit_oco_exit(sym, qty - covered, stop, target)
+            return f"stop TOPPED UP tonight — {covered} of {qty} were covered"
+        except Exception:
+            pass
+    try:
+        broker.cancel_symbol_orders(sym)
+    except Exception:
+        pass
+    for wait in EXIT_RETRY_WAITS:
+        try:
+            broker.submit_oco_exit(sym, qty, stop, target)
+            return "stop RE-ARMED tonight — no live stop was found"
+        except Exception:
+            _sleep(wait)
+    broker.submit_oco_exit(sym, qty, stop, target)
+    return "stop RE-ARMED tonight — no live stop was found"
 
 
 def protective_stops(broker, sym: str) -> list | None:
@@ -437,7 +514,55 @@ def protective_stops(broker, sym: str) -> list | None:
         flat.extend(o.get("legs") or [])
     return [o for o in flat
             if o.get("side") == "sell" and o.get("symbol", sym) == sym
-            and str(o.get("type", "")).lower() in ("stop", "stop_limit")]
+            and str(o.get("type", "")).lower() in ("stop", "stop_limit")
+            and str(o.get("status", "")).lower() not in NOT_PROTECTION]
+
+
+# Statuses an open-orders listing can still show for an order that will
+# not be there tomorrow. A stop being cancelled (an exit whose close was
+# refused, for one) is not protection: counting it reported "stop LIVE"
+# for a position about to go into the next session with no stop.
+NOT_PROTECTION = ("pending_cancel", "pending_replace", "canceled",
+                  "cancelled", "expired", "rejected", "replaced", "filled",
+                  "done_for_day")
+
+
+def adjust_for_splits(ledger: dict, positions: dict, today: str) -> dict:
+    """Rescale a position's ledger levels after a stock split.
+
+    The bars are split-adjusted; the ledger's entry, stop and target are
+    in the prices of the day they were set. After a 2:1 split the close
+    is half the stop, and the audit would read that as a stop breach and
+    sell a winning position. A split is recognised only when the
+    broker's cost basis agrees: its average entry differs from the
+    ledger's by more than 25% while shares x price is unchanged within
+    3% (what a split does and nothing else does). Entry, stop and target
+    are divided by the ratio, the quantity becomes the broker's, and the
+    position is marked for a stop re-armed at the new levels. Returns
+    {symbol: note}."""
+    notes = {}
+    for sym, rec in ledger["open"].items():
+        p = positions.get(sym)
+        if not p or rec.get("entry_estimated") or rec.get("fractional"):
+            continue
+        try:
+            q_b, px_b = float(p["qty"]), float(p["avg_entry_price"])
+            q_r, px_r = float(rec["qty"]), float(rec["entry"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if min(q_b, px_b, q_r, px_r) <= 0:
+            continue
+        f = px_r / px_b
+        if abs(f - 1.0) <= 0.25 or abs((q_b * px_b) / (q_r * px_r) - 1.0) > 0.03:
+            continue
+        for k in ("entry", "stop", "target"):
+            rec[k] = round(rec[k] / f, 4)
+        rec["qty"] = int(q_b)
+        rec["rearm"] = True
+        rec.setdefault("splits", []).append(dict(date=today, ratio=round(f, 4)))
+        notes[sym] = (f"split detected (x{f:.4g}): entry, stop and target "
+                      "rescaled; stop re-armed at the new levels")
+    return notes
 
 
 def audit_protection(broker, positions: dict, ledger: dict, all_bars: dict,
@@ -498,17 +623,20 @@ def audit_protection(broker, positions: dict, ledger: dict, all_bars: dict,
             out[sym] = "protection UNVERIFIED — order book unreadable"
             continue
         covered = sum(held_qty(o, 0) for o in stops)
-        if covered >= qty:
+        replace = bool(rec.get("rearm"))   # legs sized for a partial fill
+        if covered >= qty and not replace:
             out[sym] = "stop LIVE at the broker"
             continue
         try:
-            broker.cancel_symbol_orders(sym)   # free shares a stale leg holds
-            broker.submit_oco_exit(sym, qty, rec["stop"], rec["target"])
+            out[sym] = rearm_protection(broker, sym, qty,
+                                        0 if replace else covered,
+                                        rec["stop"], rec["target"],
+                                        replace=replace)
         except Exception as e:
             out[sym] = f"UNPROTECTED — re-arm failed ({_error_text(e)})"
             continue
+        rec.pop("rearm", None)
         rec["rearmed"] = today
-        out[sym] = "stop RE-ARMED tonight — no live stop was found"
     return out
 
 
@@ -534,7 +662,11 @@ def exit_reason(rec: dict, exit_order: dict | None, exit_px) -> str:
 
 
 def record_lines(closed: list) -> list:
-    """The cumulative record, split at STOPS_LIVE_FROM."""
+    """The cumulative record, split at STOPS_LIVE_FROM. Trades marked
+    `off_record` (an entry that filled after its session and was sold at
+    once) are counted separately, never in the doctrine's numbers."""
+    off = [t for t in closed if t.get("off_record")]
+    closed = [t for t in closed if not t.get("off_record")]
     def stats(trades):
         rs = [t["r"] for t in trades if t.get("r") is not None]
         if not rs:
@@ -545,7 +677,8 @@ def record_lines(closed: list) -> list:
                 f"total {sum(rs):+.2f}R"), len(rs), len(wins) / len(rs)
     everything = stats(closed)
     if not everything:
-        return ["CUMULATIVE RECORD: no closed trades yet"]
+        return ["CUMULATIVE RECORD: no closed trades yet"] + (
+            [f"  off the record: {len(off)} late fill(s)"] if off else [])
     before = stats([t for t in closed if t["entry_date"] < STOPS_LIVE_FROM])
     since = stats([t for t in closed if t["entry_date"] >= STOPS_LIVE_FROM])
     lines = [f"CUMULATIVE RECORD: {everything[0]}"]
@@ -559,6 +692,9 @@ def record_lines(closed: list) -> list:
                      + (since[0] if since else "no closed trades yet"))
     judged = since or everything
     lines.append(forward_track_line(judged[1], judged[2]))
+    if off:
+        lines.append(f"  off the record: {len(off)} late fill(s), sold at "
+                     "once — never doctrine trades")
     return lines
 
 
@@ -890,18 +1026,25 @@ def run_option_cycle(broker, signals: list, all_bars: dict, today: str,
         if exit_due or excess > 0:
             what = ("EXIT due (" + ", ".join(reasons) + ")" if exit_due
                     else f"{excess} contract(s) over the sized {rec['qty']}")
-            # Exit sells the same way entries buy — limit at the mid, day
-            # only (§38) — so a fresh quote is required here too. A stale
-            # or missing quote means the sell is deferred to the next
-            # run rather than falling back to a market order, the exact
-            # thing this rule exists to prevent.
+            # Exits are LIMIT orders, day only (§38), so a fresh quote is
+            # required. A stale or missing quote defers the sell to the
+            # next run rather than falling back to a market order. The
+            # price walks from the mid toward the bid on each session the
+            # sell has not filled (EXIT_LADDER), so a decided exit cannot
+            # hang on an unreachable price through expiry.
+            kind = "exit" if exit_due else "excess"
+            attempt = ((sell.get("attempt") or 1) + 1
+                       if sell and sell.get("kind") == kind else 1)
+            dte = (date.fromisoformat(rec["expiry"]) - as_of).days \
+                if rec.get("expiry") else None
             try:
-                mid = contract_mid(broker, rec["ticker"], symbol)
+                limit = exit_limit(contract_quote(broker, rec["ticker"],
+                                                  symbol), attempt, dte)
             except Exception as e:
                 notes.append(f"{symbol}: {what} but quote fetch failed "
                              f"({e}) — retrying next run")
                 continue
-            if mid is None:
+            if limit is None:
                 notes.append(f"{symbol}: {what} but no tradable quote — "
                              "retrying next run")
                 continue
@@ -909,7 +1052,7 @@ def run_option_cycle(broker, signals: list, all_bars: dict, today: str,
             # One rejected order must not cost every exit after it: until
             # 2026-11-18 an unguarded rejection here aborted the cycle.
             try:
-                order = broker.sell_to_close(symbol, qty, mid) or {}
+                order = broker.sell_to_close(symbol, qty, limit) or {}
             except Exception as e:
                 notes.append(f"{symbol}: {what} but the sell was rejected "
                              f"({_error_text(e)}) — retrying next run")
@@ -917,13 +1060,15 @@ def run_option_cycle(broker, signals: list, all_bars: dict, today: str,
             if order.get("id"):
                 rec.setdefault("sell_order_ids", []).append(order["id"])
             rec["sell_pending"] = dict(
-                kind="exit" if exit_due else "excess", date=today, qty=qty,
-                limit=round(mid, 4), order_id=order.get("id"),
-                reasons=reasons)
-            notes.append(f"{symbol}: SELL SENT {qty}x limit {mid:.2f} — "
-                         f"{what}. Booked when the broker confirms the "
-                         "position is gone; re-sent each session until "
-                         "then.")
+                kind=kind, date=today, qty=qty, limit=limit,
+                attempt=attempt, order_id=order.get("id"), reasons=reasons)
+            where = ("at the mid" if attempt == 1 and
+                     (dte is None or dte > LAST_SESSIONS_DTE)
+                     else f"attempt {attempt}, stepped toward the bid")
+            notes.append(f"{symbol}: SELL SENT {qty}x limit {limit:.2f} "
+                         f"({where}) — {what}. Booked when the broker "
+                         "confirms the position is gone; re-sent each "
+                         "session, closer to the bid, until then.")
         elif sell and sell.get("kind") == "excess":
             rec.pop("sell_pending")       # surplus sold; nothing pending
 
@@ -1099,6 +1244,163 @@ def format_option_cycle(cycle, ledger: dict) -> str:
     return "\n".join(lines)
 
 
+def entry_session_over(entry_date: str, all_bars: dict, today: str,
+                       session_open: bool) -> bool:
+    """Has the one session an entry placed on `entry_date` was meant for
+    finished? True once the benchmark shows a COMPLETED session after
+    the entry date. Today's bar counts only when the market is closed
+    (during the session it is still forming).
+
+    This is what makes a holiday or weekend run safe: an entry placed on
+    a Friday evening is not cancelled by a Saturday run, because no
+    session has happened since. And it does not need today's bars: a
+    run whose bars are late can still see that yesterday's session ran."""
+    bench = all_bars.get(BENCHMARK)
+    if bench is None or bench.empty:
+        return False
+    for d in reversed(bench["trade_date"].astype(str).tolist()):
+        if d <= entry_date:
+            return False
+        if d < today or (d == today and not session_open):
+            return True
+    return False
+
+
+def broker_session_open(broker) -> bool:
+    if hasattr(broker, "market_is_open"):
+        try:
+            return bool(broker.market_is_open())
+        except Exception:
+            return False
+    return False
+
+
+def cancel_stale_entries(broker, ledger: dict, positions: dict,
+                         all_bars: dict, today: str,
+                         session_open: bool) -> list:
+    """Step 1b — entries that never filled: the H15a cancellation
+    actually happening. Returns [(symbol, cap, signal_close)].
+
+    An unfilled order has NO position, so without this it would fall
+    into the closure branch and be recorded as a trade that exited at
+    an unknown price. Brackets are GTC so their stops survive, which
+    means an unfilled entry no longer expires by itself; once its one
+    session is over (entry_session_over) it is cancelled here. An entry
+    that filled days later on a pullback would be a trade the doctrine
+    never took."""
+    cancelled = []
+    for sym, rec in list(ledger["open"].items()):
+        if sym in positions or not rec.get("entry_estimated"):
+            continue
+        if not rec.get("order_id") or not entry_session_over(
+                rec["entry_date"], all_bars, today, session_open):
+            continue
+        try:
+            o = broker.order(rec["order_id"])
+        except Exception:
+            continue                      # unknown state: leave it alone
+        if o.get("filled_avg_price"):
+            continue                      # handled in step 1
+        try:
+            broker.cancel_symbol_orders(sym)
+        except Exception:
+            continue                      # retried next run; keep the record
+        ledger["open"].pop(sym)
+        cancelled.append((sym, rec.get("entry_cap"), rec.get("signal_close")))
+    return cancelled
+
+
+def settle_partial_entries(broker, ledger: dict, positions: dict,
+                           all_bars: dict, today: str,
+                           session_open: bool) -> dict:
+    """A GTC entry that filled PART of its quantity keeps working for
+    the rest, with no expiry, and would add shares on a later pullback at
+    a price the doctrine never took. Once the entry's session is over,
+    cancel the remainder (that one order, not the legs protecting the
+    filled shares), book the quantity that actually filled, and mark the
+    position for a stop sized to it (the audit re-arms). Returns
+    {symbol: note} for the report.
+
+    A position whose entry order is confirmed fully filled is marked
+    `entry_complete` and never looked up again."""
+    notes = {}
+    for sym, rec in ledger["open"].items():
+        if sym not in positions or rec.get("entry_estimated") \
+                or rec.get("entry_complete") or rec.get("fractional") \
+                or not rec.get("order_id"):
+            continue
+        if not entry_session_over(rec["entry_date"], all_bars, today,
+                                  session_open):
+            continue
+        try:
+            o = broker.order(rec["order_id"]) or {}
+        except Exception:
+            continue
+        status = str(o.get("status", "")).lower()
+        try:
+            filled = int(float(o.get("filled_qty") or 0))
+        except (TypeError, ValueError):
+            filled = 0
+        if status in WORKING_ORDER_STATES and filled > 0:
+            if not hasattr(broker, "cancel_order"):
+                continue
+            try:
+                broker.cancel_order(rec["order_id"])
+            except Exception as e:
+                notes[sym] = ("partly filled entry — cancelling the rest "
+                              f"failed ({_error_text(e)}); retried next run")
+                continue
+            notes[sym] = (f"entry filled {filled} of {rec['qty']} shares; "
+                          "the unfilled rest is cancelled and the stop "
+                          "resized to the shares held")
+            rec["qty"], rec["rearm"] = filled, True
+        elif filled and filled != rec["qty"]:
+            rec["qty"] = filled
+        if o.get("filled_avg_price"):
+            rec["entry"] = float(o["filled_avg_price"])
+        if status not in WORKING_ORDER_STATES:
+            rec["entry_complete"] = True
+    return notes
+
+
+def first_session_after(entry_date: str, all_bars: dict) -> str | None:
+    """The session an entry placed on `entry_date` was meant for: the
+    first benchmark bar after it, or None if none is known yet."""
+    bench = all_bars.get(BENCHMARK)
+    if bench is None or bench.empty:
+        return None
+    later = [d for d in bench["trade_date"].astype(str) if d > entry_date]
+    return min(later) if later else None
+
+
+def cancel_orphan_entries(broker, ledger: dict) -> list:
+    """Cancel working doctrine entries (client_order_id starting
+    ENTRY_TAG) that no ledger record points to. A run that crashed after
+    the broker accepted a GTC bracket and before the ledger was saved
+    leaves exactly that: an entry nothing would ever cancel, which can
+    fill weeks later into a position with no time exit. Hand-placed
+    orders carry no tag and are never touched. Returns the symbols."""
+    if not hasattr(broker, "orders") or not hasattr(broker, "cancel_order"):
+        return []
+    known = {r.get("order_id") for r in ledger["open"].values()}
+    try:
+        rows = broker.orders(status="open", limit=500) or []
+    except Exception:
+        return []
+    out = []
+    for o in rows:
+        if o.get("side") != "buy" or o.get("id") in known \
+                or not str(o.get("client_order_id") or "").startswith(
+                    ENTRY_TAG):
+            continue
+        try:
+            broker.cancel_order(o["id"])
+        except Exception:
+            continue                  # retried next run
+        out.append(o.get("symbol", "?"))
+    return out
+
+
 def data_is_fresh(all_bars: dict, today: str) -> bool:
     """True only when the benchmark's latest bar IS today's session.
     Guards holidays and half-fetched runs: without this the scanner
@@ -1113,13 +1415,31 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
     if require_fresh and not data_is_fresh(all_bars, today):
         # No scan, no orders — but days-to-expiry keeps running over a
         # weekend, so held options are still reviewed against the last
-        # available prices.
+        # available prices. One write is still made: an unfilled entry
+        # whose session is demonstrably over is cancelled, because a GTC
+        # entry left working through a late or missed run can fill on a
+        # later pullback, a trade the doctrine never took.
+        stale_note = ""
+        ledger = load_ledger()
+        if any(r.get("entry_estimated") for r in ledger["open"].values()):
+            try:
+                cancelled = cancel_stale_entries(
+                    broker, ledger, broker.positions(), all_bars, today,
+                    broker_session_open(broker))
+            except Exception as e:
+                cancelled = []
+                stale_note = f"Unfilled-entry check FAILED ({e}).\n\n"
+            if cancelled:
+                save_ledger(ledger)
+                stale_note = ("Cancelled unfilled entries whose session is "
+                              "over: " + ", ".join(c[0] for c in cancelled)
+                              + "\n\n")
         review = review_open_options(load_open_options(), all_bars, today)
         return (f"PAPER SHADOW TRACK — {today}\n\n"
                 "No session today (market holiday, or bars not yet "
                 "published). No scan, no orders, no equity changes.\n"
                 "Prices below are the last available, not today's.\n\n"
-                + review)
+                + stale_note + review)
     acct = broker.account()
     equity = float(acct["equity"])
     positions = broker.positions()
@@ -1135,6 +1455,7 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
     gate = resolve_gate(ledger, load_equity_history(), equity, today)
 
     # 1. refine estimated entries with actual fills
+    order_notes = []
     for sym, rec in ledger["open"].items():
         if rec.get("entry_estimated") and rec.get("order_id"):
             try:
@@ -1143,47 +1464,42 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
                     rec["entry"] = float(o["filled_avg_price"])
                     rec["entry_estimated"] = False
             except Exception:
-                pass
+                continue
+            # Backstop for H15a: an entry that filled AFTER its one
+            # session (every run that should have cancelled it was late
+            # or missed) is a trade the doctrine never took. Sell it at
+            # the next open and keep it off the record.
+            filled_on = ny_trading_day(o.get("filled_at"))
+            meant_for = first_session_after(rec["entry_date"], all_bars)
+            if (not rec["entry_estimated"] and filled_on and meant_for
+                    and filled_on > meant_for and sym in positions):
+                rec["off_record"] = (f"filled {filled_on}, after its one "
+                                     f"session ({meant_for})")
+                try:
+                    exit_position(broker, sym)
+                except Exception as e:
+                    order_notes.append(f"{sym}: LATE FILL ({rec['off_record']})"
+                                       f" — sell FAILED ({_error_text(e)}); "
+                                       "retried next run")
+                    continue
+                rec["closing"] = today
+                rec["exit_hint"] = "late fill — sold, not a doctrine trade"
+                order_notes.append(f"{sym}: LATE FILL ({rec['off_record']}) — "
+                                   "sold at market; kept off the record")
 
-    # 1b. entries that never filled — the H15a cancellation actually
-    # happening. An unfilled order has NO position, so without this it
-    # would fall into the closure branch below and be recorded as a
-    # trade that exited at an unknown price. It is not a trade at all.
-    #
-    # Brackets are GTC so their stops survive (see alpaca_paper), which
-    # means an unfilled entry no longer expires by itself. Its one
-    # session is over by the time this run happens, so cancel it here:
-    # an entry that filled days later on a pullback would be a trade the
-    # doctrine never took. During market hours (a manual daytime run)
-    # the session is NOT over, so a working entry is left alone.
-    gap_cancelled = []
-    session_open = False
-    if hasattr(broker, "market_is_open"):
-        try:
-            session_open = bool(broker.market_is_open())
-        except Exception:
-            session_open = False
-    for sym, rec in list(ledger["open"].items()):
-        if sym in positions or not rec.get("entry_estimated"):
-            continue
-        if rec["entry_date"] == today or not rec.get("order_id"):
-            continue                      # queued tonight, not yet open
-        try:
-            o = broker.order(rec["order_id"])
-        except Exception:
-            continue                      # unknown state: leave it alone
-        if o.get("filled_avg_price"):
-            continue                      # handled in step 1
-        if session_open and str(o.get("status", "")).lower() in \
-                WORKING_ORDER_STATES:
-            continue                      # still inside its session
-        try:
-            broker.cancel_symbol_orders(sym)
-        except Exception:
-            continue                      # retried next run; keep the record
-        ledger["open"].pop(sym)
-        gap_cancelled.append((sym, rec.get("entry_cap"),
-                              rec.get("signal_close")))
+    # 1b. entries that never filled, and the unfilled rest of entries
+    # that filled only partly (see the two helpers). During market hours
+    # (a manual daytime run) today's session is not over, so an entry
+    # meant for it is left alone.
+    session_open = broker_session_open(broker)
+    gap_cancelled = cancel_stale_entries(broker, ledger, positions,
+                                         all_bars, today, session_open)
+    partial_notes = settle_partial_entries(broker, ledger, positions,
+                                           all_bars, today, session_open)
+    partial_notes.update(adjust_for_splits(ledger, positions, today))
+    for sym in cancel_orphan_entries(broker, ledger):
+        order_notes.append(f"{sym}: a working entry with no ledger record "
+                           "(left by a run that crashed) was cancelled")
 
     # 2. reconcile closures (bracket legs fired since last run)
     # `entry_estimated` still True means no fill was ever confirmed, so
@@ -1193,6 +1509,19 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
     for sym in [s for s, r in list(ledger["open"].items())
                 if s not in positions and not r.get("entry_estimated")]:
         rec = ledger["open"].pop(sym)
+        # The shares that filled are gone, but the unfilled rest of a
+        # partly filled GTC entry may still be working; booking the
+        # trade would leave it to fill later with no record at all.
+        if rec.get("order_id") and not rec.get("entry_complete") \
+                and hasattr(broker, "cancel_order"):
+            try:
+                o = broker.order(rec["order_id"]) or {}
+                if str(o.get("status", "")).lower() in WORKING_ORDER_STATES:
+                    broker.cancel_order(rec["order_id"])
+                    order_notes.append(f"{sym}: the unfilled rest of its "
+                                       "entry was cancelled as it closed")
+            except Exception:
+                pass
         exit_px, exit_order = None, None
         try:
             sells = [o for o in broker.orders(status="closed", symbols=sym,
@@ -1214,7 +1543,9 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
             # Which setup produced the trade. Missing from the first 24
             # records, so the forward record could not be split by setup.
             setup=rec.get("setup"),
-            micro_override=rec.get("micro_override", False)))
+            micro_override=rec.get("micro_override", False),
+            **({"off_record": rec["off_record"]}
+               if rec.get("off_record") else {})))
     ledger["closed"].extend(closed_today)
 
     # 3. time exits (held past the doctrine's 15 trading days)
@@ -1268,12 +1599,13 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
                                       f"({_error_text(e)}); retried next run")
                 continue
             rec["closing"] = today
+            rec["exit_hint"] = f"{reason} (micro, enforced at the close)"
             micro_exits.append((sym, close, reason))
     micro_exit_lines = [
         f"  MICRO EXIT: {sym} {reason.upper()} at close ${close:.2f} — "
         "market sell submitted; booked by next run's reconciliation."
         for sym, close, reason in micro_exits]
-    for sym, msg in exit_failures.items():
+    for sym, msg in {**partial_notes, **exit_failures}.items():
         state = protection.get(sym)
         protection[sym] = msg + (f" | now: {state}" if state else "")
 
@@ -1396,8 +1728,16 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
                                 f"({e}) — no trade"))
                 continue
         else:
-            order = broker.submit_bracket(sym, qty, sig["stop"],
-                                          sig["target"], limit_price=cap)
+            # A rejection must not end the run before save_ledger: every
+            # bracket already sent would be a live GTC order no record
+            # points to, and the backup run would send it again.
+            try:
+                order = broker.submit_bracket(sym, qty, sig["stop"],
+                                              sig["target"], limit_price=cap)
+            except Exception as e:
+                skipped.append((sym, "bracket rejected by the broker "
+                                f"({_error_text(e)}) — no trade"))
+                continue
         placed.append((sig, qty))
         ledger["open"][sym] = dict(
             entry_date=today, entry=sig["close"], entry_estimated=True,
@@ -1435,7 +1775,8 @@ def run(broker, all_bars: dict, today: str, require_fresh: bool = True) -> str:
                         micro_warnings=micro_warnings, growth=growth,
                         manual_closes=manual_closes, risk_gate=gate,
                         orphan_closes=(orphan_sent, orphan_notes),
-                        protection=protection)
+                        protection=protection,
+                        order_notes=order_notes)
 
 
 def build_report(today, acct, positions, signals, placed, skipped,
@@ -1445,7 +1786,8 @@ def build_report(today, acct, positions, signals, placed, skipped,
                  equity: float | None = None,
                  micro_warnings=None, growth=None,
                  manual_closes=None, risk_gate=None,
-                 orphan_closes=None, protection=None) -> str:
+                 orphan_closes=None, protection=None,
+                 order_notes=None) -> str:
     lines = [f"PAPER SHADOW TRACK — {'/'.join(ACTIVE_SETUPS)} doctrine, "
              f"as of {today}",
              f"paper equity: ${float(acct['equity']):,.2f}   "
@@ -1456,6 +1798,8 @@ def build_report(today, acct, positions, signals, placed, skipped,
         lines += ["", format_growth(growth)]
     if micro_warnings:
         lines += ["", *micro_warnings]
+    if order_notes:
+        lines += ["", "ORDER HOUSEKEEPING:", *(f"  {n}" for n in order_notes)]
     # Volatility regime is CONTEXT ONLY — H8 is untested, so it gates
     # nothing. It tells the operator what environment the picks are in.
     ratio = ratio_on(load_term_structure(), today)
@@ -1605,10 +1949,17 @@ def bars_are_current(all_bars: dict, today: str,
 
 
 def preopen_report(broker, all_bars: dict, today: str) -> str:
-    """Morning briefing, BEFORE the bell. Read-only by construction: it
-    places no orders and never writes the ledger, so it cannot
-    double-trade against the evening run. It tells the operator what the
-    close-of-yesterday data implies and what is already queued."""
+    """Morning briefing, BEFORE the bell. It places no orders and never
+    writes the ledger, so it cannot double-trade against the evening
+    run. It tells the operator what the close-of-yesterday data implies
+    and what is already queued.
+
+    Its one write (since 2026-12-11): an unfilled GTC entry whose
+    session is already over is CANCELLED at the broker, by order id,
+    before it can fill on today's open. That is the evening run's step
+    1b arriving early for an entry that a missed or early evening run
+    left working. Cancelling can only reduce exposure, and the evening
+    run removes the record when it finds the order cancelled."""
     if not bars_are_current(all_bars, today):
         return (f"PRE-OPEN SCAN — {today}\n\n"
                 "Bars are stale or missing — no briefing. The evening run "
@@ -1619,6 +1970,26 @@ def preopen_report(broker, all_bars: dict, today: str) -> str:
     positions = broker.positions()
     ledger = load_ledger()
     signals = scan(all_bars)
+
+    stale = []
+    session_open = broker_session_open(broker)
+    for sym, rec in sorted(ledger["open"].items()):
+        if not rec.get("entry_estimated") or not rec.get("order_id") \
+                or sym in positions or not hasattr(broker, "cancel_order"):
+            continue
+        if not entry_session_over(rec["entry_date"], all_bars, today,
+                                  session_open):
+            continue
+        try:
+            o = broker.order(rec["order_id"]) or {}
+            if o.get("filled_avg_price") or str(o.get("status", "")) \
+                    .lower() not in WORKING_ORDER_STATES:
+                continue
+            broker.cancel_order(rec["order_id"])
+        except Exception:
+            continue                  # the evening run retries
+        stale.append((sym, rec["entry_date"]))
+    stale_syms = {sym for sym, _ in stale}
 
     lines = [f"PRE-OPEN SCAN — {today} (signals from the {bench_date} close)",
              f"paper equity: ${float(acct['equity']):,.2f}", ""]
@@ -1647,12 +2018,19 @@ def preopen_report(broker, all_bars: dict, today: str) -> str:
                   f"{s['close']:.0f}, spread <= {MAX_SPREAD_PCT:.0%}"]
     lines.append("")
 
-    queued = [s for s in ledger["open"].values() if s.get("entry_estimated")]
+    queued = sorted(k for k, v in ledger["open"].items()
+                    if v.get("entry_estimated") and k not in stale_syms)
+    if stale:
+        lines.append(f"CANCELLED THIS MORNING ({len(stale)}) — entries whose "
+                     "one session is over unfilled; left working, they "
+                     "could have filled today at a price the doctrine "
+                     "never took:")
+        lines += [f"  {sym} (placed {d}) — the evening run removes it from "
+                  "the record" for sym, d in stale]
     lines.append(f"ORDERS QUEUED FOR THE OPEN ({len(queued)}): "
-                 + (", ".join(sorted(k for k, v in ledger["open"].items()
-                                     if v.get("entry_estimated"))) or "none"))
+                 + (", ".join(queued) or "none"))
     for sym, rec in sorted(ledger["open"].items()):
-        if rec.get("entry_estimated") and rec.get("entry_cap"):
+        if sym in queued and rec.get("entry_cap"):
             lines.append(f"  {sym} limit {rec['entry_cap']:.2f} — H15a cap "
                          f"({MAX_ENTRY_GAP:.0%} over the signal close). "
                          "If the open gaps past it the order does not fill "
@@ -1669,8 +2047,9 @@ def preopen_report(broker, all_bars: dict, today: str) -> str:
         lines.append("  none")
 
     lines += ["", review_open_options(load_open_options(), all_bars, today),
-              "", "Read-only briefing — no orders placed by this run. "
-              "The evening run trades and keeps the record."]
+              "", "Briefing — no orders placed by this run; its only write is "
+              "cancelling a stale entry (listed above, if any). The evening "
+              "run trades and keeps the record."]
     return "\n".join(lines)
 
 

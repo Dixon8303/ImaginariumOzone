@@ -180,11 +180,71 @@ def test_a_target_leg_alone_is_not_protection():
     assert broker.ocos == [("KO", 47, 95.67, 108.80)]
 
 
-def test_a_stop_covering_part_of_the_position_is_replaced_for_all_of_it():
+def test_a_stop_covering_part_of_the_position_is_topped_up_not_dropped():
+    """The 20-share stop stays; an OCO for the uncovered 27 joins it.
+    Cancelling first would leave nothing while the cancel settles — the
+    re-arm race the post-merge review of #202 found."""
     ledger = {"open": {"KO": rec()}, "closed": []}
     broker = Broker([dict(STOP_LEG, qty="20")])
-    audit_protection(broker, POS, ledger, bars(99.0), TODAY)
+    out = audit_protection(broker, POS, ledger, bars(99.0), TODAY)
+    assert broker.cancelled == []
+    assert broker.ocos == [("KO", 27, 95.67, 108.80)]
+    assert out["KO"].startswith("stop TOPPED UP")
+
+
+class Racing(Broker):
+    """The broker as it really behaves: a cancel is only a request, and
+    a sell sent before it settles is refused for insufficient qty."""
+    def __init__(self, refusals, open_orders=None):
+        super().__init__(open_orders)
+        self.refusals = refusals
+
+    def submit_oco_exit(self, symbol, qty, stop_price, target_price):
+        if self.refusals:
+            self.refusals -= 1
+            raise RuntimeError("insufficient qty available for order")
+        return super().submit_oco_exit(symbol, qty, stop_price, target_price)
+
+
+def test_rearm_waits_out_a_cancel_that_has_not_settled():
+    ledger = {"open": {"KO": rec()}, "closed": []}
+    broker = Racing(2, [TARGET_LEG])
+    out = audit_protection(broker, POS, ledger, bars(99.0), TODAY)
+    assert broker.cancelled == ["KO"]
     assert broker.ocos == [("KO", 47, 95.67, 108.80)]
+    assert out["KO"].startswith("stop RE-ARMED")
+
+
+def test_a_refused_top_up_falls_back_to_replacing_everything():
+    """Shares held by some other sell order make the top-up fail; then
+    the symbol's orders are cancelled and one OCO covers all 47."""
+    ledger = {"open": {"KO": rec()}, "closed": []}
+    broker = Racing(1, [dict(STOP_LEG, qty="20")])
+    audit_protection(broker, POS, ledger, bars(99.0), TODAY)
+    assert broker.cancelled == ["KO"]
+    assert broker.ocos == [("KO", 47, 95.67, 108.80)]
+
+
+def test_rearm_that_never_succeeds_is_reported_unprotected():
+    ledger = {"open": {"KO": rec()}, "closed": []}
+    broker = Racing(99)
+    out = audit_protection(broker, POS, ledger, bars(99.0), TODAY)
+    assert out["KO"].startswith("UNPROTECTED — re-arm failed")
+    assert "rearmed" not in ledger["open"]["KO"]
+
+
+def test_a_partly_filled_entry_gets_a_stop_sized_to_what_filled():
+    """settle_partial_entries sets `rearm` after cancelling the rest: the
+    bracket's legs were sized for the whole order, so they are replaced
+    even though they 'cover' the held shares."""
+    ledger = {"open": {"KO": rec(qty=6, rearm=True)}, "closed": []}
+    broker = Broker([STOP_LEG])                       # leg for 47 shares
+    out = audit_protection(broker, {"KO": {"qty": "6"}}, ledger,
+                           bars(99.0), TODAY)
+    assert broker.cancelled == ["KO"]
+    assert broker.ocos == [("KO", 6, 95.67, 108.80)]
+    assert "rearm" not in ledger["open"]["KO"]
+    assert out["KO"].startswith("stop RE-ARMED")
 
 
 @pytest.mark.parametrize("close,word", [(95.40, "stop"), (95.67, "stop"),

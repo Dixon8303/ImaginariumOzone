@@ -494,21 +494,36 @@ WORK_LEDGER = {"open": {"WORK": dict(
     qty=10, order_id="ord-WORK", setup="RS-02")}, "closed": []}
 
 
+class WorkingOpen(FakeBroker):
+    def order(self, order_id):
+        return {"id": order_id, "status": "new"}
+
+    def market_is_open(self):
+        return True
+
+
 def test_working_order_is_left_alone_while_its_session_is_open():
     """A manual run during market hours must not cancel an entry that is
-    still inside the one session it is allowed to fill in."""
-    class Working(FakeBroker):
-        def order(self, order_id):
-            return {"id": order_id, "status": "new"}
-
-        def market_is_open(self):
-            return True
-
-    broker = Working()
-    daily.save_ledger(WORK_LEDGER)
+    still inside the one session it is allowed to fill in: placed on the
+    13th, its session is today, the 14th. (This fixture used to place it
+    on the 10th, whose session — the 11th — was long over.)"""
+    broker = WorkingOpen()
+    daily.save_ledger({"open": {"WORK": dict(
+        WORK_LEDGER["open"]["WORK"], entry_date="2026-08-13")},
+        "closed": []})
     daily.run(broker, breakout_universe(), TODAY)
     assert "WORK" in daily.load_ledger()["open"]
     assert "WORK" not in broker.cancelled
+
+
+def test_an_entry_from_an_earlier_session_is_cancelled_even_mid_session():
+    """Placed on the 10th for the 11th's open; on the 14th, market open
+    or not, its one session is long over."""
+    broker = WorkingOpen()
+    daily.save_ledger(WORK_LEDGER)
+    daily.run(broker, breakout_universe(), TODAY)
+    assert "WORK" not in daily.load_ledger()["open"]
+    assert "WORK" in broker.cancelled
 
 
 def test_unfilled_entry_is_cancelled_once_its_session_is_over():

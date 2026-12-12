@@ -99,8 +99,9 @@ def test_unfilled_exit_is_resent_next_session_not_forgotten():
     # The limit never filled; the broker still holds both contracts.
     b2 = OptBroker(positions=held(2), bid=2.6, ask=2.8)
     _, closed, notes = daily.run_option_cycle(b2, [], below, NEXT, ledger)
-    assert b2.sold == [(SYMBOL, 2, pytest.approx(2.7))], \
-        "re-sent at the new session's mid"
+    assert b2.sold == [(SYMBOL, 2, pytest.approx(2.65))], \
+        "re-sent at the new session's prices, halfway from mid to bid " \
+        "(EXIT_LADDER: a second attempt gives up half the spread)"
     assert closed == []
     assert ledger["options"][SYMBOL]["sell_pending"]["date"] == NEXT
 
@@ -564,7 +565,8 @@ def test_a_sent_exit_is_resent_even_if_the_next_close_no_longer_trips(bars):
         SYMBOL: book_entry(sell_pending=exit_marker())}}
     broker = OptBroker(positions=held(2))
     _, _, notes = daily.run_option_cycle(broker, [], bars, NEXT, ledger)
-    assert broker.sold == [(SYMBOL, 2, pytest.approx(3.1))]
+    assert broker.sold == [(SYMBOL, 2, pytest.approx(3.05))], \
+        "second attempt: halfway from the 3.10 mid to the 3.00 bid"
     pending = ledger["options"][SYMBOL]["sell_pending"]
     assert pending["kind"] == "exit" and pending["date"] == NEXT
     assert "INVALIDATION" in pending["reasons"]
