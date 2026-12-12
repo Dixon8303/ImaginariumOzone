@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-12T00:35:09Z",
+  "last_synced": "2026-12-12T03:05:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8248,7 +8248,7 @@
       "id": "EP144",
       "number": 144,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -8276,7 +8276,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "ken_burns",
@@ -8312,7 +8312,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-11T16:35:11Z"
+      "updated_at": "2026-12-12T03:05:10Z"
     },
     {
       "id": "EP145",
