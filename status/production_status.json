@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-12T05:35:11Z",
+  "last_synced": "2026-12-12T06:35:14Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2241,7 +2241,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -2265,7 +2265,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T05:35:10Z"
+      "updated_at": "2026-12-12T06:35:13Z"
     },
     {
       "id": "EP55",
@@ -5688,11 +5688,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -5716,7 +5716,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T04:05:17Z"
+      "updated_at": "2026-12-12T06:35:13Z"
     },
     {
       "id": "EP107",
@@ -7688,7 +7688,7 @@
       "id": "EP136",
       "number": 136,
       "topic": "Unreleased episode",
-      "status": "halted",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7712,7 +7712,7 @@
         },
         {
           "name": "storyboard",
-          "status": "halted"
+          "status": "done"
         },
         {
           "name": "generation",
@@ -7720,7 +7720,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "voice_ssml",
@@ -7752,7 +7752,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T05:35:10Z"
+      "updated_at": "2026-12-12T06:35:14Z"
     },
     {
       "id": "EP137",
@@ -7828,7 +7828,7 @@
       "id": "EP138",
       "number": 138,
       "topic": "Unreleased episode",
-      "status": "halted",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7852,7 +7852,7 @@
         },
         {
           "name": "storyboard",
-          "status": "halted"
+          "status": "done"
         },
         {
           "name": "generation",
@@ -7860,7 +7860,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "voice_ssml",
@@ -7892,7 +7892,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T05:35:10Z"
+      "updated_at": "2026-12-12T06:35:14Z"
     },
     {
       "id": "EP139",
