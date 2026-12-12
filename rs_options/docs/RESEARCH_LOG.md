@@ -2698,3 +2698,65 @@ is reported as UNPROTECTED in the report and the digest. Exit reasons
 now come from the order that sold; closed records carry their setup;
 the cumulative record is split at `STOPS_LIVE_FROM` (2026-12-11) and the
 earlier trades are kept and labelled, never rewritten.
+
+## 2026-12-12 — H-30, H-31, H-32 implemented (registration preceded, as required)
+
+The three registrations landed alone in commit 8f372327; the study
+runner, the backtester switches and the one-click job land here, in a
+commit git timestamps after the frozen rules. Before the registration
+the drafts went through two rounds of independent challenge
+(statistics, implementability, fact-check). What the second round
+changed is worth keeping:
+
+- **An exit with no skill could have passed H-31 on drift alone.** A
+  reviewer simulated 38 random-walk names with an upward drift weaker
+  than 2009-2026's: the drafted H-31 CONFIRMED a trailing exit with no
+  possible skill in 6 of 10 samples, because a hold that runs longer
+  earns the tape's drift whatever the exit does. The registered clauses
+  are judged on a **time-adjusted** paired difference: the variant's
+  result less what its extra position-days would have earned at the
+  control's own rate that year. In the same simulation that passed 0
+  of 10. H-32 uses it too (a wider stop also holds longer).
+- **The test years are fixed, 2009-2026.** `yearly_splits` derives them
+  from the pull's first year, which moves with the run date: a re-run
+  after New Year would have dropped 2009 and added a stub 2027.
+- **H-32's fill checks stay on the invalidation in both arms**, so the
+  variant takes exactly the control's fills and only the protective
+  stop differs; a quarantined trade in either arm removes its pair from
+  both (the quarantine is measured in each arm's own R).
+- **Several provenance facts were corrected before freezing**: the
+  2026-08-15 exit study chose "wide" from four policies, not seven; the
+  +0.12R baseline is gross (about +0.09R net); the 24 trades are paper
+  fills; the dead-stop mechanism is still an inference until the order
+  audit is committed.
+
+Implementation notes:
+
+- **Every backtester switch is opt-in and defaults to the old loop**
+  (`manage_entry_day`, `exit_policy`, `runout`, `stop_floor_atr`,
+  `close_at_end`, `detect_cache`), so every earlier verdict stays
+  reproducible; the existing suites pass unchanged, including the test
+  that pins every exit after its entry date.
+- **The live population is `run_backtest(active=None)`**, the scanner's
+  own `detect_all` path with H2b + H4b. Earlier studies passed `active`
+  explicitly and so ran RS-02 unfiltered; the unfiltered pool is run
+  beside as context.
+- **Arms of one population share signal detection** (`detect_cache`).
+  Detection is a pure function of the bars up to the day, so arms that
+  differ only in position management reuse it; a reviewer's probe found
+  0 of 9,593 shared keys differing. The whole study is about three
+  detection passes, roughly half an hour on Actions.
+
+Before the study was handed over, two independent reviewers checked the
+implementation against the frozen text. The backtester came through
+clean. Its default path gave trade lists identical to the committed
+version across 248 synthetic runs, and 1,724 trades replayed under the
+registered rules matched exactly. The shared detection cache changed
+nothing across 144 runs. Six report-level fixes followed, the largest
+being that "positions open at once" had skipped sessions with nothing
+open, which inflated the figure set against the 8-slot cap.
+
+769 tests passing (58 new). Run: Actions -> "RS Setup Study" -> Run
+workflow -> study: realism. The report lands in
+`docs/reports/realism_study.txt`; each verdict is then read against its
+registration and recorded there.
