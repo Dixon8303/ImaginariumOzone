@@ -1,0 +1,36 @@
+generated: 2026-12-12
+
+ORDER AUDIT — did the stops outlive the entry day?
+as of 2026-12-12   orders since 2026-08-20: 130   by class: {'simple': 106, 'bracket': 24}
+filled stock bracket entries: 24   time-in-force sent: {'day': 24}
+
+CONFIRMED — the stops did not outlive the entry day. 22 of 24 stop legs ended unfilled on the SAME day the entry filled.
+Stop legs: 2 filled (a real stop-out), 22 expired or cancelled unfilled on the entry day, 0 ended unfilled on a later day. Target legs filled: 0.
+
+symbol filled     tif   stop leg               target leg            
+F      2026-09-03 day   canceled 2026-09-03    expired 2026-09-03    
+NVDA   2026-09-03 day   canceled 2026-09-03    expired 2026-09-03    
+BAC    2026-09-04 day   canceled 2026-09-04    expired 2026-09-04    
+KO     2026-09-04 day   canceled 2026-09-04    expired 2026-09-04    
+JPM    2026-09-04 day   canceled 2026-09-04    expired 2026-09-04    
+XOM    2026-09-04 day   canceled 2026-09-04    expired 2026-09-04    
+GOOGL  2026-09-15 day   canceled 2026-09-15    expired 2026-09-15    
+DAL    2026-09-24 day   canceled 2026-09-24    expired 2026-09-24    
+AMD    2026-09-25 day   canceled 2026-09-25    expired 2026-09-25    
+PFE    2026-09-25 day   canceled 2026-09-25    expired 2026-09-25    
+AAPL   2026-10-01 day   filled 2026-10-01      canceled 2026-10-01   
+UNH    2026-10-06 day   canceled 2026-10-06    expired 2026-10-06    
+AAPL   2026-10-08 day   canceled 2026-10-08    expired 2026-10-08    
+ABBV   2026-10-09 day   canceled 2026-10-09    expired 2026-10-09    
+AMZN   2026-10-09 day   canceled 2026-10-09    expired 2026-10-09    
+CVX    2026-10-13 day   canceled 2026-10-13    expired 2026-10-13    
+KO     2026-10-13 day   canceled 2026-10-13    expired 2026-10-13    
+PFE    2026-10-16 day   canceled 2026-10-16    expired 2026-10-16    
+DAL    2026-10-28 day   canceled 2026-10-28    expired 2026-10-28    
+IWM    2026-11-02 day   canceled 2026-11-02    expired 2026-11-02    
+AAPL   2026-11-05 day   canceled 2026-11-05    expired 2026-11-05    
+AMD    2026-11-12 day   canceled 2026-11-12    expired 2026-11-12    
+KO     2026-11-17 day   canceled 2026-11-17    expired 2026-11-17    
+UNH    2026-11-17 day   filled 2026-11-17      canceled 2026-11-17   
+
+Read-only. Counts, dates and order states only — no order ids, no account identifiers.
