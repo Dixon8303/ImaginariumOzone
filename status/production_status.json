@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-13T05:05:11Z",
+  "last_synced": "2026-12-13T06:05:13Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5862,7 +5862,7 @@
       "id": "EP110",
       "number": 110,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -5882,7 +5882,7 @@
         },
         {
           "name": "script",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -5926,7 +5926,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-03T17:05:07Z"
+      "updated_at": "2026-12-13T06:05:13Z"
     },
     {
       "id": "EP111",
@@ -6842,7 +6842,7 @@
       "id": "EP124",
       "number": 124,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -6906,7 +6906,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-03T17:05:08Z"
+      "updated_at": "2026-12-13T06:05:13Z"
     },
     {
       "id": "EP125",
