@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-13T14:05:11Z",
+  "last_synced": "2026-12-13T15:05:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4008,11 +4008,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -4036,7 +4036,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T04:05:17Z"
+      "updated_at": "2026-12-13T15:05:11Z"
     },
     {
       "id": "EP83",
