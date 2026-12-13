@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-13T11:05:10Z",
+  "last_synced": "2026-12-13T12:35:13Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -6772,27 +6772,27 @@
       "id": "EP123",
       "number": 123,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -6836,7 +6836,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-23T20:05:09Z"
+      "updated_at": "2026-12-13T12:35:13Z"
     },
     {
       "id": "EP124",
