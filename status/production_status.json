@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-13T16:05:40Z",
+  "last_synced": "2026-12-13T17:35:16Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2201,7 +2201,7 @@
       "id": "EP54",
       "number": 54,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -2249,11 +2249,11 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
@@ -2265,7 +2265,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-13T16:05:39Z"
+      "updated_at": "2026-12-13T17:35:15Z"
     },
     {
       "id": "EP55",
@@ -2520,11 +2520,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "titles_seo",
@@ -2548,7 +2548,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-12T04:05:17Z"
+      "updated_at": "2026-12-13T17:35:15Z"
     },
     {
       "id": "EP60",
