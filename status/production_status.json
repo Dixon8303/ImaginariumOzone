@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-14T00:35:11Z",
+  "last_synced": "2026-12-14T01:35:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -3588,11 +3588,11 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
@@ -3600,11 +3600,11 @@
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T00:35:11Z"
+      "updated_at": "2026-12-14T01:35:10Z"
     },
     {
       "id": "EP77",
@@ -7548,7 +7548,7 @@
       "id": "EP134",
       "number": 134,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "approved",
       "stages": [
         {
           "name": "batch_primer",
@@ -7608,11 +7608,11 @@
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "done"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T00:35:11Z"
+      "updated_at": "2026-12-14T01:35:10Z"
     },
     {
       "id": "EP135",
