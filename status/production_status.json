@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-14T09:35:11Z",
+  "last_synced": "2026-12-14T10:35:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -3588,23 +3588,23 @@
         },
         {
           "name": "assembly",
-          "status": "failed"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "done"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T09:35:11Z"
+      "updated_at": "2026-12-14T10:35:09Z"
     },
     {
       "id": "EP77",
