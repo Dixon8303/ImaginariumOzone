@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-14T02:05:50Z",
+  "last_synced": "2026-12-14T03:05:13Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2201,7 +2201,7 @@
       "id": "EP54",
       "number": 54,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "approved",
       "stages": [
         {
           "name": "batch_primer",
@@ -2261,11 +2261,11 @@
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "done"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-13T19:05:10Z"
+      "updated_at": "2026-12-14T03:05:13Z"
     },
     {
       "id": "EP55",
@@ -3568,7 +3568,7 @@
         },
         {
           "name": "generation",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -3588,23 +3588,23 @@
         },
         {
           "name": "assembly",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "qa_gates",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "shorts",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "upload",
-          "status": "halted"
+          "status": "pending"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T02:05:47Z"
+      "updated_at": "2026-12-14T03:05:13Z"
     },
     {
       "id": "EP77",
@@ -6702,7 +6702,7 @@
       "id": "EP122",
       "number": 122,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -6766,7 +6766,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T02:05:49Z"
+      "updated_at": "2026-12-14T03:05:13Z"
     },
     {
       "id": "EP123",
@@ -7548,7 +7548,7 @@
       "id": "EP134",
       "number": 134,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "approved",
       "stages": [
         {
           "name": "batch_primer",
@@ -7604,15 +7604,15 @@
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "done"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T02:05:50Z"
+      "updated_at": "2026-12-14T03:05:13Z"
     },
     {
       "id": "EP135",
