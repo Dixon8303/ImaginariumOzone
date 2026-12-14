@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-14T01:35:10Z",
+  "last_synced": "2026-12-14T02:05:50Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -3596,7 +3596,7 @@
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -3604,7 +3604,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T01:35:10Z"
+      "updated_at": "2026-12-14T02:05:47Z"
     },
     {
       "id": "EP77",
@@ -6702,7 +6702,7 @@
       "id": "EP122",
       "number": 122,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -6766,7 +6766,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-11T20:05:12Z"
+      "updated_at": "2026-12-14T02:05:49Z"
     },
     {
       "id": "EP123",
@@ -7548,7 +7548,7 @@
       "id": "EP134",
       "number": 134,
       "topic": "Unreleased episode",
-      "status": "approved",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -7604,15 +7604,15 @@
         },
         {
           "name": "shorts",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "upload",
-          "status": "done"
+          "status": "pending"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T01:35:10Z"
+      "updated_at": "2026-12-14T02:05:50Z"
     },
     {
       "id": "EP135",
