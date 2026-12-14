@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-14T19:35:12Z",
+  "last_synced": "2026-12-14T20:05:42Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7688,7 +7688,7 @@
       "id": "EP136",
       "number": 136,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "halted",
       "stages": [
         {
           "name": "batch_primer",
@@ -7736,23 +7736,23 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T19:35:12Z"
+      "updated_at": "2026-12-14T20:05:42Z"
     },
     {
       "id": "EP137",
