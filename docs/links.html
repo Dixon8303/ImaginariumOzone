@@ -445,8 +445,6 @@
         { title: "Get the book — Amazon (hardcover)", kind: "external", url: "https://www.amazon.com/dp/B0HKW11PSZ", note: "hardcover edition" },
         { title: "Get the book — Amazon (Kindle)", kind: "external", url: "https://www.amazon.com/dp/B0GX32RB25", note: "Kindle edition, in Kindle Unlimited" },
         { title: "Study & Trivia Companion", kind: "external", url: "https://payhip.com/b/R0jgn", note: "12 study sheets, 36 trivia questions" },
-        { title: "Kit (email list)", kind: "external", url: "https://app.kit.com/", note: "email list behind the Chapter 1 / Recovery List signup; operator console" },
-        { title: "Google Analytics (GA4)", kind: "external", url: "https://analytics.google.com/", note: "book-site traffic and buy/lead events; operator console" },
         { title: "All Black Everything Podcast", kind: "external", url: "https://podcasts.apple.com/us/podcast/the-all-black-everything-podcast/id1527013923", note: "heard in 22+ countries" },
         { title: "All Black Everything — about the show (short link)", kind: "external", url: "https://bit.ly/abepodcast", note: "short link used across the E.A.T. Media site; opens an Adobe Express about-the-show and guest-info page, not Apple Podcasts" },
         { title: "Book a podcast guest interview — Calendly", kind: "external", url: "https://calendly.com/eatmediatv/all-black-everything-podcast-interview", note: "guest booking for the podcast, linked from the Black Genius Files hub" },
@@ -489,13 +487,6 @@
         { title: "Browser-only app (Pages build)", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/cinemawin/", note: "cinemawin/ static build; projects stay in this browser, sample AI output until a backend is connected" },
         { title: "App (Vite dev server)", kind: "local", url: "http://localhost:5174", note: "./start.sh from cinemawin/; /api proxies to the backend, so start both together; port overridable with CINEMAWIN_FRONTEND_PORT" },
         { title: "Backend API", kind: "local", url: "http://localhost:8002", note: "FastAPI + SQLite; the bare address returns 404 until cinemawin/ has been built (npm run build), so use /docs or /api/health; port set by CINEMAWIN_PORT" },
-        { title: "Google AI Studio — Gemini API key", kind: "external", url: "https://aistudio.google.com/apikey", note: "free tier, no card; the default provider in backend/.env.example (CINEMAWIN_LLM_PROVIDER=gemini)" },
-        { title: "Groq Console — API keys", kind: "external", url: "https://console.groq.com/keys", note: "free tier, no card; fastest of the free options (~30 requests/min)" },
-        { title: "OpenRouter — API keys", kind: "external", url: "https://openrouter.ai/keys", note: "has :free models; set CINEMAWIN_LLM_PROVIDER=openrouter" },
-        { title: "Cerebras Cloud", kind: "external", url: "https://cloud.cerebras.ai/", note: "free tier; set CINEMAWIN_LLM_PROVIDER=cerebras" },
-        { title: "Render — host the backend", kind: "external", url: "https://render.com", note: "free-tier Blueprint deploy from cinemawin/render.yaml; sleeps after ~15 min idle, disk wiped on restart" },
-        { title: "OpenAI — API keys (paid)", kind: "external", url: "https://platform.openai.com/api-keys", note: "paid, optional; set CINEMAWIN_LLM_PROVIDER=openai" },
-        { title: "Together AI — API keys (paid)", kind: "external", url: "https://api.together.ai/settings/api-keys", note: "paid, optional; set CINEMAWIN_LLM_PROVIDER=together" },
       ],
     },
     {
@@ -517,9 +508,6 @@
         { title: "Ollama — download", kind: "external", url: "https://ollama.com/download", note: "install, then run ollama pull mistral (the BGF default) or llama3.1 (CinemaWin)" },
         { title: "ElevenLabs", kind: "external", url: "https://elevenlabs.io", note: "premium voiceover narration (text-to-speech); falls back to macOS say" },
         { title: "vidIQ", kind: "external", url: "https://vidiq.com", note: "keyword research, title scoring/generation, trending/outliers, channel analytics" },
-        { title: "Anthropic Console — API keys", kind: "external", url: "https://console.anthropic.com/settings/keys", note: "the one required key (ANTHROPIC_API_KEY) for BGF; CinemaWin can also use it as an optional paid provider" },
-        { title: "Google Cloud Console — YouTube OAuth credentials", kind: "external", url: "https://console.cloud.google.com/apis/credentials", note: "create the OAuth client JSON for YouTube uploads (YouTube Data API v3); its file path goes in YOUTUBE_CLIENT_SECRETS" },
-        { title: "YouTube Studio", kind: "external", url: "https://studio.youtube.com", note: "uploaded episodes land here" },
       ],
     },
     {
@@ -535,7 +523,6 @@
       name: "HoneyDrip Bot",
       desc: "Trading methodology framework with two modes. Paper (the default) trades on Alpaca's paper endpoint; live_mcp hands risk-approved signals to Claude Code to execute through Robinhood's Trading MCP. Every run needs HONEYDRIP_ARMED=YES, with a 5% position cap and a 2% daily-loss stop.",
       links: [
-        { title: "Alpaca Paper Trading dashboard", kind: "external", url: "https://app.alpaca.markets", note: "toggle to Paper; also used by the RS Options paper trader" },
         { title: "Alpaca API docs", kind: "external", url: "https://docs.alpaca.markets", note: "" },
       ],
     },
@@ -544,20 +531,7 @@
       desc: "Risk engine and minimum viable engine (MVE) for the RS Options research spec. Co-pilot mode: the engine picks the trades, but nothing executes without the operator's explicit word, and unattended execution stays locked behind the spec §67 release gate. A scheduled paper track runs weekdays on Alpaca's paper account.",
       links: [
         { title: "Paper shadow-track report", kind: "external", url: "https://github.com/Dixon8303/ImaginariumOzone/blob/main/rs_options/docs/reports/paper_trading.txt", note: "daily scan, signals, paper orders and equity; rewritten after each paper run" },
-        { title: "RS Paper Trader — GitHub Actions", kind: "external", url: "https://github.com/Dixon8303/ImaginariumOzone/actions/workflows/paper_trader.yml", note: "weekdays: pre-open briefing 12:45 UTC (no orders), trading run after the close 21:35 UTC; Run workflow button for a manual run. Paper account only" },
         { title: "Daily digest thread (GitHub issue)", kind: "external", url: "https://github.com/Dixon8303/ImaginariumOzone/issues?q=is%3Aissue+%22RS+paper+track%22", note: "one comment per paper session; the GitHub mobile app turns each into a push. Search link, so it still works if the issue is ever recreated" },
-        { title: "Alpha Vantage", kind: "external", url: "https://www.alphavantage.co", note: "optional free API key for the earnings-dates study (python -m mve.earnings); free tier is about 25 requests a day" },
-      ],
-    },
-    {
-      name: "Marvel Release Tracker",
-      desc: "Watches TMDb, syncs an iCloud calendar, pushes notifications.",
-      links: [
-        { title: "TMDb", kind: "external", url: "https://www.themoviedb.org", note: "release data source" },
-        { title: "ntfy", kind: "external", url: "https://ntfy.sh", note: "push notifications" },
-        { title: "Apple ID", kind: "external", url: "https://appleid.apple.com", note: "app-specific password for CalDAV" },
-        { title: "Google App Passwords", kind: "external", url: "https://myaccount.google.com/apppasswords", note: "SMS relay via Gmail" },
-        { title: "Tracker workflow — GitHub Actions", kind: "external", url: "https://github.com/Dixon8303/ImaginariumOzone/actions/workflows/marvel_tracker.yml", note: "daily at 13:00 UTC; Run workflow button for a manual test. Saves state.json when releases change" },
       ],
     },
     {
@@ -567,19 +541,6 @@
         { title: "retained-concept", kind: "external", url: "https://retained-concept.netlify.app", note: "uploaded to Netlify 2026-08-14, public; what it contains is not documented in any repo, so add a description here once you decide" },
         { title: "whb-books", kind: "external", url: "https://whb-books.netlify.app", note: "deployed on Netlify, public; no repo references it, so what it serves is undocumented — add a description here once you decide" },
         { title: "feelings-messengers-draft", kind: "external", url: "https://feelings-messengers-draft.netlify.app", note: "form backend for the Feelings Messengers sampler signup (the form on eatmediatv.com posts here), not a public page; the book site itself is at eatmediatv.com/thefeelingsmessengers/" },
-      ],
-    },
-    {
-      name: "Repository",
-      desc: "The monorepo, plus its separate sibling site repos.",
-      links: [
-        { title: "GitHub repository", kind: "external", url: "https://github.com/dixon8303/imaginariumozone", note: "" },
-        { title: "Pages deploy workflow runs", kind: "external", url: "https://github.com/Dixon8303/ImaginariumOzone/actions/workflows/pages.yml", note: "Deploy sites to GitHub Pages; check here after a push to docs/, site/, eatmedia/ or cinemawin/" },
-        { title: "eat.media — company site source", kind: "external", url: "https://github.com/Dixon8303/eat.media", note: "separate repo with its own Pages workflow and the eatmediatv.com CNAME; serves the company site (synced from eatmedia/ here), Young Owners, The Path to Greatness, The Feelings Messengers and the short links" },
-        { title: "KodiDixon — Young Owners site source", kind: "external", url: "https://github.com/Dixon8303/KodiDixon", note: "separate repo; single-page Young Owners curriculum site (pre-launch preview)" },
-        { title: "black-genius-files — video hub source", kind: "external", url: "https://github.com/Dixon8303/black-genius-files", note: "separate repo behind the Black Genius Files video hub site" },
-        { title: "genius-index-booksite — book site and app source", kind: "external", url: "https://github.com/Dixon8303/genius-index-booksite", note: "separate repo behind the Genius Index book site and assessment app" },
-        { title: "Bolt.new project", kind: "external", url: "https://bolt.new/~/sb1-nctvxxxv", note: "" },
       ],
     },
   ];
