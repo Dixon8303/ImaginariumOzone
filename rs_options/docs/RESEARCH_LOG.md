@@ -2760,3 +2760,30 @@ open, which inflated the figure set against the 8-slot cap.
 workflow -> study: realism. The report lands in
 `docs/reports/realism_study.txt`; each verdict is then read against its
 registration and recorded there.
+
+## 2026-12-12 — Order audit: the dead stops are confirmed from the broker's own records
+
+The 2026-12-10 entry inferred, from prices and hold lengths, that the
+stock stops expired at the close of the day each entry filled. The
+read-only order audit (Actions → RS Data Entitlement Census → probe:
+orders; `docs/reports/order_audit.txt`, commit 93526dfd) has now read
+the broker's order history, and it CONFIRMS that:
+
+- 130 orders since 2026-08-20, 24 of them filled stock bracket
+  entries, and all 24 were sent with time-in-force `day`.
+- 22 of 24 stop legs ended unfilled on the day the entry filled
+  (stop leg cancelled, target leg expired, both that same day).
+  None survived to a later day.
+- The other 2 stop legs filled: AAPL 2026-10-01 and UNH 2026-11-17,
+  the two real day-one stop-outs H-30's provenance cites.
+- No target leg ever filled.
+
+So from the second session of every trade, nothing at the broker could
+sell the position at its stop or its target; the 15-day time exit did
+the selling. The fix merged on 2026-12-11 (#202: `gtc` legs and a
+nightly audit that re-arms any missing stop, hardened in #203) addresses
+exactly this mechanism, and the forward record's split at
+`STOPS_LIVE_FROM` (2026-12-11) stands as drawn. H-32's provenance,
+registered minutes after the audit landed, still calls it uncommitted;
+a dated note under that entry records the correction without rewriting
+it.

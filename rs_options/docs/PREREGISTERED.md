@@ -486,6 +486,16 @@ its own label.
 
 **Status:** OPEN — registered, implementation and study to follow.
 
+**Provenance note (2026-12-12, recorded after registration; changes no
+rule).** The order audit the provenance calls uncommitted had landed at
+03:24 UTC the same day (commit 93526dfd,
+`docs/reports/order_audit.txt`), minutes before this entry's
+registration commit, unseen by its author. It CONFIRMS the inference:
+all 24 filled bracket entries were sent as `day` orders, and 22 of 24
+stop legs ended unfilled on the day the entry filled. The other two
+(AAPL 2026-10-01, UNH 2026-11-17) were real stop-outs. The frozen text
+above is not rewritten.
+
 ---
 
 ## H-31 — Letting winners run: a 10-bar-low trailing exit
