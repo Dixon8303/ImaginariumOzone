@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-15T17:35:24Z",
+  "last_synced": "2026-12-15T19:35:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2200,8 +2200,9 @@
     {
       "id": "EP54",
       "number": 54,
-      "topic": "Unreleased episode",
-      "status": "approved",
+      "topic": "Bessie Smith — The Voice That Saved Columbia Records",
+      "mode": "standalone",
+      "status": "published",
       "stages": [
         {
           "name": "batch_primer",
@@ -2265,7 +2266,9 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T03:05:13Z"
+      "video_id": "Sri1DeC3rQM",
+      "publish_at": "2026-12-15T19:00:00Z",
+      "updated_at": "2026-12-15T19:35:10Z"
     },
     {
       "id": "EP55",
@@ -7876,7 +7879,7 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
@@ -7892,7 +7895,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-15T17:35:24Z"
+      "updated_at": "2026-12-15T19:35:11Z"
     },
     {
       "id": "EP139",
