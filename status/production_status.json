@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-15T05:05:16Z",
+  "last_synced": "2026-12-15T06:36:07Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7748,11 +7748,11 @@
         },
         {
           "name": "upload",
-          "status": "done"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T22:05:10Z"
+      "updated_at": "2026-12-15T06:36:06Z"
     },
     {
       "id": "EP137",
@@ -8038,7 +8038,7 @@
       "id": "EP141",
       "number": 141,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "halted",
       "stages": [
         {
           "name": "batch_primer",
@@ -8086,23 +8086,23 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-15T05:05:16Z"
+      "updated_at": "2026-12-15T06:36:07Z"
     },
     {
       "id": "EP142",
