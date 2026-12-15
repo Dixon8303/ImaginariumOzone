@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-15T08:35:10Z",
+  "last_synced": "2026-12-15T09:35:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4350,7 +4350,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "ken_burns",
@@ -4386,7 +4386,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-15T08:35:10Z"
+      "updated_at": "2026-12-15T09:35:11Z"
     },
     {
       "id": "EP88",
@@ -8038,7 +8038,7 @@
       "id": "EP141",
       "number": 141,
       "topic": "Unreleased episode",
-      "status": "halted",
+      "status": "approved",
       "stages": [
         {
           "name": "batch_primer",
@@ -8098,11 +8098,11 @@
         },
         {
           "name": "upload",
-          "status": "halted"
+          "status": "done"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-15T07:35:10Z"
+      "updated_at": "2026-12-15T09:35:11Z"
     },
     {
       "id": "EP142",
