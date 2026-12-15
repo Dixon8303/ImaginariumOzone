@@ -204,6 +204,31 @@
     margin: 0.3rem 0 0.9rem;
   }
 
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+  }
+
+  .card-head .head-text { flex: 1 1 auto; min-width: 0; }
+
+  .cover { flex: 0 0 auto; display: block; border-radius: 6px; }
+
+  .cover img {
+    display: block;
+    width: 72px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--surface-inset);
+  }
+
+  .cover:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
   .link-row {
     border-top: 1px solid var(--line);
     padding: 0.7rem 0;
@@ -349,9 +374,9 @@
   const DATA = [
     {
       name: "E.A.T. Media — company site",
-      desc: "Everything, All That Media LLC — video production and photography studio (\"Capture Your Vision\"). A staging copy is published from eatmedia/ via this repo's Pages workflow, at /eatmedia/. The eatmediatv.com domain is set up in the separate repo Dixon8303/eat.media (synced from eatmedia/); no file in either repo confirms that the DNS handover from the previous site has happened.",
+      desc: "Everything, All That Media LLC — video production and photography studio (\"Capture Your Vision\"). Production is eatmediatv.com, served from the separate repo Dixon8303/eat.media, which also holds the Young Owners, The Path to Greatness and The Feelings Messengers pages. A staging copy of the company pages is published from eatmedia/ via this repo's Pages workflow, at /eatmedia/.",
       links: [
-        { title: "eatmediatv.com", kind: "external", url: "https://eatmediatv.com/", note: "company domain; set up in the eat.media repo — repo files can't confirm the DNS handover from the previous site" },
+        { title: "eatmediatv.com", kind: "live", url: "https://eatmediatv.com/", note: "company domain, served from the eat.media repo; eatmedia/README.md records the DNS move to GitHub Pages on 13 Oct 2026" },
         { title: "Company site (repo staging URL)", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/eatmedia/", note: "eatmedia/index.html" },
         { title: "About — E.A.T. Media", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/eatmedia/about.html", note: "eatmedia/about.html — vision, team, experience" },
         { title: "Pricing — photography & video rates", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/eatmedia/photoshoot-packages.html", note: "eatmedia/photoshoot-packages.html — rate card, booking terms, FAQ" },
@@ -365,6 +390,38 @@
         { title: "Venmo", kind: "external", url: "https://venmo.com/code?user_id=3433935715435647930", note: "@EATMediaTV" },
         { title: "Cash App", kind: "external", url: "https://cash.app/$EATMediaTV", note: "" },
         { title: "PayPal", kind: "external", url: "https://www.paypal.me/OThreeProductions", note: "" },
+      ],
+    },
+    {
+      name: "The Feelings Messengers — picture books",
+      desc: "Picture-book series by D. Antione Dixon for children and the grown-ups who care for them: Leo and eight crowned Messengers. Book 1, A Guide to Listening, is listed as published December 2026; Book 2 is marked coming soon. The site is served from the separate repo Dixon8303/eat.media.",
+      cover: {
+        src: "images/feelings-messengers-cover.jpg",
+        alt: "Cover of The Feelings Messengers: A Guide to Listening, by D. Antione Dixon",
+        href: "https://eatmediatv.com/thefeelingsmessengers/",
+      },
+      links: [
+        { title: "The Feelings Messengers — official site", kind: "live", url: "https://eatmediatv.com/thefeelingsmessengers/", note: "eat.media repo, thefeelingsmessengers/index.html" },
+        { title: "Books", kind: "live", url: "https://eatmediatv.com/thefeelingsmessengers/books.html", note: "Book 1: A Guide to Listening; Book 2 coming soon" },
+        { title: "Shop", kind: "live", url: "https://eatmediatv.com/thefeelingsmessengers/shop.html", note: "paperback and Kindle buy buttons, plus the free sampler" },
+        { title: "The Feelings Messengers — Amazon (paperback)", kind: "external", url: "https://www.amazon.com/dp/B0HVJ2K27T", note: "Book 1, A Guide to Listening, paperback; the site lists it at $12.99" },
+        { title: "The Feelings Messengers — Amazon (Kindle)", kind: "external", url: "https://www.amazon.com/dp/B0HVDT1Y34", note: "Book 1, A Guide to Listening, Kindle; the site lists it at $4.99" },
+        { title: "Free family sampler (signup page)", kind: "live", url: "https://eatmediatv.com/thefeelingsmessengers/free-sampler.html", note: "two story spreads and eight activities; the signup form posts to the feelings-messengers-draft Netlify project" },
+        { title: "Free family sampler — PDF", kind: "live", url: "https://eatmediatv.com/thefeelingsmessengers/assets/files/Feelings-Messengers-Free-Family-Sampler.pdf", note: "direct file; the site's own pages link straight to it" },
+        { title: "Meet the Messengers", kind: "live", url: "https://eatmediatv.com/thefeelingsmessengers/messengers.html", note: "Leo and the eight crowned Messengers" },
+        { title: "Families and educators", kind: "live", url: "https://eatmediatv.com/thefeelingsmessengers/grown-ups.html", note: "using the books at home and in class, free printables, common questions" },
+        { title: "Play together — game", kind: "live", url: "https://eatmediatv.com/thefeelingsmessengers/play.html", note: "a small matching game for a grown-up and a child; no sign-up, no data collected. The game itself is at /play/ (noindex)" },
+        { title: "About the author", kind: "live", url: "https://eatmediatv.com/thefeelingsmessengers/about.html", note: "D. Antione Dixon" },
+        { title: "Privacy notice", kind: "live", url: "https://eatmediatv.com/thefeelingsmessengers/privacy.html", note: "adult email only if given; nothing collected about children" },
+      ],
+    },
+    {
+      name: "The Path to Greatness — book site",
+      desc: "D. Antione Dixon's book The Path to Greatness: An Ascent in Twelve Levels (The Elevated Edition, 2026). One page with the twelve levels, look-inside pages, a private field notebook and 30-day tracker. Pre-launch by its own config: no buy links are set yet. Production is served from the eat.media repo; this repo keeps an identical staging copy.",
+      links: [
+        { title: "The Path to Greatness — official site", kind: "live", url: "https://eatmediatv.com/pathtogreatness/", note: "eat.media repo; listed in the production sitemap" },
+        { title: "Staging copy (this repo)", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/eatmedia/pathtogreatness/", note: "eatmedia/pathtogreatness/index.html, identical to production; its canonical link points at eatmediatv.com" },
+        { title: "n8n editor — \"PTG: Welcome email\" workflow", kind: "local", url: "http://localhost:5678", note: "automation/pathtogreatness-signups; run n8n on your machine first" },
       ],
     },
     {
@@ -385,14 +442,9 @@
     },
     {
       name: "Genius Index — Braid Constellations",
-      desc: "The Genius Index assessment and its book. The newer app and book site live in the separate genius-index-booksite repo. This repo's docs/ still publishes the original assessment build at the Pages root, unchanged, plus the companion PDF.",
+      desc: "The Genius Index assessment and its book. The app and book site live in the separate genius-index-booksite repo.",
       links: [
-        { title: "Take the assessment", kind: "external", url: "https://dixon8303.github.io/genius-index-booksite/assessment", note: "canonical destination as of 2026-09 — docs/index.html (this repo) is the older build, kept live" },
-        { title: "Original assessment (this repo, kept live)", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/", note: "docs/index.html — the older single-page build; existing share links still resolve here" },
-        { title: "30-Day Amplification Protocol tracker", kind: "external", url: "https://dixon8303.github.io/genius-index-booksite/protocol", note: "daily check-ins and streaks; progress is saved in the browser" },
-        { title: "The 36 Braids explorer", kind: "external", url: "https://dixon8303.github.io/genius-index-booksite/braids", note: "browse all 36 braids; per-braid pages at /braids/<slug>" },
-        { title: "The 9 Domains explorer", kind: "external", url: "https://dixon8303.github.io/genius-index-booksite/domains", note: "browse the nine domains; per-domain pages at /domains/<id>" },
-        { title: "Companion PDF", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/downloads/the-thirty-six-braids-companion.pdf", note: "The Thirty-Six Braids" },
+        { title: "Take the assessment", kind: "external", url: "https://dixon8303.github.io/genius-index-booksite/assessment", note: "canonical destination as of 2026-09" },
         { title: "The Genius Index — book site & app", kind: "external", url: "https://dixon8303.github.io/genius-index-booksite/", note: "book promo one-pager plus the software product (assessment, results, profile, protocol, braid and domain explorers); linked as \"Get the book\" from the assessment, tinyurl.com/TheGeniusIndex" },
         { title: "Response collection (Apps Script)", kind: "external", url: "https://script.google.com/macros/s/AKfycbwIsDU2vvSmc6HRiRn9Lj6Cbi3HL_nhcLe2yPSvTOzutv35GJknxVh2wbqUXDDFcQ4/exec", note: "opening it only shows a status message; the assessment pages send anonymous results here — see docs/data-collection-setup.md" },
         { title: "Firebase console — the-genius-index", kind: "external", url: "https://console.firebase.google.com/project/the-genius-index/overview", note: "optional Google sign-in for result history, see docs/firebase-login-setup.md" },
@@ -407,6 +459,8 @@
         { title: "The Erasure Mechanism — 4-minute briefing", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/book/erasure.html", note: "site/erasure.html, 4-minute interactive briefing, linked from the book site nav and footer" },
         { title: "The 5-Day Unlearning Challenge", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/book/unlearn.html", note: "site/unlearn.html, five myths against five primary documents, one short lesson a day" },
         { title: "Link-in-bio hub", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/book/links.html", note: "site/links.html" },
+        { title: "Talks and briefings", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/book/talk.html", note: "site/talk.html — book D. Antione Dixon for a talk, a classroom briefing or a book club" },
+        { title: "Kwanzaa book gift for adults", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/book/kwanzaa/", note: "site/kwanzaa/index.html — gift page for the book" },
         { title: "Press kit", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/book/press-kit.html", note: "site/press-kit.html" },
         { title: "Privacy policy", kind: "live", url: "https://dixon8303.github.io/ImaginariumOzone/book/privacy.html", note: "site/privacy.html" },
         { title: "Get the book — PDF (Payhip)", kind: "external", url: "https://payhip.com/b/exquo", note: "direct PDF edition, straight from the author" },
@@ -420,6 +474,16 @@
         { title: "All Black Everything Podcast", kind: "external", url: "https://podcasts.apple.com/us/podcast/the-all-black-everything-podcast/id1527013923", note: "heard in 22+ countries" },
         { title: "All Black Everything — about the show (short link)", kind: "external", url: "https://bit.ly/abepodcast", note: "short link used across the E.A.T. Media site; opens an Adobe Express about-the-show and guest-info page, not Apple Podcasts" },
         { title: "Book a podcast guest interview — Calendly", kind: "external", url: "https://calendly.com/eatmediatv/all-black-everything-podcast-interview", note: "guest booking for the podcast, linked from the Black Genius Files hub" },
+      ],
+    },
+    {
+      name: "Short links — eatmediatv.com",
+      desc: "Say-able URLs for What History Buried, so a Shorts end card or the podcast can name a link. Each is a one-file redirect (noindex) to the book site with tracking tags, and lives in the eat.media repo.",
+      links: [
+        { title: "eatmediatv.com/book", kind: "live", url: "https://eatmediatv.com/book", note: "forwards to the book site home, tagged utm_content=book" },
+        { title: "eatmediatv.com/abe", kind: "live", url: "https://eatmediatv.com/abe", note: "for the All Black Everything podcast; forwards to the book site home, tagged as podcast traffic (utm_source=abe_podcast)" },
+        { title: "eatmediatv.com/quiz", kind: "live", url: "https://eatmediatv.com/quiz", note: "forwards to The Erasure Mechanism page (erasure.html)" },
+        { title: "eatmediatv.com/challenge", kind: "live", url: "https://eatmediatv.com/challenge", note: "forwards to the 5-Day Unlearning Challenge (unlearn.html)" },
       ],
     },
     {
@@ -441,9 +505,10 @@
     },
     {
       name: "Young Owners — curriculum site",
-      desc: "Young Owners: a seven-volume, 36-chapter entrepreneurship, technology, creativity and ownership curriculum for 7th and 8th grade, published by E.A.T. Media. A single-page site for schools and afterschool sites, families, sponsors and press; separate repo (Dixon8303/KodiDixon).",
+      desc: "Young Owners: a seven-volume, 36-chapter entrepreneurship, technology, creativity and ownership curriculum for 7th and 8th grade, published by E.A.T. Media. A single-page site for schools and afterschool sites, families, sponsors and press. It is now served at eatmediatv.com/youngowners/ from the eat.media repo; the earlier preview came from the separate repo Dixon8303/KodiDixon.",
       links: [
-        { title: "Young Owners — program site", kind: "external", url: "https://dixon8303.github.io/KodiDixon/", note: "pre-launch preview; contact form not live yet. GitHub Pages is not confirmed from the repo files, so check this opens" },
+        { title: "Young Owners — program site", kind: "live", url: "https://eatmediatv.com/youngowners/", note: "eat.media repo, youngowners/index.html; listed in the production sitemap" },
+        { title: "Young Owners — earlier preview (KodiDixon)", kind: "external", url: "https://dixon8303.github.io/KodiDixon/", note: "pre-launch preview; GitHub Pages is not confirmed from the repo files, so check this opens" },
       ],
     },
     {
@@ -542,6 +607,9 @@
       desc: "Sites deployed on Netlify.",
       links: [
         { title: "retained-concept", kind: "external", url: "https://retained-concept.netlify.app", note: "uploaded to Netlify 2026-08-14, public; what it contains is not documented in any repo, so add a description here once you decide" },
+        { title: "whb-books", kind: "external", url: "https://whb-books.netlify.app", note: "deployed on Netlify, public; no repo references it, so what it serves is undocumented — add a description here once you decide" },
+        { title: "feelings-messengers-draft", kind: "external", url: "https://feelings-messengers-draft.netlify.app", note: "form backend for the Feelings Messengers sampler signup (the form on eatmediatv.com posts here), not a public page; the book site itself is at eatmediatv.com/thefeelingsmessengers/" },
+        { title: "feelings-messengers-draft — Netlify dashboard", kind: "external", url: "https://app.netlify.com/projects/feelings-messengers-draft", note: "operator console; sampler signups arrive here as form submissions" },
       ],
     },
     {
@@ -550,7 +618,7 @@
       links: [
         { title: "GitHub repository", kind: "external", url: "https://github.com/dixon8303/imaginariumozone", note: "" },
         { title: "Pages deploy workflow runs", kind: "external", url: "https://github.com/Dixon8303/ImaginariumOzone/actions/workflows/pages.yml", note: "Deploy sites to GitHub Pages; check here after a push to docs/, site/, eatmedia/ or cinemawin/" },
-        { title: "eat.media — company site source", kind: "external", url: "https://github.com/Dixon8303/eat.media", note: "separate repo with its own Pages workflow and the eatmediatv.com CNAME; content is synced from eatmedia/ in this repo" },
+        { title: "eat.media — company site source", kind: "external", url: "https://github.com/Dixon8303/eat.media", note: "separate repo with its own Pages workflow and the eatmediatv.com CNAME; serves the company site (synced from eatmedia/ here), Young Owners, The Path to Greatness, The Feelings Messengers and the short links" },
         { title: "KodiDixon — Young Owners site source", kind: "external", url: "https://github.com/Dixon8303/KodiDixon", note: "separate repo; single-page Young Owners curriculum site (pre-launch preview)" },
         { title: "black-genius-files — video hub source", kind: "external", url: "https://github.com/Dixon8303/black-genius-files", note: "separate repo behind the Black Genius Files video hub site" },
         { title: "genius-index-booksite — book site and app source", kind: "external", url: "https://github.com/Dixon8303/genius-index-booksite", note: "separate repo behind the Genius Index book site and assessment app" },
@@ -593,7 +661,11 @@
       </div>
     `).join("");
 
-    card.innerHTML = `<h2>${esc(section.name)}</h2><p class="desc">${esc(section.desc)}</p>${rows}`;
+    const head = `<h2>${esc(section.name)}</h2><p class="desc">${esc(section.desc)}</p>`;
+    const cover = section.cover
+      ? `<a class="cover" href="${esc(section.cover.href)}" target="_blank" rel="noopener"><img src="${esc(section.cover.src)}" alt="${esc(section.cover.alt)}" width="72" height="90" loading="lazy" decoding="async"></a>`
+      : "";
+    card.innerHTML = (cover ? `<div class="card-head"><div class="head-text">${head}</div>${cover}</div>` : head) + rows;
     grid.appendChild(card);
   });
 
