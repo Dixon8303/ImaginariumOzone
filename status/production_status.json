@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-18T20:05:17Z",
+  "last_synced": "2026-12-18T21:05:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -1769,7 +1769,7 @@
       "id": "EP46",
       "number": 46,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -1793,7 +1793,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1833,7 +1833,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-01T03:05:07Z"
+      "updated_at": "2026-12-18T21:05:11Z"
     },
     {
       "id": "EP47",
@@ -4373,23 +4373,23 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-18T19:35:10Z"
+      "updated_at": "2026-12-18T21:05:11Z"
     },
     {
       "id": "EP88",
