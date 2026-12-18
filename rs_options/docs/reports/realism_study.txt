@@ -1,0 +1,87 @@
+H-30 / H-31 / H-32 REALISM STUDY — out of sample
+fixed test years 2009-2026 (18 windows)   universe: 38 names   H15a entry cap   live scanner signals   judged NET at 5bp per side
+
+══ H-30: does the edge survive a stop that is live on day one? ══
+(house windows: each test year alone; positions open at its end are dropped, in both arms)
+
+PRIMARY — live doctrine (RS-02 under H2b+H4b, H-25)
+  entry day managed, net     n= 2483  exp=+0.090R  total=   +222.7R  positive 12/18 windows  SE 0.048  t=+1.87 — not distinguishable from zero
+  control, net               n= 2476  exp=+0.075R  total=   +186.7R  positive 11/18 windows  SE 0.050  t=+1.52 — not distinguishable from zero
+  entry day managed, GROSS   n= 2485  exp=+0.119R  total=   +294.6R  positive 12/18 windows  SE 0.048  t=+2.46
+  control, GROSS             n= 2479  exp=+0.104R  total=   +257.9R  positive 12/18 windows  SE 0.050  t=+2.10
+  VERDICT: SURVIVES — not distinguishable from zero — net +0.090R at n=2483 (SE 0.048, t=+1.87 — not distinguishable from zero), positive in 12/18 judged windows (control net +0.075R)
+  context, never criteria:
+    trades ending on the entry day: 72 (2.9%), average -0.81R
+  managed - control (raw): +0.015R on 2473 pairs, t=+2.04; positive in 12/18 judged windows; signalled 2009-2020 +0.011R, 2021-2026 +0.022R; unpaired 10 / 3
+    without the window whose removal lowers it most (2013): +0.070R
+    per setup: H-25 n=1940 +0.089R, RS-02 n=543 +0.091R
+    per window: 2009 +0.52, 2010 +0.22, 2011 -0.13, 2012 +0.25, 2013 +0.32, 2014 -0.29, 2015 -0.16, 2016 -0.04, 2017 +0.26, 2018 +0.01, 2019 +0.26, 2020 +0.19, 2021 +0.05, 2022 -0.29, 2023 +0.03, 2024 +0.28, 2025 +0.12, 2026 -0.06
+    managed: thin-stop skips 12, dropped at a window's end 103, end_of_data 0, quarantined 0 (+0.0R)
+    control: thin-stop skips 12, dropped at a window's end 103, end_of_data 0, quarantined 0 (+0.0R)
+
+SECONDARY — H-24 alone
+  entry day managed, net     n=  625  exp=+0.114R  total=    +71.0R  positive 11/18 windows  SE 0.069  t=+1.65 — not distinguishable from zero
+  control, net               n=  623  exp=+0.080R  total=    +49.8R  positive 8/18 windows  SE 0.073  t=+1.09 — not distinguishable from zero
+  entry day managed, GROSS   n=  624  exp=+0.147R  total=    +91.8R  positive 11/18 windows  SE 0.072  t=+2.05
+  control, GROSS             n=  622  exp=+0.115R  total=    +71.2R  positive 10/18 windows  SE 0.076  t=+1.50 — not distinguishable from zero
+  VERDICT: SURVIVES — not distinguishable from zero — net +0.114R at n=625 (SE 0.069, t=+1.65 — not distinguishable from zero), positive in 11/18 judged windows (control net +0.080R)
+  context, never criteria:
+    trades ending on the entry day: 41 (6.6%), average -0.85R
+  managed - control (raw): +0.025R on 622 pairs, t=+1.26 — not distinguishable from zero; positive in 9/18 judged windows; signalled 2009-2020 +0.023R, 2021-2026 +0.028R; unpaired 3 / 1
+    without the window whose removal lowers it most (2013): +0.073R
+    per setup: H-24 n=625 +0.114R
+    per window: 2009 +0.66, 2010 +0.22, 2011 +0.15, 2012 +0.33, 2013 +0.73, 2014 -0.38, 2015 -0.15, 2016 +0.01, 2017 -0.09, 2018 -0.11, 2019 +0.51, 2020 -0.10, 2021 +0.01, 2022 -0.02, 2023 +0.34, 2024 +0.30, 2025 +0.25, 2026 -0.09
+    managed: thin-stop skips 11, dropped at a window's end 32, end_of_data 0, quarantined 0 (+0.0R)
+    control: thin-stop skips 10, dropped at a window's end 32, end_of_data 0, quarantined 0 (+0.0R)
+
+UNFILTERED POOL — context only (the H-26 baseline's population)
+  entry day managed, net     n= 3007  exp=+0.101R  total=   +303.4R  positive 13/18 windows  SE 0.045  t=+2.23
+  control, net               n= 3000  exp=+0.088R  total=   +265.1R  positive 12/18 windows  SE 0.047  t=+1.90 — not distinguishable from zero
+  entry day managed, GROSS   n= 3011  exp=+0.127R  total=   +382.6R  positive 13/18 windows  SE 0.046  t=+2.78
+  control, GROSS             n= 3005  exp=+0.114R  total=   +343.4R  positive 13/18 windows  SE 0.047  t=+2.44
+  beside the committed baseline (n=2968, +0.123R gross, 2026-09-15): this run n=3005, +0.114R; difference +37 trades, -0.009R. It cannot match exactly (longer 2026 window, fresh pull); reported, never adjusted.
+  context, never criteria:
+    trades ending on the entry day: 76 (2.5%), average -0.83R
+  managed - control (raw): +0.013R on 2997 pairs, t=+2.18; positive in 12/18 judged windows; signalled 2009-2020 +0.010R, 2021-2026 +0.019R; unpaired 10 / 3
+    without the window whose removal lowers it most (2013): +0.082R
+    per setup: H-25 n=1929 +0.091R, RS-02 n=1078 +0.119R
+    per window: 2009 +0.28, 2010 +0.25, 2011 -0.12, 2012 +0.26, 2013 +0.34, 2014 -0.32, 2015 -0.08, 2016 +0.06, 2017 +0.26, 2018 +0.00, 2019 +0.17, 2020 +0.19, 2021 +0.07, 2022 -0.22, 2023 +0.09, 2024 +0.30, 2025 +0.15, 2026 -0.03
+    managed: thin-stop skips 11, dropped at a window's end 135, end_of_data 0, quarantined 0 (+0.0R)
+    control: thin-stop skips 11, dropped at a window's end 135, end_of_data 0, quarantined 0 (+0.0R)
+
+══ H-31: does letting winners run beat the adopted exit? ══
+(one continuous run over the fixed years; trades belong to their signal year; open at the pull's end = end_of_data)
+  runner (10-bar trail)      n= 2247  exp=+0.147R  total=   +330.6R  positive 13/18 windows  SE 0.066  t=+2.22
+  control (+3R / 15 bars)    n= 2575  exp=+0.099R  total=   +254.3R  positive 11/18 windows  SE 0.049  t=+2.00 — not distinguishable from zero
+  per position-day: runner +0.0089R, control +0.0083R
+  time-adjusted paired difference: -0.018R on 2142 pairs, t=-0.64 — not distinguishable from zero; positive in 7/18 judged windows; signalled 2009-2020 -0.066R, 2021-2026 +0.071R; unpaired 105 / 433
+  VERDICT: FAILED — (1) MISSED: runner +0.147R >= 0 and >= control +0.099R + 0.05; (2) met: total +330.6R vs +254.3R; (3) met: per position-day +0.0089R vs +0.0083R; (4) MISSED: time-adjusted paired difference -0.018R, t=-0.64 — not distinguishable from zero on 2142 pairs; (5) MISSED: time-adjusted difference positive in 7/18 judged windows, signalled 2009-2020 -0.066R; quarantined runner 0 (+0.0R: none), quarantined control 0 (+0.0R: none)
+  context only, never criteria (LAW 19/20):
+  raw paired difference: +0.037R on 2142 pairs, t=+1.37 — not distinguishable from zero; positive in 10/18 judged windows; signalled 2009-2020 -0.001R, 2021-2026 +0.106R; unpaired 105 / 433
+    net percent per position-day: runner +0.0627% (avg/trade +1.04%, win rate 40%); control +0.0589% (avg/trade +0.70%, win rate 47%)
+    runner   avg/trade +1.04%, win rate 40%  winners mean +8.31% / median +4.50%  losers mean -3.76% / median -2.98%  worst -23.6%
+             trades >= +10%: 9.3%  stopped out 99%  avg hold 15.5 bars  best 5% carry 186% of R
+    control  avg/trade +0.70%, win rate 47%  winners mean +6.53% / median +4.77%  losers mean -4.43% / median -3.68%  worst -23.6%
+             trades >= +10%: 8.3%  stopped out 40%  avg hold 10.9 bars  best 5% carry 150% of R
+    runner   open at once: 8.2 avg / 18 p95  (the live book holds at most 8)
+    control  open at once: 6.8 avg / 15 p95  (the live book holds at most 8)
+    runner: thin-stop skips 10, dropped at a window's end 0, end_of_data 0, quarantined 0 (+0.0R)
+    control: thin-stop skips 12, dropped at a window's end 0, end_of_data 0, quarantined 0 (+0.0R)
+
+══ H-32: does a stop >= 2 ATR below the close earn more per trade? ══
+  variant (2-ATR floor)      n= 2489  exp=+0.720%  total=  +1791.9%  positive 13/18 windows  SE 0.273  t=+2.63  win rate 49%
+  control (doctrine stop)    n= 2575  exp=+0.701%  total=  +1804.3%  positive 13/18 windows  SE 0.261  t=+2.69  win rate 47%
+  per position-day: variant +0.0570%, control +0.0589%  [variant avg/trade +0.72%, win rate 49%; control avg/trade +0.70%, win rate 47%]
+  time-adjusted paired difference: -0.034% on 2460 pairs, t=-0.82 — not distinguishable from zero; positive in 9/18 judged windows; signalled 2009-2020 -0.028%, 2021-2026 -0.045%; unpaired 29 / 115  [variant avg/trade +0.72%, win rate 49%; control avg/trade +0.70%, win rate 47%]
+  VERDICT: FAILED — (1) MISSED: per trade +0.720% vs control +0.701% + 0.2pp; (2) MISSED: total +1791.9% vs +1804.3%; (3) MISSED: per position-day +0.0570% vs +0.0589%; (4) MISSED: time-adjusted paired difference -0.034%, t=-0.82 — not distinguishable from zero on 2460 pairs; (5) met: time-adjusted difference positive in 9/18 judged windows; quarantined variant 0 (+0.0R: none), quarantined control 0 (+0.0R: none); pairs removed: variant 0, control 0 (none); worst trade: variant -23.6%, control -23.6%  [variant avg/trade +0.72%, win rate 49%; control avg/trade +0.70%, win rate 47%]
+  context only, never criteria (LAW 19/20):
+  raw paired difference: +0.006% on 2460 pairs, t=+0.15 — not distinguishable from zero; positive in 8/18 judged windows; signalled 2009-2020 +0.008%, 2021-2026 +0.002%; unpaired 29 / 115  [variant avg/trade +0.72%, win rate 49%; control avg/trade +0.70%, win rate 47%]
+    average stop distance: variant 6.42%, control 5.99%; expectancy in each policy's own R: variant +0.093R, control +0.099R
+    variant  avg/trade +0.72%, win rate 49%  winners mean +6.49% / median +4.59%  losers mean -4.78% / median -4.12%  worst -23.6%
+             trades >= +10%: 8.9%  stopped out 36%  avg hold 11.6 bars  best 5% carry 158% of R
+    control  avg/trade +0.70%, win rate 47%  winners mean +6.53% / median +4.77%  losers mean -4.43% / median -3.68%  worst -23.6%
+             trades >= +10%: 8.3%  stopped out 40%  avg hold 10.9 bars  best 5% carry 150% of R
+    variant: thin-stop skips 11, dropped at a window's end 0, end_of_data 0, quarantined 0 (+0.0R)
+    control: thin-stop skips 12, dropped at a window's end 0, end_of_data 0, quarantined 0 (+0.0R)
+
+Each verdict is read against its registration and recorded there. H-30 is read on the wide exit only; if its primary line FAILS, H-31 and H-32 license nothing.
