@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-18T12:05:10Z",
+  "last_synced": "2026-12-18T13:05:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4353,7 +4353,7 @@
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -4389,7 +4389,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-18T07:05:11Z"
+      "updated_at": "2026-12-18T13:05:10Z"
     },
     {
       "id": "EP88",
@@ -7149,7 +7149,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -7161,11 +7161,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "failed"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -7189,7 +7189,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-18T12:05:10Z"
+      "updated_at": "2026-12-18T13:05:10Z"
     },
     {
       "id": "EP129",
