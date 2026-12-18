@@ -36,7 +36,7 @@ EP59,59,Unreleased episode,review,generation,9,15,,,2026-12-13T19:05:10Z
 EP60,60,Sarah Rector — The Millionaire Child of Muskogee,published,complete,15,15,2026-12-01T19:00:00Z,T5FpMQtEa94,2026-12-01T19:05:13Z
 EP61,61,Unreleased episode,approved,generation,10,15,,,2026-12-18T07:05:10Z
 EP62,62,Unreleased episode,approved,generation,10,15,,,2026-12-12T04:05:17Z
-EP63,63,Unreleased episode,failed,storyboard,8,15,,,2026-12-02T04:35:08Z
+EP63,63,Unreleased episode,running,storyboard,8,15,,,2026-12-18T23:05:10Z
 EP64,64,Unreleased episode,review,script,4,15,,,2026-11-08T13:05:10Z
 EP65,65,Unreleased episode,running,generation,10,15,,,2026-12-13T08:05:23Z
 EP67,67,Unreleased episode,running,generation,10,15,,,2026-12-13T16:05:39Z
@@ -52,7 +52,7 @@ EP77,77,George Stinney Jr. — The Youngest Execution in the Modern Era,publishe
 EP78,78,Shirley Chisholm — Unbought and Unbossed,published,complete,15,15,2026-10-27T18:00:00Z,DQV95PmFxAo,2026-10-27T18:05:01Z
 EP79,79,Dred Scott — The Jurisdiction That Unmade a Man,published,complete,15,15,2026-11-17T19:00:00Z,FRTy4WmXsIY,2026-11-17T19:35:35Z
 EP80,80,"A Washerwoman Gave Away $150,000 — And Proved That Philanthropy Was Never About the Money",published,complete,15,15,2026-12-08T19:00:00Z,KfszM3aT3oA,2026-12-08T19:05:11Z
-EP81,81,Unreleased episode,failed,storyboard,8,15,,,2026-12-09T04:35:10Z
+EP81,81,Unreleased episode,running,storyboard,8,15,,,2026-12-18T23:05:11Z
 EP82,82,Unreleased episode,running,generation,10,15,,,2026-12-13T15:05:11Z
 EP83,83,Unreleased episode,running,generation,10,15,,,2026-12-13T03:05:09Z
 EP84,84,Unreleased episode,running,generation,10,15,,,2026-12-12T20:05:14Z
@@ -63,7 +63,7 @@ EP88,88,Unreleased episode,running,generation,10,15,,,2026-12-18T22:05:12Z
 EP89,89,Unreleased episode,approved,generation,10,15,,,2026-12-18T07:05:11Z
 EP90,90,Unreleased episode,approved,generation,10,15,,,2026-12-18T07:05:11Z
 EP91,91,Unreleased episode,approved,generation,10,15,,,2026-12-18T07:05:11Z
-EP92,92,Unreleased episode,failed,storyboard,8,15,,,2026-12-12T04:05:17Z
+EP92,92,Unreleased episode,failed,storyboard,8,15,,,2026-12-18T23:05:11Z
 EP93,93,Unreleased episode,failed,generation,10,15,,,2026-12-17T05:35:10Z
 EP94,94,Unreleased episode,failed,storyboard,8,15,,,2026-12-07T06:35:09Z
 EP95,95,Unreleased episode,approved,audio_prod,10,15,,,2026-12-17T16:35:09Z
@@ -90,7 +90,7 @@ EP116,116,Unreleased episode,review,script,4,15,,,2026-12-01T13:35:08Z
 EP117,117,Unreleased episode,review,script,4,15,,,2026-12-02T13:05:09Z
 EP118,118,Unreleased episode,draft,batch_primer,0,15,,,2026-11-19T01:05:15Z
 EP119,119,Unreleased episode,review,script,4,15,,,2026-12-08T12:35:09Z
-EP120,120,Unreleased episode,running,storyboard,8,15,,,2026-12-18T22:05:12Z
+EP120,120,Unreleased episode,failed,storyboard,8,15,,,2026-12-18T23:05:11Z
 EP121,121,Unreleased episode,draft,batch_primer,0,15,,,2026-11-23T20:05:09Z
 EP122,122,Unreleased episode,failed,script,4,15,,,2026-12-14T03:05:13Z
 EP123,123,Unreleased episode,review,script,4,15,,,2026-12-13T12:35:13Z
@@ -108,7 +108,7 @@ EP134,134,Notorious B I G,published,complete,15,15,2026-12-18T19:00:00Z,0szOUM3Z
 EP135,135,Unreleased episode,running,generation,10,15,,,2026-12-18T18:35:10Z
 EP136,136,Unreleased episode,approved,complete,15,15,,,2026-12-15T16:35:10Z
 EP137,137,Unreleased episode,failed,storyboard,8,15,,,2026-12-04T13:05:14Z
-EP138,138,Unreleased episode,running,assembly,11,15,,,2026-12-18T22:05:12Z
+EP138,138,Unreleased episode,halted,upload,14,15,,,2026-12-18T23:05:11Z
 EP139,139,Unreleased episode,failed,storyboard,8,15,,,2026-12-09T05:35:10Z
 EP140,140,Unreleased episode,failed,storyboard,8,15,,,2026-12-09T05:35:10Z
 EP141,141,Unreleased episode,approved,complete,15,15,,,2026-12-15T09:35:11Z
@@ -116,4 +116,4 @@ EP142,142,Unreleased episode,running,generation,10,15,,,2026-12-18T18:35:10Z
 EP143,143,Unreleased episode,draft,batch_primer,0,15,,,2026-12-07T15:35:09Z
 EP144,144,Unreleased episode,running,generation,10,15,,,2026-12-12T23:35:11Z
 EP145,145,Unreleased episode,draft,batch_primer,0,15,,,2026-12-11T17:36:35Z
-_last_synced,,2026-12-18T22:05:12Z,,,,,,,
+_last_synced,,2026-12-18T23:05:11Z,,,,,,,
