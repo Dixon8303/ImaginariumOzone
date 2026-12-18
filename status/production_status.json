@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-18T18:35:10Z",
+  "last_synced": "2026-12-18T19:35:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4353,7 +4353,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "ken_burns",
@@ -4373,7 +4373,7 @@
         },
         {
           "name": "assembly",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "qa_gates",
@@ -4389,7 +4389,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-18T13:05:10Z"
+      "updated_at": "2026-12-18T19:35:10Z"
     },
     {
       "id": "EP88",
@@ -7550,8 +7550,9 @@
     {
       "id": "EP134",
       "number": 134,
-      "topic": "Unreleased episode",
-      "status": "approved",
+      "topic": "Notorious B I G",
+      "mode": "standalone",
+      "status": "published",
       "stages": [
         {
           "name": "batch_primer",
@@ -7615,7 +7616,9 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-14T03:05:13Z"
+      "video_id": "0szOUM3Z_Dc",
+      "publish_at": "2026-12-18T19:00:00Z",
+      "updated_at": "2026-12-18T19:35:11Z"
     },
     {
       "id": "EP135",
