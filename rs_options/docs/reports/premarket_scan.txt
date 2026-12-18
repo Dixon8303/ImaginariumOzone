@@ -1,6 +1,6 @@
-generated: 2026-12-17
+generated: 2026-12-18
 
-PRE-OPEN SCAN — 2026-12-17 (signals from the 2026-12-17 close)
+PRE-OPEN SCAN — 2026-12-18 (signals from the 2026-12-18 close)
 paper equity: $90,961.27
 
 CANDIDATES FOR TODAY (0):
