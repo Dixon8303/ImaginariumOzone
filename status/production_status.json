@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-18T08:05:15Z",
+  "last_synced": "2026-12-18T09:05:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7079,7 +7079,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -7087,19 +7087,19 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
-        },
-        {
-          "name": "voice_ssml",
-          "status": "running"
-        },
-        {
-          "name": "audio_prod",
           "status": "pending"
         },
         {
+          "name": "voice_ssml",
+          "status": "done"
+        },
+        {
+          "name": "audio_prod",
+          "status": "done"
+        },
+        {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -7119,13 +7119,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-18T08:05:15Z"
+      "updated_at": "2026-12-18T09:05:10Z"
     },
     {
       "id": "EP128",
       "number": 128,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -7189,7 +7189,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-18T08:05:15Z"
+      "updated_at": "2026-12-18T09:05:10Z"
     },
     {
       "id": "EP129",
