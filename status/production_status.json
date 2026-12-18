@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-18T07:05:11Z",
+  "last_synced": "2026-12-18T08:05:15Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7055,7 +7055,7 @@
       "id": "EP127",
       "number": 127,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7075,7 +7075,7 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -7087,11 +7087,11 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -7099,7 +7099,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -7119,13 +7119,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-15T13:05:12Z"
+      "updated_at": "2026-12-18T08:05:15Z"
     },
     {
       "id": "EP128",
       "number": 128,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7145,7 +7145,7 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -7157,11 +7157,11 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -7169,7 +7169,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -7189,7 +7189,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-17T13:05:10Z"
+      "updated_at": "2026-12-18T08:05:15Z"
     },
     {
       "id": "EP129",
