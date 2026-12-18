@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-18T06:05:12Z",
+  "last_synced": "2026-12-18T07:05:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2658,7 +2658,7 @@
         },
         {
           "name": "generation",
-          "status": "failed"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -2694,7 +2694,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-17T06:35:12Z"
+      "updated_at": "2026-12-18T07:05:10Z"
     },
     {
       "id": "EP62",
@@ -4353,7 +4353,7 @@
         },
         {
           "name": "generation",
-          "status": "failed"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -4389,13 +4389,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-15T09:35:11Z"
+      "updated_at": "2026-12-18T07:05:11Z"
     },
     {
       "id": "EP88",
       "number": 88,
       "topic": "Unreleased episode",
-      "status": "halted",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -4423,7 +4423,7 @@
         },
         {
           "name": "generation",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -4443,23 +4443,23 @@
         },
         {
           "name": "assembly",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "qa_gates",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "shorts",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "upload",
-          "status": "halted"
+          "status": "pending"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-16T06:05:09Z"
+      "updated_at": "2026-12-18T07:05:11Z"
     },
     {
       "id": "EP89",
@@ -4493,7 +4493,7 @@
         },
         {
           "name": "generation",
-          "status": "failed"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -4529,7 +4529,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-16T21:05:10Z"
+      "updated_at": "2026-12-18T07:05:11Z"
     },
     {
       "id": "EP90",
@@ -4563,7 +4563,7 @@
         },
         {
           "name": "generation",
-          "status": "failed"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -4599,7 +4599,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-17T00:35:10Z"
+      "updated_at": "2026-12-18T07:05:11Z"
     },
     {
       "id": "EP91",
@@ -4633,7 +4633,7 @@
         },
         {
           "name": "generation",
-          "status": "failed"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -4669,7 +4669,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-17T04:35:10Z"
+      "updated_at": "2026-12-18T07:05:11Z"
     },
     {
       "id": "EP92",
@@ -5683,7 +5683,7 @@
         },
         {
           "name": "generation",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -5719,7 +5719,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-15T07:35:10Z"
+      "updated_at": "2026-12-18T07:05:11Z"
     },
     {
       "id": "EP107",
@@ -7335,7 +7335,7 @@
       "id": "EP131",
       "number": 131,
       "topic": "Unreleased episode",
-      "status": "halted",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7363,7 +7363,7 @@
         },
         {
           "name": "generation",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -7383,23 +7383,23 @@
         },
         {
           "name": "assembly",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "qa_gates",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "shorts",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "upload",
-          "status": "halted"
+          "status": "pending"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-16T16:35:10Z"
+      "updated_at": "2026-12-18T07:05:11Z"
     },
     {
       "id": "EP132",
@@ -7831,7 +7831,7 @@
       "id": "EP138",
       "number": 138,
       "topic": "Unreleased episode",
-      "status": "halted",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7859,7 +7859,7 @@
         },
         {
           "name": "generation",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -7879,23 +7879,23 @@
         },
         {
           "name": "assembly",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "qa_gates",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "shorts",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "upload",
-          "status": "halted"
+          "status": "pending"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-15T20:35:11Z"
+      "updated_at": "2026-12-18T07:05:11Z"
     },
     {
       "id": "EP139",
