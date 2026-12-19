@@ -1,13 +1,13 @@
-generated: 2026-12-17
+generated: 2026-12-18
 
-PAPER SHADOW TRACK — RS-02/H-25 doctrine, as of 2026-12-17
+PAPER SHADOW TRACK — RS-02/H-25 doctrine, as of 2026-12-18
 paper equity: $90,961.27   cash: $90,961.27
 RISK LIMITS: drawdown 10.7% of the 10% freeze (peak $101,858.65 on 2026-10-30) | session +0.0% vs the 3% daily halt
   ENTRIES BLOCKED — FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
 ACCOUNT GROWTH — reporting only; sizing is unaffected by this module (docs/RESEARCH_LOG.md 2026-08-24).
-  2026-08-24  $100,000.00  ->  2026-12-17  $90,961.27   (-9,038.73, -9.0%)
-  over 115 calendar days, 70 recorded sessions: 66 with a change, 3 flat.
+  2026-08-24  $100,000.00  ->  2026-12-18  $90,961.27   (-9,038.73, -9.0%)
+  over 116 calendar days, 71 recorded sessions: 66 with a change, 4 flat.
   range so far: $90,616.38 (low) to $101,858.65 (high).
   Equity is at or above $500 — doctrine sizing is active; the micro override is dormant.
   Most sessions will show no change: this system trades ~25 times a year across the universe, roughly once every 10 trading days. Flat stretches are the expected shape, not a malfunction.
