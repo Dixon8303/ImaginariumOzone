@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-19T22:05:12Z",
+  "last_synced": "2026-12-19T23:05:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5423,7 +5423,7 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
@@ -5431,7 +5431,7 @@
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -5439,7 +5439,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T22:05:12Z"
+      "updated_at": "2026-12-19T23:05:11Z"
     },
     {
       "id": "EP103",
