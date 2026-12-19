@@ -61,7 +61,7 @@ EP86,86,Unreleased episode,running,generation,10,15,,,2026-12-13T14:05:10Z
 EP87,87,Unreleased episode,approved,upload,14,15,,,2026-12-18T21:05:11Z
 EP88,88,Unreleased episode,halted,upload,14,15,,,2026-12-19T02:05:10Z
 EP89,89,Unreleased episode,approved,assembly,11,15,,,2026-12-19T05:05:11Z
-EP90,90,Unreleased episode,approved,generation,10,15,,,2026-12-19T12:35:17Z
+EP90,90,Unreleased episode,approved,generation,10,15,,,2026-12-19T13:35:09Z
 EP91,91,Unreleased episode,approved,generation,10,15,,,2026-12-18T07:05:11Z
 EP92,92,Unreleased episode,failed,storyboard,8,15,,,2026-12-19T00:05:10Z
 EP93,93,Unreleased episode,failed,generation,10,15,,,2026-12-17T05:35:10Z
@@ -108,7 +108,7 @@ EP134,134,Notorious B I G,published,complete,15,15,2026-12-18T19:00:00Z,0szOUM3Z
 EP135,135,Unreleased episode,halted,upload,14,15,,,2026-12-19T11:35:11Z
 EP136,136,Unreleased episode,approved,complete,15,15,,,2026-12-15T16:35:10Z
 EP137,137,Unreleased episode,running,generation,10,15,,,2026-12-19T03:05:12Z
-EP138,138,Unreleased episode,running,assembly,11,15,,,2026-12-19T12:35:18Z
+EP138,138,Unreleased episode,halted,upload,14,15,,,2026-12-19T13:35:10Z
 EP139,139,Unreleased episode,failed,storyboard,8,15,,,2026-12-09T05:35:10Z
 EP140,140,Unreleased episode,failed,storyboard,8,15,,,2026-12-19T06:05:10Z
 EP141,141,Unreleased episode,approved,complete,15,15,,,2026-12-15T09:35:11Z
@@ -116,4 +116,4 @@ EP142,142,Unreleased episode,running,generation,10,15,,,2026-12-18T18:35:10Z
 EP143,143,Unreleased episode,draft,batch_primer,0,15,,,2026-12-07T15:35:09Z
 EP144,144,Unreleased episode,running,generation,10,15,,,2026-12-12T23:35:11Z
 EP145,145,Unreleased episode,draft,batch_primer,0,15,,,2026-12-11T17:36:35Z
-_last_synced,,2026-12-19T12:35:18Z,,,,,,,
+_last_synced,,2026-12-19T13:35:10Z,,,,,,,
