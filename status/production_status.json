@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-19T14:35:10Z",
+  "last_synced": "2026-12-19T15:35:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7834,7 +7834,7 @@
       "id": "EP138",
       "number": 138,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "approved",
       "stages": [
         {
           "name": "batch_primer",
@@ -7894,11 +7894,11 @@
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "done"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T14:35:10Z"
+      "updated_at": "2026-12-19T15:35:10Z"
     },
     {
       "id": "EP139",
