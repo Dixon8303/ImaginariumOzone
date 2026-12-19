@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-19T19:35:19Z",
+  "last_synced": "2026-12-19T20:35:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4591,7 +4591,7 @@
         },
         {
           "name": "shorts",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -4599,7 +4599,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T19:35:19Z"
+      "updated_at": "2026-12-19T20:35:10Z"
     },
     {
       "id": "EP91",
@@ -7624,7 +7624,7 @@
       "id": "EP135",
       "number": 135,
       "topic": "Unreleased episode",
-      "status": "halted",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7652,7 +7652,7 @@
         },
         {
           "name": "generation",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -7672,23 +7672,23 @@
         },
         {
           "name": "assembly",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "qa_gates",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "shorts",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "upload",
-          "status": "halted"
+          "status": "pending"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T11:35:11Z"
+      "updated_at": "2026-12-19T20:35:10Z"
     },
     {
       "id": "EP136",
