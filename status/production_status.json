@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-19T04:05:18Z",
+  "last_synced": "2026-12-19T05:05:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4493,7 +4493,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "ken_burns",
@@ -4529,7 +4529,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T04:05:17Z"
+      "updated_at": "2026-12-19T05:05:11Z"
     },
     {
       "id": "EP90",
@@ -7652,7 +7652,7 @@
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -7688,7 +7688,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-18T18:35:10Z"
+      "updated_at": "2026-12-19T05:05:11Z"
     },
     {
       "id": "EP136",
@@ -7834,7 +7834,7 @@
       "id": "EP138",
       "number": 138,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "halted",
       "stages": [
         {
           "name": "batch_primer",
@@ -7882,23 +7882,23 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T04:05:18Z"
+      "updated_at": "2026-12-19T05:05:11Z"
     },
     {
       "id": "EP139",
@@ -7974,7 +7974,7 @@
       "id": "EP140",
       "number": 140,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7998,7 +7998,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -8038,7 +8038,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-09T05:35:10Z"
+      "updated_at": "2026-12-19T05:05:11Z"
     },
     {
       "id": "EP141",
