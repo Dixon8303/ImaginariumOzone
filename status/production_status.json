@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-18T23:05:11Z",
+  "last_synced": "2026-12-19T00:05:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -1769,7 +1769,7 @@
       "id": "EP46",
       "number": 46,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -1793,7 +1793,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "generation",
@@ -1801,7 +1801,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "voice_ssml",
@@ -1833,7 +1833,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-18T21:05:11Z"
+      "updated_at": "2026-12-19T00:05:10Z"
     },
     {
       "id": "EP47",
@@ -4699,7 +4699,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -4739,7 +4739,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-18T23:05:11Z"
+      "updated_at": "2026-12-19T00:05:10Z"
     },
     {
       "id": "EP93",
@@ -4815,7 +4815,7 @@
       "id": "EP94",
       "number": 94,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -4839,7 +4839,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -4879,7 +4879,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-07T06:35:09Z"
+      "updated_at": "2026-12-19T00:05:10Z"
     },
     {
       "id": "EP95",
@@ -4955,7 +4955,7 @@
       "id": "EP96",
       "number": 96,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -4979,7 +4979,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -5019,7 +5019,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-09T11:05:09Z"
+      "updated_at": "2026-12-19T00:05:10Z"
     },
     {
       "id": "EP97",
@@ -6565,7 +6565,7 @@
       "id": "EP120",
       "number": 120,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -6589,7 +6589,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -6629,7 +6629,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-18T23:05:11Z"
+      "updated_at": "2026-12-19T00:05:10Z"
     },
     {
       "id": "EP121",
