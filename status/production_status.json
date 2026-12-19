@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-19T09:05:11Z",
+  "last_synced": "2026-12-19T09:35:17Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -6705,7 +6705,7 @@
       "id": "EP122",
       "number": 122,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -6769,7 +6769,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T09:05:10Z"
+      "updated_at": "2026-12-19T09:35:17Z"
     },
     {
       "id": "EP123",
@@ -7652,7 +7652,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "ken_burns",
@@ -7672,7 +7672,7 @@
         },
         {
           "name": "assembly",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "qa_gates",
@@ -7688,7 +7688,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T05:05:11Z"
+      "updated_at": "2026-12-19T09:35:17Z"
     },
     {
       "id": "EP136",
@@ -7862,7 +7862,7 @@
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -7898,7 +7898,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T07:05:10Z"
+      "updated_at": "2026-12-19T09:35:17Z"
     },
     {
       "id": "EP139",
