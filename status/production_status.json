@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-20T12:35:12Z",
+  "last_synced": "2026-12-20T13:05:29Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7383,7 +7383,7 @@
         },
         {
           "name": "assembly",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "qa_gates",
@@ -7399,7 +7399,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-20T12:35:12Z"
+      "updated_at": "2026-12-20T13:05:29Z"
     },
     {
       "id": "EP132",
@@ -7624,7 +7624,7 @@
       "id": "EP135",
       "number": 135,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "halted",
       "stages": [
         {
           "name": "batch_primer",
@@ -7672,11 +7672,11 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
@@ -7684,11 +7684,11 @@
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-20T12:35:12Z"
+      "updated_at": "2026-12-20T13:05:29Z"
     },
     {
       "id": "EP136",
