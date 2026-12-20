@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-20T07:35:10Z",
+  "last_synced": "2026-12-20T08:35:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7335,7 +7335,7 @@
       "id": "EP131",
       "number": 131,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -7383,7 +7383,7 @@
         },
         {
           "name": "assembly",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "qa_gates",
@@ -7399,7 +7399,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-20T05:05:10Z"
+      "updated_at": "2026-12-20T08:35:10Z"
     },
     {
       "id": "EP132",
