@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-20T17:05:10Z",
+  "last_synced": "2026-12-20T18:05:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7055,7 +7055,7 @@
       "id": "EP127",
       "number": 127,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7079,7 +7079,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "done"
         },
         {
           "name": "generation",
@@ -7087,7 +7087,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "voice_ssml",
@@ -7119,7 +7119,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T02:05:10Z"
+      "updated_at": "2026-12-20T18:05:10Z"
     },
     {
       "id": "EP128",
