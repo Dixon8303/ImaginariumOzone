@@ -11,6 +11,7 @@ repository is public) in FUTURES_COPILOT_HOME, by default ~/.futures_copilot.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import secrets
@@ -25,6 +26,10 @@ REQUIRED_KEYS = ("v", "id", "type", "mode", "at", "wall", "session_date")
 MODES = ("live", "replay")
 HOME_ENV = "FUTURES_COPILOT_HOME"
 FILE_NAME = "journal.jsonl"
+DIGEST_LENGTH = 12  # hexadecimal characters of the SHA-256
+# One record must fit a spreadsheet cell of the mirror (50,000 characters)
+# with room to spare, so free text that would not fit is refused when written.
+MAX_RECORD_CHARS = 20000
 
 
 class JournalError(Exception):
@@ -89,13 +94,29 @@ def make_record(rtype: str, payload: Dict, *, at: datetime, wall: datetime, mode
     return record
 
 
+def canonical(record: Dict) -> str:
+    """The one-line form a record is stored, mirrored and compared in."""
+    return json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+
+
+def digest(records: Iterable[Dict]) -> str:
+    """A short fingerprint of what a set of records says, whatever order they
+    come in. Two journals with the same digest hold the same records to the
+    letter; a changed digit, a missing row or an extra one changes it."""
+    lines = sorted({canonical(record) for record in records})
+    return hashlib.sha256("\n".join(lines).encode("ascii")).hexdigest()[:DIGEST_LENGTH]
+
+
 def _validate(record, where: str) -> Dict:
     if not isinstance(record, dict):
         raise JournalError(f"{where} is not a record")
     missing = [key for key in REQUIRED_KEYS if key not in record]
     if missing:
         raise JournalError(f"{where} is missing {', '.join(missing)}")
-    if record["mode"] not in MODES:
+    for key in ("id", "type", "session_date"):
+        if not isinstance(record[key], str) or not record[key]:
+            raise JournalError(f"{where} has an unreadable {key}")
+    if not isinstance(record["mode"], str) or record["mode"] not in MODES:
         raise JournalError(f"{where} has unknown mode {record['mode']!r}")
     try:
         parse_iso(record["at"])
@@ -139,7 +160,7 @@ class Journal:
     def append(self, record: Dict) -> Dict:
         _validate(record, "new record")
         self.home.mkdir(parents=True, exist_ok=True)
-        line = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        line = canonical(record)
         flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT
         descriptor = os.open(self.path, flags, 0o600)
         try:
@@ -153,16 +174,22 @@ class Journal:
 
     def merge(self, incoming: Iterable[Dict]) -> int:
         """Append records whose ids are not already present. Used to restore
-        the journal from a mirror. Returns how many were added."""
-        existing = {record["id"] for record in self.read()}
-        incoming = list(incoming)
+        the journal from a mirror. Returns how many were added. Every record
+        is checked before any is written, and a record that carries the id of
+        one already held but says something else stops the whole import: one
+        of the two has been changed, and the journal cannot tell which."""
+        held = {record["id"]: canonical(record) for record in self.read()}
+        fresh: List[Dict] = []
         for index, record in enumerate(incoming, 1):
-            _validate(record, f"imported record {index}")  # all checked before any is written
-        added = 0
-        for record in incoming:
-            if record["id"] in existing:
-                continue
+            where = f"imported record {index}"
+            _validate(record, where)
+            line = canonical(record)
+            known = held.get(record["id"])
+            if known is None:
+                held[record["id"]] = line
+                fresh.append(record)
+            elif known != line:
+                raise JournalError(f"{where} carries the id {record['id']} of a record that says something else")
+        for record in fresh:
             self.append(record)
-            existing.add(record["id"])
-            added += 1
-        return added
+        return len(fresh)

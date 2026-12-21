@@ -18,13 +18,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from fractions import Fraction
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from . import __version__, contracts
 from .checklist import (
@@ -62,7 +63,7 @@ from .config import (
     ZONE_WIDTH_WARN_TICKS,
 )
 from .contracts import ContractError
-from .journal import Journal, JournalError, make_record, new_id, parse_iso
+from .journal import MAX_RECORD_CHARS, Journal, JournalError, canonical, digest, make_record, new_id, parse_iso
 from .market_calendar import (
     CLOSED,
     ET,
@@ -205,6 +206,10 @@ class Context:
             at=at or self.clock.at, wall=self.clock.wall,
             mode=mode or self.mode, record_id=record_id,
         )
+        size = len(canonical(record))
+        if size > MAX_RECORD_CHARS:
+            raise UsageError(f"that is too much text for one journal record ({size} characters, "
+                             f"limit {MAX_RECORD_CHARS}). Shorten it")
         self.journal.append(record)
         self.written.append(record)
         self.reload()
@@ -248,11 +253,13 @@ def setting_text(key: str, value) -> str:
 
 
 def fingerprint(records: List[Dict]) -> str:
-    """Enough to tell at a glance whether a mirror holds the same journal."""
+    """Enough to tell whether a mirror holds the same journal: the count, the
+    last record and a digest of what every record says."""
     if not records:
         return "Journal: empty"
     last = records[-1]
-    return f"Journal: {len(records)} records, last {last['id']} written {last['wall']}"
+    return (f"Journal: {len(records)} records, last {last['id']} written {last['wall']}, "
+            f"digest {digest(records)}")
 
 
 def trade_line(trade: Trade) -> str:
@@ -1192,12 +1199,23 @@ def cmd_void(ctx: Context, args) -> str:
     return f"{target['id']} ({target['type']}) is void: {reason}"
 
 
-MIRROR_COLUMNS = ("recorded_utc", "session_date", "type", "mode", "summary", "record_json")
+MIRROR_COLUMNS = ("recorded_utc", "session_date", "type", "mode", "summary", "record_json", "journal_digest")
+DIGEST_CELL = re.compile(r"digest ([0-9a-f]{12})")
 
 
 def mirror_row(record: Dict) -> List[str]:
+    """One journal record as a row of the mirror. The last cell is filled in
+    by the export, on the last row only."""
     return [record["wall"], record["session_date"], record["type"], record["mode"], summarize(record),
-            json.dumps(record, sort_keys=True, separators=(",", ":"))]
+            canonical(record), ""]
+
+
+def _write_private(path: Path, text: str) -> None:
+    """Write a file only its owner can read: an export holds trade results."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    os.chmod(path, 0o600)
 
 
 def cmd_journal(ctx: Context, args) -> str:
@@ -1219,39 +1237,82 @@ def cmd_journal(ctx: Context, args) -> str:
                 raise UsageError(f"no record {args.after!r} to export after")
             start = ids.index(args.after) + 1
         rows = [mirror_row(record) for record in records[start:]]
+        if rows:  # the digest of the whole journal travels with the last row
+            rows[-1][-1] = f"digest {digest(records)}"
         text = "\n".join(json.dumps(row) for row in rows)
         if args.out:
-            Path(args.out).write_text(text + ("\n" if text else ""), encoding="utf-8")
+            try:
+                _write_private(Path(args.out).expanduser(), text + ("\n" if text else ""))
+            except OSError as error:
+                raise UsageError(f"cannot write {args.out}: {error}") from None
             return f"{len(rows)} row(s) written to {args.out}. Columns: {', '.join(MIRROR_COLUMNS)}"
         return text if rows else "Nothing to export."
     if args.action == "import":
         if not args.file:
             raise UsageError("journal import needs a file")
         try:
-            raw = Path(args.file).read_text(encoding="utf-8").strip()
+            raw = Path(args.file).expanduser().read_text(encoding="utf-8").strip()
         except OSError as error:
             raise UsageError(f"cannot read {args.file}: {error}") from None
         incoming = _parse_import(raw)
+        records = incoming.records
+        checked = "No digest came with these rows, so what they say was not checked against the journal they were copied from."
+        failed = False
+        if incoming.marks:
+            covered, stamp = incoming.marks[-1]
+            if digest(records) in {mark for _, mark in incoming.marks}:
+                # Every record in the file, taken together, is a journal that was exported.
+                checked = "The rows match the digest written with them."
+            elif digest(records[:covered]) == stamp:
+                checked = (f"The rows match the digest written with them up to the last digest cell. "
+                           f"{len(records) - covered} row(s) after it carry no digest and were not checked.")
+            elif not args.unchecked:
+                raise UsageError(
+                    "nothing was imported: the rows do not match the digest written with them. A row is missing, "
+                    "changed, or was never copied to the mirror. Read every row of the mirror again. If it still "
+                    "fails, the trader decides: `journal import FILE --unchecked` restores what is there and "
+                    "records that the check failed")
+            else:
+                failed = True
+                checked = ("DIGEST CHECK FAILED and the rows were imported anyway. The day's counters may be "
+                           "incomplete: reconcile with the broker before any trade.")
         try:
-            added = ctx.journal.merge(incoming)
+            added = ctx.journal.merge(records)
         except JournalError as error:
             raise UsageError(f"nothing was imported: {error}") from None
         ctx.reload()
-        return (f"{added} record(s) added from {args.file}; {len(incoming) - added} were already present.\n"
-                + fingerprint(ctx.state.records))
+        if failed:
+            ctx.write("note", {"text": f"Journal restored from {len(records)} mirror row(s) that did not match "
+                                       "their digest. The record may be incomplete."}, mode="live", at=ctx.clock.wall)
+        return (f"{added} record(s) added from {args.file}; {len(records) - added} were already present.\n"
+                f"{checked}\n" + fingerprint(ctx.state.records))
     raise UsageError("unknown journal action")
 
 
-def _parse_import(raw: str) -> List[Dict]:
+class _Incoming:
+    """What a mirror dump held: its records, and each digest written with
+    them together with how many of the records came before it."""
+
+    def __init__(self) -> None:
+        self.records: List[Dict] = []
+        self.marks: List[Tuple[int, str]] = []
+
+    def mark(self, value: str) -> None:
+        self.marks.append((len(self.records), value))
+
+
+def _parse_import(raw: str) -> _Incoming:
     """Records from a mirror dump or a copy of the journal file.
 
     Accepted: one JSON document, or one JSON value per line. A value may be a
     record, a mirror row, a record_json cell, a list of any of those, or a
-    spreadsheet answer of the form {"values": [row, ...]}. The header row is
-    skipped. Anything else stops the import before a single record is written.
+    spreadsheet answer of the form {"values": [row, ...]}, bare or wrapped the
+    way a connector hands it over. The header row is skipped. Anything else
+    stops the import before a single record is written.
     """
+    found = _Incoming()
     if not raw:
-        return []
+        return found
     try:
         items = [json.loads(raw)]
     except json.JSONDecodeError:
@@ -1264,10 +1325,12 @@ def _parse_import(raw: str) -> List[Dict]:
                 items.append(json.loads(text))
             except json.JSONDecodeError:
                 raise UsageError("the import file is not JSON") from None
-    records: List[Dict] = []
     for item in items:
-        _collect(item, records)
-    return records
+        _collect(item, found)
+    return found
+
+
+WRAPPERS = ("content", "result", "structuredContent", "data")  # how connectors wrap a spreadsheet answer
 
 
 def _is_filler(cell) -> bool:
@@ -1275,15 +1338,30 @@ def _is_filler(cell) -> bool:
     return cell is None or (isinstance(cell, str) and cell.strip() in ("",) + MIRROR_COLUMNS)
 
 
-def _collect(item, records: List[Dict]) -> None:
+def _opens_record(cell) -> bool:
+    return isinstance(cell, str) and cell.lstrip().startswith("{")
+
+
+def _collect(item, found: _Incoming) -> None:
     if isinstance(item, dict):
         if "id" in item and "type" in item:
-            records.append(item)
+            found.records.append(item)
         elif isinstance(item.get("values"), list):
             for row in item["values"]:
-                _collect(row, records)
+                _collect(row, found)
+        elif isinstance(item.get("text"), str) and item.get("type") == "text":
+            try:  # a text block holding the answer as JSON
+                inner = json.loads(item["text"])
+            except json.JSONDecodeError:
+                raise UsageError("the import file is not JSON") from None
+            if not isinstance(inner, (dict, list)):
+                raise UsageError("the import file holds something that is not a record")
+            _collect(inner, found)
         else:
-            raise UsageError("the import file holds something that is not a record")
+            wrapped = [item[key] for key in WRAPPERS if isinstance(item.get(key), (dict, list))]
+            if len(wrapped) != 1:
+                raise UsageError("the import file holds something that is not a record")
+            _collect(wrapped[0], found)
     elif isinstance(item, str):
         if _is_filler(item):
             return
@@ -1293,21 +1371,26 @@ def _collect(item, records: List[Dict]) -> None:
             raise UsageError("a row's record_json is not JSON") from None
         if not isinstance(loaded, dict):
             raise UsageError("a row's record_json is not a record")
-        _collect(loaded, records)
+        _collect(loaded, found)
     elif isinstance(item, list):
         cells = [cell for cell in item if not _is_filler(cell)]
         if not cells:
             return
         if any(isinstance(cell, (list, dict)) for cell in cells):
             for cell in cells:  # a list of rows or of records
-                _collect(cell, records)
-        elif all(isinstance(cell, str) and cell.lstrip().startswith("{") for cell in cells):
+                _collect(cell, found)
+        elif all(_opens_record(cell) for cell in cells):
             for cell in cells:  # a column of record_json cells
-                _collect(cell, records)
-        elif isinstance(cells[-1], str) and cells[-1].lstrip().startswith("{"):
-            _collect(cells[-1], records)  # one mirror row: the record is its last cell
-        else:
-            raise UsageError("a row does not end in a record_json cell")
+                _collect(cell, found)
+        else:  # one mirror row: the record, then perhaps the digest cell
+            stamp = DIGEST_CELL.fullmatch(cells[-1].strip()) if isinstance(cells[-1], str) else None
+            if stamp:
+                cells = cells[:-1]
+            if not cells or not _opens_record(cells[-1]):
+                raise UsageError("a row does not end in a record_json cell")
+            _collect(cells[-1], found)
+            if stamp:
+                found.mark(stamp.group(1))
     else:
         raise UsageError("the import file holds something that is not a record")
 
@@ -1439,6 +1522,8 @@ def build_parser() -> argparse.ArgumentParser:
     journal.add_argument("-n", dest="count", type=int, default=10)
     journal.add_argument("--after", help="export only records written after this record id")
     journal.add_argument("--out", help="write the export to this file")
+    journal.add_argument("--unchecked", action="store_true",
+                         help="import rows that fail their digest check, and record that they did")
     return parser
 
 

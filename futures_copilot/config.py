@@ -200,10 +200,11 @@ BOOTSTRAP_SEED = 20260101
 #            trader had not seen
 # LIVE_MICRO -> LIVE_EMINI asks for the same statistics on real-money trades.
 #
-# The drawdown limits sit near the 95th percentile of the worst drawdown a
-# trader with a real +0.20R edge meets over that many trades (simulated with
-# the break-even rule and no costs: 11R over 30 trades, 19R over 100). A limit
-# of 10R over 100 trades would fail that trader about half the time.
+# The drawdown limits sit where a trader with a real +0.20R edge would reach
+# them about one time in twenty (simulated with the break-even rule and no
+# costs by tools/expectancy_sim.py: a 12R drawdown inside 30 trades about 5
+# times in 100, a 20R drawdown inside 100 trades about 4 times in 100). A
+# limit of 10R over 100 trades would fail that trader about half the time.
 PROPOSED_MILESTONES = {
     "DEMO": {
         "next": "LIVE_MICRO",

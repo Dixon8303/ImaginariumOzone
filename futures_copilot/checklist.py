@@ -111,6 +111,7 @@ class Decision:
     phase: str
     budget_cents: Optional[int] = None  # what this trade was sized against
     worst_fill: Optional[int] = None  # last fill price that keeps 1:3 and the risk limit
+    setup_rejected: bool = False  # a breakout or continuation: refused before any grading matters
 
     @property
     def is_trade(self) -> bool:
@@ -683,6 +684,7 @@ def evaluate(setup: Setup, *, settings: Settings, session: Session, day: DayStat
         phase=settings.phase,
         budget_cents=gate.budget,
         worst_fill=worst,
+        setup_rejected=setup.setup != ALLOWED_SETUP,
     )
 
 
@@ -755,6 +757,10 @@ def render_brief(decision: Decision, footer: str = "") -> str:
         plan.append("- Place the hard stop with the entry order. No stop, no trade.")
         plan.append(f"- At +{BREAKEVEN_TRIGGER_R}R ({price_str(sizing.level(BREAKEVEN_TRIGGER_R), inst)}): "
                     "move the stop to entry")
+    elif decision.setup_rejected:
+        # "Reject all breakout and continuation trade ideas immediately": the
+        # refusal stands alone, with no checklist to argue about.
+        closing.append("- Do not take this trade.")
     else:
         failing = [criterion for criterion in decision.criteria if criterion.grade != PASS]
         reasons = [f"- {criterion.number}. {criterion.name}: {criterion.grade} - {criterion.detail}"
@@ -763,7 +769,7 @@ def render_brief(decision: Decision, footer: str = "") -> str:
         if passed:
             closing.append(f"- PASS: {', '.join(passed)}")
         closing.append("- Do not take this trade.")
-    notes = [f"- Note: {advisory}." for advisory in decision.advisories]
+    notes = [] if decision.setup_rejected else [f"- Note: {advisory}." for advisory in decision.advisories]
     tail = [f"- {footer}"] if footer else []
     dropped_notes = dropped_blocks = 0
 

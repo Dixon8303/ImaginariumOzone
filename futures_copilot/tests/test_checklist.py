@@ -132,6 +132,18 @@ def test_reversals_only(ready):
         assert result.headline == "NO TRADE — REVERSALS ONLY"
 
 
+def test_a_breakout_is_refused_at_once_without_a_checklist_to_argue_about(ready):
+    for setup in ("breakout", "continuation"):
+        refused = ready.check(setup=setup)  # every price and every grade would pass as a reversal
+        assert refused.brief.splitlines()[:3] == [
+            "**NO TRADE — REVERSALS ONLY**",
+            f"- BLOCKED: a {setup} is not in the plan.",
+            "- Do not take this trade.",
+        ]
+        assert "PASS" not in refused.brief and "Note:" not in refused.brief
+        assert refused.record["verdict"] == "NO_TRADE"
+
+
 def test_an_unknown_zone_is_unclear(ready):
     result = ready.check(zone="R9")
     assert result.grades[2] == "UNCLEAR"

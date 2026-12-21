@@ -8,7 +8,7 @@ import stat
 import pytest
 
 from futures_copilot.cli import main
-from futures_copilot.journal import HOME_ENV, Journal, make_record
+from futures_copilot.journal import HOME_ENV, MAX_RECORD_CHARS, Journal, JournalError, digest, make_record
 
 from .conftest import Desk, et
 
@@ -201,12 +201,13 @@ def test_export_rows_are_readable_and_complete(desk, tmp_path):
     rows = exported(desk, tmp_path)
     assert len(rows) == len(lines_of(desk))
     for row, line in zip(rows, lines_of(desk)):
-        recorded, session_date, rtype, mode, summary, record_json = row
+        recorded, session_date, rtype, mode, summary, record_json, stamp = row
         record = json.loads(line)
-        assert json.loads(record_json) == record
+        assert record_json == line  # the cell is the journal line, to the letter
         assert (recorded, session_date, rtype, mode) == (
             record["wall"], record["session_date"], record["type"], record["mode"])
         assert summary
+        assert stamp == ("" if row is not rows[-1] else desk.run("journal verify").text.rsplit(", ", 1)[1])
     summaries = [row[4] for row in rows]
     assert summaries[0] == "setting max_risk = $50.00"
     assert summaries[1] == "zone R1 7010.00-7013.00 resistance"
@@ -223,16 +224,28 @@ def test_export_after_sends_only_what_is_new(desk, tmp_path):
     desk.run("note second")
     rows = [json.loads(line) for line in desk.run(f"journal export --after {last}").text.splitlines()]
     assert [row[4] for row in rows] == ["note: first", "note: second"]
+    whole = digest(json.loads(line) for line in lines_of(desk))  # of the whole journal, not of the two rows
+    assert [row[6] for row in rows] == ["", f"digest {whole}"]
     assert "no record" in desk.run("journal export --after C-nope", code=2).text
 
 
+def as_read_back(rows):
+    """Rows as a spreadsheet hands them back: trailing empty cells are dropped."""
+    return [row[:-1] if row[-1] == "" else row for row in rows]
+
+
 def mirror_shapes(rows, journal_text):
-    header = ["recorded_utc", "session_date", "type", "mode", "summary", "record_json"]
-    cells = [row[-1] for row in rows]
+    header = ["recorded_utc", "session_date", "type", "mode", "summary", "record_json", "journal_digest"]
+    cells = [row[5] for row in rows]
+    sheet = {"majorDimension": "ROWS", "range": "Journal!A1:G1000", "values": [header] + as_read_back(rows)}
     return {
         "the export file": "\n".join(json.dumps(row) for row in rows),
         "an array of rows": json.dumps(rows),
-        "a sheet with its header row": json.dumps({"range": "Journal!A1:F99", "values": [header] + rows}),
+        "a sheet with its header row": json.dumps(sheet),
+        "a connector's answer": json.dumps({"content": sheet}),
+        "a saved tool result": json.dumps([{"type": "text", "text": json.dumps({"content": sheet})}]),
+        "the last two columns of a sheet": json.dumps(
+            {"values": [header[5:]] + [row[5:] for row in as_read_back(rows)]}),
         "the record_json column of a sheet": json.dumps({"values": [["record_json"]] + [[cell] for cell in cells]}),
         "an array of records": json.dumps([json.loads(cell) for cell in cells]),
         "an array of record_json cells": json.dumps(["record_json"] + cells),
@@ -242,10 +255,13 @@ def mirror_shapes(rows, journal_text):
     }
 
 
-@pytest.mark.parametrize("shape", [
-    "the export file", "an array of rows", "a sheet with its header row", "the record_json column of a sheet",
-    "an array of records", "an array of record_json cells", "a copy of the journal file",
-    "pasted cells, one per line", "rows with numbers and blanks"])
+CHECKED_SHAPES = ("the export file", "an array of rows", "a sheet with its header row", "a connector's answer",
+                  "a saved tool result", "the last two columns of a sheet")
+UNCHECKED_SHAPES = ("the record_json column of a sheet", "an array of records", "an array of record_json cells",
+                    "a copy of the journal file", "pasted cells, one per line", "rows with numbers and blanks")
+
+
+@pytest.mark.parametrize("shape", CHECKED_SHAPES + UNCHECKED_SHAPES)
 def test_a_journal_is_restored_from_any_shape_the_mirror_comes_back_in(desk, tmp_path, shape):
     a_full_day(desk)
     rows = exported(desk, tmp_path)
@@ -255,6 +271,11 @@ def test_a_journal_is_restored_from_any_shape_the_mirror_comes_back_in(desk, tmp
     fresh = Desk(tmp_path / "new-container").at("12:00")
     restored = fresh.run(f"journal import {source}")
     assert restored.text.startswith(f"{len(rows)} record(s) added from {source}; 0 were already present.")
+    said = restored.text.splitlines()[1]
+    if shape in CHECKED_SHAPES:
+        assert said == "The rows match the digest written with them."
+    else:
+        assert said.startswith("No digest came with these rows")
     assert restored.text.splitlines()[-1] == desk.run("journal verify").text.splitlines()[-1]  # same fingerprint
     assert lines_of(fresh) == lines_of(desk)
     assert fresh.run("debrief").text == desk.at("12:00").run("debrief").text
@@ -279,14 +300,148 @@ def test_a_dump_that_is_not_a_mirror_is_refused(ready, tmp_path, content, proble
     assert lines_of(ready) == before
 
 
+def test_the_digest_is_of_what_the_records_say_not_of_their_order(desk):
+    a_full_day(desk)
+    records = [json.loads(line) for line in lines_of(desk)]
+    stamp = digest(records)
+    assert len(stamp) == 12 and int(stamp, 16) >= 0
+    assert digest(reversed(records)) == stamp
+    assert digest(records + records[:2]) == stamp  # a row copied twice is the same journal
+    assert digest(records[:-1]) != stamp
+    changed = [dict(record) for record in records]
+    entry = next(record for record in changed if record["type"] == "entry")
+    entry["fill"] = "7003.50"  # one tick
+    assert digest(changed) != stamp
+    assert f"digest {stamp}" in desk.run("journal verify").text
+    assert f"digest {stamp}" in desk.run("status").text
+
+
+def restore_rows(desk, tmp_path, change) -> tuple:
+    """Export a full day, let `change` damage the rows, and offer them to an empty journal."""
+    a_full_day(desk)
+    rows = exported(desk, tmp_path)
+    change(rows)
+    source = tmp_path / "dump.json"
+    source.write_text(json.dumps({"values": as_read_back(rows)}))
+    return Desk(tmp_path / "new-container").at("12:00"), source, rows
+
+
+def one_tick_off(rows):
+    index = next(i for i, row in enumerate(rows) if row[2] == "exit")
+    rows[index][5] = rows[index][5].replace('"price":"7008.50"', '"price":"7008.25"')
+    assert "7008.25" in rows[index][5]
+
+
+def a_row_lost(rows):
+    del rows[next(i for i, row in enumerate(rows) if row[2] == "entry")]
+
+
+@pytest.mark.parametrize("change, what", [(one_tick_off, "a price changed by one tick"),
+                                          (a_row_lost, "the entry row never copied")])
+def test_rows_that_do_not_match_their_digest_are_refused(desk, tmp_path, change, what):
+    fresh, source, _ = restore_rows(desk, tmp_path, change)
+    refused = fresh.run(f"journal import {source}", code=2)
+    assert "nothing was imported: the rows do not match the digest written with them" in refused.text
+    assert "--unchecked" in refused.text
+    assert not (fresh.home / "journal.jsonl").exists()
+
+
+def test_the_trader_can_restore_a_damaged_mirror_and_the_journal_says_so(desk, tmp_path):
+    fresh, source, rows = restore_rows(desk, tmp_path, a_row_lost)
+    forced = fresh.run(f"journal import {source} --unchecked")
+    assert f"{len(rows)} record(s) added" in forced.text
+    assert "DIGEST CHECK FAILED" in forced.text and "reconcile with the broker" in forced.text
+    assert forced.record["type"] == "note" and "did not match their digest" in forced.record["text"]
+    assert len(lines_of(fresh)) == len(rows) + 1
+    assert "did not match their digest" in fresh.run("journal tail -n 1").text
+
+
+def test_rows_copied_after_the_last_digest_are_imported_and_named(desk, tmp_path):
+    def cut_short(rows):
+        rows[-1][6] = ""  # the last copy lost its digest cell
+        rows[-3][6] = "digest " + digest(json.loads(row[5]) for row in rows[:-2])
+    fresh, source, rows = restore_rows(desk, tmp_path, cut_short)
+    restored = fresh.run(f"journal import {source}")
+    assert "2 row(s) after it carry no digest and were not checked." in restored.text
+    assert len(lines_of(fresh)) == len(rows)
+
+
+def test_a_batch_copied_twice_or_late_does_no_harm(desk, tmp_path):
+    desk.prepare()
+    first = [json.loads(line) for line in desk.run("journal export").text.splitlines()]
+    last = json.loads(lines_of(desk)[-1])["id"]
+    desk.lose("10:14", "10:20")
+    second = [json.loads(line) for line in desk.run(f"journal export --after {last}").text.splitlines()]
+    for name, rows in (("twice-in-a-row", first + first + second), ("again-after-a-later-batch", first + second + first)):
+        source = tmp_path / f"{name}.json"
+        source.write_text(json.dumps({"values": as_read_back(rows)}))
+        fresh = Desk(tmp_path / name).at("12:00")
+        restored = fresh.run(f"journal import {source}")
+        assert f"{len(first) + len(second)} record(s) added" in restored.text
+        assert restored.text.splitlines()[1] == "The rows match the digest written with them."
+        assert sorted(lines_of(fresh)) == sorted(lines_of(desk))
+
+
+def test_a_record_that_says_something_else_under_a_known_id_stops_the_import(desk, tmp_path):
+    a_full_day(desk)
+    records = [json.loads(line) for line in lines_of(desk)]
+    before = lines_of(desk)
+    forged = dict(next(record for record in records if record["type"] == "config"), value=500000)
+    source = tmp_path / "forged.json"
+    source.write_text(json.dumps([forged]))
+    refused = desk.run(f"journal import {source}", code=2)
+    assert "nothing was imported" in refused.text and "says something else" in refused.text
+    assert lines_of(desk) == before
+
+    twice = tmp_path / "twice.json"
+    twice.write_text(json.dumps(records + [forged]))
+    fresh = Desk(tmp_path / "new-container")
+    assert "says something else" in fresh.run(f"journal import {twice}", code=2).text
+    assert not (fresh.home / "journal.jsonl").exists()
+    with pytest.raises(JournalError):
+        Journal(tmp_path / "direct").merge([records[0], dict(records[0], value=1)])
+
+
+@pytest.mark.parametrize("field, value", [("id", ["C-1"]), ("id", ""), ("type", 7), ("session_date", None),
+                                          ("mode", ["live"])])
+def test_an_envelope_of_the_wrong_kind_is_refused_cleanly(ready, tmp_path, field, value):
+    record = dict(json.loads(lines_of(ready)[0]), id="CF-new001")
+    record[field] = value
+    source = tmp_path / "odd.json"
+    source.write_text(json.dumps([record]))
+    before = lines_of(ready)
+    refused = ready.run(f"journal import {source}", code=2)
+    assert "nothing was imported" in refused.text
+    assert lines_of(ready) == before
+
+
+def test_an_export_file_is_private_and_a_bad_path_is_a_clean_refusal(desk, tmp_path):
+    desk.prepare()
+    out = tmp_path / "mirror.jsonl"
+    out.write_text("left over")
+    os.chmod(out, 0o644)
+    desk.run(f"journal export --out {out}")
+    assert stat.S_IMODE(os.stat(out).st_mode) == 0o600
+    assert len(out.read_text().splitlines()) == len(lines_of(desk))
+    assert "cannot write" in desk.run(f"journal export --out {tmp_path / 'no-such-folder' / 'x.jsonl'}", code=2).text
+
+
+def test_text_too_long_for_one_record_is_refused_before_it_is_written(ready):
+    before = lines_of(ready)
+    refused = ready.at("10:14").run("note " + "word " * (MAX_RECORD_CHARS // 5 + 10), code=2)
+    assert "too much text for one journal record" in refused.text
+    assert lines_of(ready) == before
+    assert ready.run("note " + "word " * 500).text == "Noted."
+
+
 def test_one_bad_record_stops_the_whole_import(desk, tmp_path):
     a_full_day(desk)
     rows = exported(desk, tmp_path)
-    broken = json.loads(rows[3][-1])
+    broken = json.loads(rows[3][5])
     broken.pop("session_date")
-    rows[3][-1] = json.dumps(broken)
+    rows[3][5] = json.dumps(broken)
     source = tmp_path / "dump.json"
-    source.write_text(json.dumps(rows))
+    source.write_text(json.dumps([row[:6] for row in rows]))  # without the digest column: the record check alone
 
     fresh = Desk(tmp_path / "new-container")
     refused = fresh.run(f"journal import {source}", code=2)
@@ -329,5 +484,6 @@ def test_journal_helpers(ready):
     verify = ready.run("journal verify").text.splitlines()
     assert verify[0] == f"Journal readable at {ready.home / 'journal.jsonl'}"
     assert verify[1].startswith("Journal: 3 records, last ZR-")
+    assert verify[1].endswith(f", digest {digest(json.loads(line) for line in lines_of(ready))}")
     tail = ready.run("journal tail -n 2").text.splitlines()
     assert len(tail) == 2 and "[live] zone S1 6976.00-6980.00 support" in tail[1]
