@@ -1,0 +1,1497 @@
+"""Command line for the Futures Co-Pilot.
+
+    python3 -m futures_copilot status
+    python3 -m futures_copilot check --direction short --entry ... --stop ...
+
+The co-pilot (Claude) runs these and relays the output. Every number a trader
+hears during the session comes from here, not from the model's arithmetic.
+
+Clocks:
+    (nothing)                    the real clock
+    --replay --at "DATE TIME"    a simulated clock, for bar-replay practice;
+                                 kept apart from real trading in every count
+    --backfill --at "DATE TIME"  log a real trade after the fact (enter, stop,
+                                 exit only); the record is marked as backfilled
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass, replace
+from datetime import date, datetime, timedelta, timezone
+from fractions import Fraction
+from pathlib import Path
+from typing import Dict, List, Optional
+
+from . import __version__, contracts
+from .checklist import (
+    ENTRY_FLAG_CODES,
+    TRADE,
+    Setup,
+    decision_payload,
+    evaluate,
+    hhmm,
+    release_window,
+    render,
+    standing_blocks,
+    todays_releases,
+)
+from .config import (
+    ALLOWED_SETUP,
+    BREAKEVEN_TRIGGER_R,
+    CHECK_STALE_MINUTES,
+    DAILY_LOSS_MULTIPLE,
+    DEFAULT_INSTRUMENT,
+    FLAT_AT_CLOSE_GRACE_MINUTES,
+    GRADES,
+    INSTRUMENTS,
+    MAX_TRADES_PER_DAY,
+    MIN_REWARD_TO_RISK,
+    PARABOLIC_HINT_R,
+    PHASE_INSTRUMENTS,
+    PHASES,
+    REJECTED_SETUPS,
+    RISK_RANGE_HINT_CENTS,
+    STOP_ANCHORS,
+    STOP_BUFFER_TICKS,
+    ZONE_COUNT_WARN,
+    ZONE_WIDTH_WARN_TICKS,
+)
+from .contracts import ContractError
+from .journal import Journal, JournalError, make_record, new_id, parse_iso
+from .market_calendar import (
+    CLOSED,
+    ET,
+    NO_SESSION,
+    OPEN,
+    PRE_OPEN,
+    Session,
+    clock_str,
+    closure_name,
+    previous_session_day,
+    session_at,
+    window_bounds,
+)
+from .review import compute_stats, milestone_report, render_stats
+from .sizing import compute, estimate_costs, favour
+from .state import (
+    GRID,
+    SETTING_FIELDS,
+    VOIDABLE,
+    DayState,
+    Settings,
+    State,
+    Trade,
+    build_state,
+    day_state,
+    resolve_settings,
+)
+from .ticks import PriceError, points_str, price_str, r_str, ratio_floor, to_ticks, usd_str, usd_to_cents
+
+
+class UsageError(Exception):
+    """The command cannot be carried out as asked."""
+
+
+# --- clock ------------------------------------------------------------------
+
+
+@dataclass
+class Clock:
+    at: datetime  # the time the rules run on
+    wall: datetime  # the real time
+    mode: str  # "live" or "replay"
+    backfilled: bool = False
+
+
+def parse_when(text: str) -> datetime:
+    """A date and time typed by the operator, read as New York time."""
+    cleaned = text.strip().replace("T", " ")
+    for pattern in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            return datetime.strptime(cleaned, pattern).replace(tzinfo=ET)
+        except ValueError:
+            continue
+    raise UsageError(f'cannot read the time {text!r}; write it as "2026-12-21 10:14" (New York time)')
+
+
+def resolve_clock(args, real_now: datetime) -> Clock:
+    replay, backfill, when = args.replay, args.backfill, args.at
+    if replay and backfill:
+        raise UsageError("use --replay or --backfill, not both")
+    if when and not (replay or backfill):
+        raise UsageError("--at needs --replay (practice on old data) or --backfill (log a real trade late)")
+    if (replay or backfill) and not when:
+        raise UsageError('--replay and --backfill need --at "YYYY-MM-DD HH:MM" (New York time)')
+    if replay:
+        return Clock(parse_when(when).astimezone(timezone.utc), real_now, "replay")
+    if backfill:
+        at = parse_when(when).astimezone(timezone.utc)
+        if at > real_now:
+            raise UsageError("a backfilled time cannot be in the future")
+        return Clock(at, real_now, "live", backfilled=True)
+    return Clock(real_now, real_now, "live")
+
+
+# --- context ----------------------------------------------------------------
+
+
+class Context:
+    def __init__(self, journal: Journal, clock: Clock):
+        self.journal = journal
+        self.clock = clock
+        self.written: List[Dict] = []
+        self.reload()
+
+    def reload(self) -> None:
+        self.state: State = build_state(self.journal.read())
+        self.session: Session = session_at(self.clock.at)
+        self.settings, self.pending = resolve_settings(
+            self.state.config_records,
+            now=self.clock.at,
+            open_at=self.session.open_at,
+            frozen=self.clock.mode == "live",
+        )
+        if self.clock.mode == "replay" and self.settings.contract:
+            # The contract month is a fact about today's market. It says nothing
+            # about the old data a replay runs on.
+            self.settings = replace(self.settings, contract=None)
+        # Every setting ever recorded, ignoring the clock. Used only to measure a
+        # backfilled trade that predates the first time the cap was written down.
+        self.latest_settings, _ = resolve_settings(
+            self.state.config_records, now=self.clock.wall, open_at=None, frozen=False)
+
+    @property
+    def mode(self) -> str:
+        return self.clock.mode
+
+    def day(self) -> DayState:
+        return day_state(
+            self.state,
+            mode=self.mode,
+            session_date=self.session.session_date.isoformat(),
+            now=self.clock.at,
+            max_risk_cents=self.settings.max_risk_cents,
+        )
+
+    def zones(self):
+        return [zone for zone in self.state.zones if zone.mode == self.mode]
+
+    def prior_checks(self, direction: str, zone_id: Optional[str]) -> int:
+        """Checks already run this session for this direction at this zone."""
+        if not zone_id:
+            return 0
+        today = self.session.session_date.isoformat()
+        return sum(
+            1 for record in self.state.checks.values()
+            if record["mode"] == self.mode and record["session_date"] == today
+            and record["direction"] == direction
+            and str(record.get("inputs", {}).get("zone", "")).lower() == zone_id.lower()
+            and parse_iso(record["at"]) <= self.clock.at
+        )
+
+    def events(self):
+        return [event for event in self.state.events if event.mode == self.mode]
+
+    def write(self, rtype: str, payload: Dict, *, mode: Optional[str] = None,
+              at: Optional[datetime] = None, record_id: Optional[str] = None) -> Dict:
+        record = make_record(
+            rtype, payload,
+            at=at or self.clock.at, wall=self.clock.wall,
+            mode=mode or self.mode, record_id=record_id,
+        )
+        self.journal.append(record)
+        self.written.append(record)
+        self.reload()
+        return record
+
+
+# --- small formatters -------------------------------------------------------
+
+
+def span(minutes: int) -> str:
+    hours, rest = divmod(max(0, minutes), 60)
+    if hours >= 24:
+        days, hours = divmod(hours, 24)
+        return f"{days}d {hours}h"
+    return f"{hours}h {rest:02d}m" if hours else f"{rest} min"
+
+
+def et_clock(moment: datetime) -> str:
+    return f"{moment.astimezone(ET):%H:%M} ET"
+
+
+# Number settings where zero means the option is off.
+OFF_WHEN_ZERO = ("last_entry_minutes", "weekly_trade_cap", "min_stop_ticks", "max_contracts")
+# Number settings and the largest value each accepts.
+COUNT_SETTINGS = {"slippage_ticks": 20, "last_entry_minutes": 119, "weekly_trade_cap": 50,
+                  "min_stop_ticks": 400, "max_contracts": 1000}
+
+
+def setting_text(key: str, value) -> str:
+    if key in ("max_risk", "balance", "commission_mes", "commission_es"):
+        return "not set" if value is None else usd_str(value)
+    if key == "contract":
+        if value is None:
+            return "not set"
+        return f"{contracts.code('MES', value)} / {contracts.code('ES', value)} ({contracts.month_name(value)})"
+    if key in OFF_WHEN_ZERO and not value:
+        return "off"
+    if isinstance(value, bool):
+        return "on" if value else "off"
+    return str(value)
+
+
+def fingerprint(records: List[Dict]) -> str:
+    """Enough to tell at a glance whether a mirror holds the same journal."""
+    if not records:
+        return "Journal: empty"
+    last = records[-1]
+    return f"Journal: {len(records)} records, last {last['id']} written {last['wall']}"
+
+
+def trade_line(trade: Trade) -> str:
+    inst = trade.inst
+    parts = [f"{trade.trade_id} {trade.direction.upper()} {trade.contracts} {trade.instrument} "
+             f"from {price_str(trade.entry, inst)}"]
+    parts.append(f"stop {price_str(trade.stop, inst)}" if trade.stop is not None else "NO STOP RECORDED")
+    if trade.target is not None:
+        parts.append(f"target {price_str(trade.target, inst)}")
+    return ", ".join(parts)
+
+
+def day_line(day: DayState, settings: Settings) -> str:
+    text = (f"Day: {day.trades_taken} of {MAX_TRADES_PER_DAY} trades | realized {usd_str(day.realized_cents)} | "
+            f"consecutive losses {day.consecutive_losses} | this week {day.week_trades}")
+    if settings.max_risk_cents:
+        text += f" | loss limit -{usd_str(DAILY_LOSS_MULTIPLE * settings.max_risk_cents)}"
+        if day.realized_cents < 0 and day.budget_cents is not None:
+            text += f" ({usd_str(max(0, day.budget_cents))} left)"
+    return text
+
+
+def lock_line(day: DayState) -> Optional[str]:
+    if not day.locked:
+        return None
+    return f"DAY LOCKED: {'; '.join(day.lock_reasons)}. Done for the day. Walk away."
+
+
+def summarize(record: Dict) -> str:
+    """One line a person can read, for the journal tail and the mirror."""
+    rtype = record["type"]
+    if rtype == "config":
+        return f"setting {record['key']} = {setting_text(record['key'], record['value'])}"
+    if rtype == "zone":
+        return f"zone {record['zone_id']} {record['low']}-{record['high']} {record.get('label', '')}".strip()
+    if rtype == "zone_remove":
+        return f"zone {record['zone_id']} removed"
+    if rtype == "event":
+        return f"event {record['date']} {record['time']} ET {record['name']}"
+    if rtype == "event_remove":
+        return f"event {record['event_id']} removed"
+    if rtype == "check":
+        inputs = record.get("inputs", {})
+        return (f"{record['headline']} | {record['direction']} {record['instrument']} "
+                f"entry {inputs.get('entry', '?')} stop {inputs.get('stop', '?')}")
+    if rtype == "entry":
+        tag = "" if record.get("approved") else " UNAPPROVED"
+        return (f"{record['trade_id']}{tag} {record['direction']} {record['contracts']} {record['instrument']} "
+                f"at {record['fill']} stop {record.get('stop') or 'none'}")
+    if rtype == "stop_move":
+        return f"{record['trade_id']} stop to {record['stop']}" + (" WIDENED" if record.get("widened") else "")
+    if rtype == "exit":
+        return f"{record['trade_id']} exit {record['contracts']} at {record['price']} ({record.get('reason', '')})"
+    if rtype == "review":
+        return (f"{record['trade_id']} grade {record['grade']} adherence {record['adherence']}: "
+                f"{record.get('note', '')}")
+    if rtype == "note":
+        return f"note: {record.get('text', '')}"
+    if rtype == "reconcile":
+        return f"reconciled {record['date']} with the broker: {'matches' if record['matches'] else 'MISMATCH'}"
+    if rtype == "void":
+        return f"void {record['target']}: {record.get('reason', '')}"
+    return rtype
+
+
+# --- commands ---------------------------------------------------------------
+
+
+def cmd_status(ctx: Context, args) -> str:
+    session, settings, day = ctx.session, ctx.settings, ctx.day()
+    lines = [clock_str(ctx.clock.at) + ("  [REPLAY CLOCK]" if ctx.mode == "replay" else "")]
+    nxt = f"{ctx.session.next_open.astimezone(ET):%a %Y-%m-%d} 09:30 ET"
+    if session.status == OPEN:
+        lines.append(f"Window: OPEN, {span(session.minutes_left)} left (closes 11:30 ET)")
+    elif session.status == PRE_OPEN:
+        lines.append(f"Window: NOT OPEN YET. Opens 09:30 ET, in {span(session.minutes_to_open)}. No trading before then.")
+    elif session.status == CLOSED:
+        lines.append(f"Window: CLOSED at 11:30 ET. Stop trading. Next session {nxt}, in {span(session.minutes_to_open)}.")
+    else:
+        lines.append(f"Window: NO SESSION TODAY ({session.reason}). Next session {nxt}, in {span(session.minutes_to_open)}.")
+    if session.early_close:
+        lines.append(f"NYSE closes early today ({session.early_close}): thin session.")
+
+    cap = settings.max_risk_cents
+    allowed = "/".join(PHASE_INSTRUMENTS[settings.phase])
+    lines.append(f"Phase {settings.phase} | instrument {allowed} | risk cap {setting_text('max_risk', cap)} | "
+                 f"stop beyond the {settings.stop_anchor}")
+    if not cap:
+        lines.append("RISK CAP NOT SET: nothing can be sized until it is (config set max_risk AMOUNT).")
+    for key, value in ctx.pending.items():
+        lines.append(f"Waiting for the next session: {key} -> {setting_text(key, value)}")
+    options = [key for key in ("news_blackout", "flat_at_close", "size_includes_costs") if getattr(settings, key)]
+    options += [f"{key} {getattr(settings, key)}" for key in OFF_WHEN_ZERO if getattr(settings, key)]
+    if options:
+        lines.append("Options on: " + ", ".join(options))
+    relaxed = [key for key in ("require_premarked_zone", "one_position", "size_to_daily_limit")
+               if not getattr(settings, key)]
+    if relaxed:
+        lines.append("Switched OFF: " + ", ".join(relaxed))
+    if ctx.mode == "live":
+        lines.extend(contract_lines(ctx))
+
+    lines.append(day_line(day, settings))
+    locked = lock_line(day)
+    if locked:
+        lines.append(locked)
+    if session.status == CLOSED and day.open_trades:
+        if settings.flat_at_close:
+            lines.append("flat_at_close is on: CLOSE THE OPEN POSITION NOW.")
+        else:
+            lines.append("The window is closed: no new entries. The open trade runs to its stop or target; "
+                         "the stop only tightens. Cancel any resting entry order.")
+    for trade in day.open_trades:
+        text = "Open: " + trade_line(trade)
+        if trade.initial_stop is not None:
+            distance = abs(trade.entry - trade.initial_stop)
+            level = trade.entry + trade.sign * BREAKEVEN_TRIGGER_R * distance
+            text += f" (+{BREAKEVEN_TRIGGER_R}R at {price_str(level, trade.inst)})"
+        lines.append(text)
+
+    zones = [zone for zone in ctx.zones() if zone.registered(ctx.clock.at) and not zone.removed(ctx.clock.at)]
+    if zones:
+        lines.append(f"Zones ({len(zones)}):")
+        for zone in sorted(zones, key=lambda z: -z.high):
+            lines.append("  " + zone_line(zone, session, settings.contract))
+        if len(zones) > ZONE_COUNT_WARN:
+            lines.append(f"  {len(zones)} zones are marked: with this many levels price is always near one. "
+                         "Keep the major ones.")
+    else:
+        lines.append("Zones: none marked. Criterion 2 cannot pass without a zone marked before the open.")
+    for event in todays_releases(ctx.events(), session):
+        lines.append("Release today: " + release_text(event, settings))
+    lines.append(fingerprint(ctx.state.records))
+    return "\n".join(lines)
+
+
+def contract_lines(ctx: Context) -> List[str]:
+    """Which contract month is being traded, and when it stops."""
+    settings, day = ctx.settings, ctx.session.session_date
+    symbol = PHASE_INSTRUMENTS[settings.phase][0]
+    front = contracts.code(symbol, contracts.front(day))
+    tracked = settings.contract
+    if tracked is None:
+        lines = [f"Contract month not set (the front month is {front}). Zones are not tied to a contract "
+                 f"until it is: config set contract {front}"]
+        tracked = contracts.front(day)
+    else:
+        last = contracts.expiry_day(tracked)
+        if ctx.clock.at >= contracts.expiry_moment(tracked):
+            return [f"CONTRACT EXPIRED: {contracts.code(symbol, tracked)} stopped trading {last:%a %Y-%m-%d}. "
+                    f"Set the current one: config set contract {front}"]
+        lines = [f"Contract {contracts.code(symbol, tracked)}: last trading day {last:%a %Y-%m-%d} "
+                 f"({(last - day).days} days)"]
+    if contracts.in_roll_window(tracked, day):
+        lines.append(f"Roll window: volume is moving to {contracts.code(symbol, contracts.next_after(tracked))}. "
+                     "Zones do not carry from one contract to the next.")
+    return lines
+
+
+def release_text(event, settings: Settings) -> str:
+    text = f"{event.clock} ET {event.name} (tier {event.tier})"
+    start, end = release_window(event)
+    if end > start:
+        rule = "no new entry" if settings.news_blackout else "proposed no-entry window"
+        text += f": {rule} {hhmm(start)}-{hhmm(end)} ET"
+    return text
+
+
+def zone_line(zone, session: Session, contract: Optional[str] = None) -> str:
+    band = f"{zone.zone_id} {price_str(zone.low, GRID)}-{price_str(zone.high, GRID)}"
+    if zone.label:
+        band += f" {zone.label}"
+    marked = f"marked {zone.registered_at.astimezone(ET):%b %d %H:%M} ET"
+    if not zone.on_contract(contract):
+        return (f"{band} ({marked} on {contracts.code('MES', zone.contract)}: ANOTHER CONTRACT MONTH, "
+                "unusable until removed and marked again)")
+    if session.open_at is None:
+        return f"{band} ({marked})"
+    if zone.premarked(session.open_at):
+        return f"{band} (pre-marked, {marked})"
+    return f"{band} ({marked}, after the open: a level in the path today, an entry zone from the next session)"
+
+
+def parse_bool(text: str) -> bool:
+    lowered = text.strip().lower()
+    if lowered in ("yes", "y", "true", "on", "1"):
+        return True
+    if lowered in ("no", "n", "false", "off", "0"):
+        return False
+    raise UsageError(f"{text!r} is not yes or no")
+
+
+def parse_setting(key: str, text: str, today: date):
+    if key == "stop_anchor":
+        value = text.strip().lower()
+        if value not in STOP_ANCHORS:
+            raise UsageError(f"stop_anchor must be one of {', '.join(STOP_ANCHORS)}")
+        return value
+    if key == "contract":
+        return contracts.parse(text, today)
+    if key in COUNT_SETTINGS:
+        if key in OFF_WHEN_ZERO and text.strip().lower() == "off":
+            return 0
+        try:
+            number = int(text)
+        except ValueError:
+            raise UsageError(f"{key} must be a whole number") from None
+        if not 0 <= number <= COUNT_SETTINGS[key]:
+            raise UsageError(f"{key} must be between 0 and {COUNT_SETTINGS[key]}")
+        return number
+    if key == "phase":
+        cleaned = re.sub(r"[^A-Z]", "", text.upper())
+        names = {re.sub(r"[^A-Z]", "", phase): phase for phase in PHASES}
+        names.update({"MICRO": "LIVE_MICRO", "EMINI": "LIVE_EMINI", "LIVEES": "LIVE_EMINI"})
+        if cleaned not in names:
+            raise UsageError(f"phase must be one of {', '.join(PHASES)}")
+        return names[cleaned]
+    if key == "max_risk":
+        cents = usd_to_cents(text, "risk cap")
+        if cents <= 0:
+            raise UsageError("the risk cap must be above zero")
+        return cents
+    if key in ("balance", "commission_mes", "commission_es"):
+        cents = usd_to_cents(text, key)
+        if cents < 0:
+            raise UsageError(f"{key} cannot be negative")
+        return cents
+    return parse_bool(text)
+
+
+def cmd_config(ctx: Context, args) -> str:
+    if args.action == "show":
+        lines = ["Settings in force:"]
+        for key, fieldname in SETTING_FIELDS.items():
+            lines.append(f"  {key}: {setting_text(key, getattr(ctx.settings, fieldname))}")
+        for key, value in ctx.pending.items():
+            lines.append(f"Waiting for the next session: {key} -> {setting_text(key, value)}")
+        return "\n".join(lines)
+    if args.key not in SETTING_FIELDS:
+        raise UsageError(f"unknown setting {args.key!r}; settings are {', '.join(SETTING_FIELDS)}")
+    if args.value is None:
+        raise UsageError("config set needs a value")
+    if ctx.clock.mode != "live" or ctx.clock.backfilled:
+        raise UsageError("settings are changed on the real clock only")
+    value = parse_setting(args.key, args.value, ctx.session.session_date)
+    if args.key == "contract" and ctx.clock.at >= contracts.expiry_moment(value):
+        raise UsageError(
+            f"{contracts.code('MES', value)} stopped trading {contracts.expiry_day(value):%a %Y-%m-%d}; "
+            f"the current contract is {contracts.code('MES', contracts.front(ctx.session.session_date))}")
+    first_cap = args.key == "max_risk" and ctx.settings.max_risk_cents is None
+    ctx.write("config", {"key": args.key, "value": value}, mode="live")
+    shown = setting_text(args.key, value)
+    if args.key in ctx.pending:
+        if first_cap:
+            low, high = (usd_str(cents) for cents in RISK_RANGE_HINT_CENTS)
+            return (f"max_risk -> {shown} is recorded and takes effect at the next session: a first cap above "
+                    f"{high} cannot start in the middle of one. To trade today, set a cap inside the plan's "
+                    f"{low} to {high} range.")
+        return (f"{args.key} -> {shown} is recorded and takes effect at the next session. "
+                "Controls are frozen once the window opens; only a tighter setting applies at once.")
+    lines = [f"{args.key} is now {shown}."]
+    if args.key == "contract":
+        now = ctx.clock.at
+        stale = [zone.zone_id for zone in ctx.zones()
+                 if zone.registered(now) and not zone.removed(now) and not zone.on_contract(value)]
+        if stale:
+            lines.append(f"{len(stale)} zone(s) were marked on another contract month and cannot be used: "
+                         f"{', '.join(stale)}. Remove them and mark the levels again on this contract.")
+    return "\n".join(lines)
+
+
+def cmd_zone(ctx: Context, args) -> str:
+    now, session = ctx.clock.at, ctx.session
+    if ctx.clock.backfilled:
+        raise UsageError("a zone cannot be backfilled: it is pre-marked or it is not")
+    if args.action == "list":
+        zones = [zone for zone in ctx.zones() if zone.registered(now) and not zone.removed(now)]
+        if not zones:
+            return "No zones marked."
+        return "\n".join(zone_line(zone, session, ctx.settings.contract)
+                         for zone in sorted(zones, key=lambda z: -z.high))
+
+    if args.action == "remove":
+        zone = ctx.state.zone(args.zone_id or "", ctx.mode)
+        if zone is None or zone.removed(now):
+            raise UsageError(f"no active zone {args.zone_id!r}")
+        ctx.write("zone_remove", {"zone_id": zone.zone_id, "reason": args.reason or ""})
+        if session.open_at is not None and now >= session.open_at:
+            return (f"{zone.zone_id} removed. It still counts as a level in the path for the rest of "
+                    "today's session, so removing it cannot improve a ratio today.")
+        return f"{zone.zone_id} removed."
+
+    if args.low is None or args.high is None:
+        raise UsageError("zone add needs the two edges of the zone")
+    low, high = sorted((to_ticks(args.low, GRID), to_ticks(args.high, GRID)))
+    taken = {zone.zone_id.lower() for zone in ctx.zones()}
+    if args.zone_id:
+        zone_id = args.zone_id
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,12}", zone_id):
+            raise UsageError("a zone id is 1 to 12 letters, digits, hyphens or underscores")
+        if zone_id.lower() in taken:
+            raise UsageError(f"zone id {zone_id} has been used before; choose another")
+    else:
+        number = len(taken) + 1
+        while f"z{number}" in taken:
+            number += 1
+        zone_id = f"Z{number}"
+    ctx.write("zone", {
+        "zone_id": zone_id,
+        "low": price_str(low, GRID),
+        "high": price_str(high, GRID),
+        "label": args.label or "",
+        "contract": ctx.settings.contract,
+    })
+    band = f"{zone_id} {price_str(low, GRID)}-{price_str(high, GRID)}"
+    if session.open_at is not None and now >= session.open_at:
+        lines = [f"{band} marked at {et_clock(now)}, after the open. It counts as a level in the path today "
+                 "and becomes usable as an entry zone from the next session."]
+    else:
+        when = "today's session" if session.status == PRE_OPEN else "the next session"
+        lines = [f"{band} marked at {et_clock(now)}: pre-marked for {when}."]
+    if high - low > ZONE_WIDTH_WARN_TICKS:
+        lines.append(f"Note: this zone is {points_str(high - low, GRID)} pts tall. A zone that wide is hard to "
+                     "call a level.")
+    active = sum(1 for zone in ctx.zones() if zone.registered(now) and not zone.removed(now))
+    if active > ZONE_COUNT_WARN:
+        lines.append(f"Note: {active} zones are now marked. With this many levels price is always near one.")
+    return "\n".join(lines)
+
+
+def cmd_event(ctx: Context, args) -> str:
+    if args.action == "list":
+        events = sorted((e for e in ctx.events() if not e.removed), key=lambda e: (e.day, e.minute))
+        if not events:
+            return "No releases registered."
+        return "\n".join(f"{e.event_id} {e.day.isoformat()} {e.clock} ET {e.name} (tier {e.tier})" for e in events)
+    if args.action == "remove":
+        match = next((e for e in ctx.events() if e.event_id == args.event_id and not e.removed), None)
+        if match is None:
+            raise UsageError(f"no event {args.event_id!r}")
+        ctx.write("event_remove", {"event_id": match.event_id})
+        return f"{match.event_id} removed."
+    if not args.time or not args.name:
+        raise UsageError('event add needs a time and a name, for example: event add 10:00 "ISM Manufacturing"')
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", args.time):
+        raise UsageError("write the release time as HH:MM, New York time")
+    day = args.date or ctx.session.session_date.isoformat()
+    try:
+        datetime.strptime(day, "%Y-%m-%d")
+    except ValueError:
+        raise UsageError("write the date as YYYY-MM-DD") from None
+    event_id = new_id("E")  # the event's own id, separate from its record id
+    ctx.write("event", {"event_id": event_id, "date": day, "time": args.time,
+                        "name": args.name, "tier": args.tier})
+    event = next(e for e in ctx.events() if e.event_id == event_id)
+    return f"{event_id} registered: {day} {release_text(event, ctx.settings)}."
+
+
+def cmd_size(ctx: Context, args) -> str:
+    inst = INSTRUMENTS[args.instrument]
+    entry, stop = to_ticks(args.entry, inst), to_ticks(args.stop, inst)
+    if entry == stop:
+        raise UsageError("the entry and the stop are the same price")
+    direction = "short" if stop > entry else "long"
+    target = to_ticks(args.target, inst) if args.target else None
+    cap = usd_to_cents(args.risk, "risk") if args.risk else ctx.settings.max_risk_cents
+    sizing = compute(inst, direction, entry, stop, target, cap)
+    costs = estimate_costs(inst, sizing, ctx.settings.commission_side_cents(inst.symbol),
+                           ctx.settings.slippage_ticks)
+    lines = ["CALCULATOR ONLY. This is arithmetic, not a trade approval."]
+    lines.append(
+        f"{direction.upper()} {inst.symbol}: entry {price_str(entry, inst)}, stop {price_str(stop, inst)} = "
+        f"{points_str(sizing.stop_ticks, inst)} pts = {usd_str(sizing.risk_per_contract_cents)} per contract")
+    if cap:
+        if sizing.contracts < 1:
+            lines.append(f"NO TRADE — STOP TOO WIDE FOR RISK CAP ({usd_str(cap)}).")
+        else:
+            lines.append(f"{sizing.contracts} contract(s) risk {usd_str(sizing.total_risk_cents)} of {usd_str(cap)}")
+    else:
+        lines.append("Risk cap not set: no contract count.")
+    lines.append(
+        f"+1R {price_str(sizing.level(1), inst)} | +2R {price_str(sizing.level(2), inst)} | "
+        f"+3R {price_str(sizing.level(3), inst)} (the nearest zone in the way must be at or beyond +3R)")
+    if target is not None:
+        ratio = max(sizing.reward_to_risk, Fraction(0))
+        verdict = "meets" if sizing.meets_minimum else "is below"
+        lines.append(f"Target {price_str(target, inst)}: 1:{ratio_floor(ratio)}, which {verdict} 1:{MIN_REWARD_TO_RISK}")
+    lines.append(
+        f"Estimated cost per contract: {usd_str(costs.win_cents)} on a win, {usd_str(costs.loss_cents)} on a loss "
+        f"({int(costs.share_of_r * 100)}% of 1R)")
+    return "\n".join(lines)
+
+
+PRICE_FIELDS = ("entry", "stop", "target", "impulse_from", "impulse_to", "swing", "trigger",
+                "trigger_open", "trigger_high", "trigger_low", "trigger_close", "break_level", "shift_extreme")
+
+
+def cmd_check(ctx: Context, args) -> str:
+    if ctx.clock.backfilled:
+        raise UsageError("a check cannot be backfilled: approval is given before the trade or not at all")
+    inst = INSTRUMENTS[args.instrument]
+    setup = Setup(direction=args.direction, instrument=args.instrument, setup=args.setup,
+                  zone_id=args.zone)
+    for name in PRICE_FIELDS:
+        raw = getattr(args, name)
+        if raw is None:
+            continue
+        try:
+            setattr(setup, name, to_ticks(raw, inst))
+        except PriceError as error:
+            setup.problems[name] = str(error)
+    for number in (1, 2, 3, 4):
+        grade = getattr(args, f"c{number}")
+        if grade:
+            setup.grades[number] = grade.upper()
+        note = getattr(args, f"c{number}_note")
+        if note:
+            setup.notes[number] = note
+
+    decision = evaluate(setup, settings=ctx.settings, session=ctx.session, day=ctx.day(),
+                        zones=ctx.zones(), events=ctx.events(),
+                        prior_checks=ctx.prior_checks(args.direction, args.zone))
+    payload = decision_payload(decision, setup)
+    if args.note:
+        payload["note"] = args.note
+    record = ctx.write("check", payload)
+
+    lines = []
+    if ctx.mode == "replay":
+        lines.append("[REPLAY: practice on old data, not a live approval]")
+    lines.append(render(decision))
+    if decision.is_trade:
+        lines.append(f"Check {record['id']}. Valid only for this setup at this entry. "
+                     f"When filled: enter --check {record['id']} --fill PRICE")
+    else:
+        lines.append(f"Check {record['id']} logged. Do not take this trade.")
+    lines.append(day_line(ctx.day(), ctx.settings))
+    return "\n".join(lines)
+
+
+def _entry_flags(ctx: Context, day: DayState, instrument: str) -> List[str]:
+    """Every standing block this entry went through, as violation names."""
+    blocks = standing_blocks(ctx.settings, ctx.session, day, ctx.events(), instrument)
+    return [code for code, _, _ in blocks if code in ENTRY_FLAG_CODES]
+
+
+def cmd_enter(ctx: Context, args) -> str:
+    day = ctx.day()
+    settings = ctx.settings
+    flags: List[str] = []
+    fill_notes: List[str] = []
+    planned = None
+    cap = settings.max_risk_cents or ctx.latest_settings.max_risk_cents
+    limit = cap  # what the fill's risk is measured against
+
+    if args.check:
+        if args.unapproved:
+            raise UsageError("use --check or --unapproved, not both")
+        check = ctx.state.checks.get(args.check)
+        if check is None or check["mode"] != ctx.mode:
+            raise UsageError(f"no check {args.check!r} in this journal")
+        if check["verdict"] != TRADE:
+            raise UsageError(
+                f"check {args.check} was NO TRADE. If the trade was taken anyway, log it honestly with --unapproved.")
+        if any(trade.check_id == args.check for trade in ctx.state.trades.values()):
+            raise UsageError(f"check {args.check} already has an entry; a second entry needs its own check")
+        if check["session_date"] != ctx.session.session_date.isoformat():
+            raise UsageError(f"check {args.check} belongs to another session. Run a new check, or use --unapproved.")
+        checked_at = parse_iso(check["at"])
+        if checked_at > ctx.clock.at:
+            raise UsageError(f"check {args.check} was made after this entry time: it cannot have approved it")
+        direction, instrument = check["direction"], check["instrument"]
+        inst = INSTRUMENTS[instrument]
+        sizing = check["sizing"]
+        stop, target = to_ticks(sizing["stop"], inst), to_ticks(sizing["target"], inst)
+        approved_size = int(sizing["contracts"])
+        quantity = args.contracts if args.contracts is not None else approved_size
+        if quantity > approved_size:
+            flags.append("size_exceeds_approval")
+        if (ctx.clock.at - checked_at).total_seconds() > CHECK_STALE_MINUTES * 60:
+            fill_notes.append("stale_check")
+        approved = True
+        planned = sizing["entry"]
+        cap = check.get("max_risk") or cap
+        limit = check.get("budget") or cap
+    else:
+        if not args.unapproved:
+            raise UsageError("enter needs --check ID, or --unapproved for a trade taken without approval")
+        if not args.direction or args.contracts is None:
+            raise UsageError("an unapproved entry needs --direction, --fill and --contracts (and --stop if one exists)")
+        direction, instrument = args.direction, args.instrument
+        inst = INSTRUMENTS[instrument]
+        stop = to_ticks(args.stop, inst) if args.stop else None
+        target = to_ticks(args.target, inst) if args.target else None
+        quantity = args.contracts
+        approved = False
+        flags.append("unapproved")
+        if stop is None:
+            flags.append("no_stop")
+
+    if quantity < 1:
+        raise UsageError("contracts must be 1 or more")
+    flags.extend(_entry_flags(ctx, day, instrument))
+    fill = to_ticks(args.fill, inst)
+    risk_cents = None
+    if stop is not None:
+        distance = favour(direction, fill) - favour(direction, stop)
+        if distance <= 0:
+            side = "above" if direction == "short" else "below"
+            raise UsageError(f"a {direction} filled at {price_str(fill, inst)} cannot have its stop at "
+                             f"{price_str(stop, inst)}: the stop must be {side} the fill")
+        risk_cents = distance * quantity * inst.tick_value_cents
+        if limit and risk_cents > limit:
+            (fill_notes if approved and "size_exceeds_approval" not in flags else flags).append("over_risk_cap")
+        if target is not None:
+            reward = favour(direction, target) - favour(direction, fill)
+            if reward < MIN_REWARD_TO_RISK * distance:
+                fill_notes.append("below_min_rr_at_fill")
+
+    trade_id = new_id("T")
+    ctx.write("entry", {
+        "trade_id": trade_id,
+        "check_id": args.check or None,
+        "approved": approved,
+        "direction": direction,
+        "instrument": instrument,
+        "contracts": quantity,
+        "fill": price_str(fill, inst),
+        "planned": planned,
+        "stop": price_str(stop, inst) if stop is not None else None,
+        "target": price_str(target, inst) if target is not None else None,
+        "phase": settings.phase,
+        "max_risk": cap,
+        "flags": sorted(set(flags)),
+        "fill_notes": sorted(set(fill_notes)),
+        "backfilled": ctx.clock.backfilled,
+        "note": args.note or "",
+    })
+    trade = ctx.state.trades[trade_id]
+    lines = [("LOGGED: " if approved else "UNAPPROVED TRADE LOGGED: ") + trade_line(trade)]
+    if risk_cents is not None:
+        lines.append(f"Risk at this fill: {usd_str(risk_cents)}" + (f" (limit {usd_str(limit)})" if limit else ""))
+        level = fill + trade.sign * BREAKEVEN_TRIGGER_R * abs(fill - stop)
+        lines.append(f"+{BREAKEVEN_TRIGGER_R}R at {price_str(level, inst)}: move the stop to entry there.")
+        lines.append("Is the hard stop resting in the market? Confirm it now.")
+    else:
+        lines.append("NO STOP RECORDED. Place a hard stop now and log it: stop --price PRICE")
+    if flags:
+        lines.append("RULE VIOLATIONS RECORDED: " + ", ".join(sorted(set(flags))))
+    if fill_notes:
+        lines.append("Fill notes: " + ", ".join(sorted(set(fill_notes))))
+    after = ctx.day()
+    lines.append(day_line(after, ctx.settings))
+    return "\n".join(lines)
+
+
+def pick_trade(ctx: Context, trade_id: Optional[str], *, want_open: bool) -> Trade:
+    trades = ctx.state.trades_in(ctx.mode)
+    if trade_id:
+        match = next((trade for trade in trades if trade.trade_id == trade_id), None)
+        if match is None:
+            raise UsageError(f"no trade {trade_id!r}")
+        if want_open and not match.is_open():
+            raise UsageError(f"{trade_id} is already closed")
+        return match
+    if want_open:
+        candidates = [trade for trade in trades if trade.is_open()]
+        what = "open trade"
+    else:
+        candidates = [trade for trade in trades if not trade.is_open() and trade.review is None]
+        what = "closed trade waiting for review"
+    if not candidates:
+        raise UsageError(f"there is no {what}")
+    if len(candidates) > 1:
+        ids = ", ".join(trade.trade_id for trade in candidates)
+        raise UsageError(f"more than one {what} ({ids}); name one with --trade")
+    return candidates[0]
+
+
+def cmd_stop(ctx: Context, args) -> str:
+    trade = pick_trade(ctx, args.trade, want_open=True)
+    inst = trade.inst
+    new = to_ticks(args.price, inst)
+    if ctx.clock.at < trade.opened_at:
+        raise UsageError("a stop move cannot be earlier than its entry")
+    old = trade.stop_at(ctx.clock.at)
+    widened = old is not None and favour(trade.direction, new) < favour(trade.direction, old)
+    ctx.write("stop_move", {
+        "trade_id": trade.trade_id,
+        "stop": price_str(new, inst),
+        "from": price_str(old, inst) if old is not None else None,
+        "reason": args.reason or "",
+        "widened": widened,
+        "backfilled": ctx.clock.backfilled,
+    })
+    was = price_str(old, inst) if old is not None else "none"
+    lines = [f"{trade.trade_id} stop {was} -> {price_str(new, inst)}"]
+    if widened:
+        lines.append("RULE VIOLATION RECORDED: the stop was moved away from the entry. A stop only ever tightens.")
+    locked = favour(trade.direction, new) - favour(trade.direction, trade.entry)
+    if locked == 0:
+        lines.append("The stop is at the entry: the trade can no longer lose more than costs.")
+    elif locked > 0 and trade.initial_stop is not None:
+        risk = abs(trade.entry - trade.initial_stop)
+        lines.append(f"Locked in {r_str(Fraction(locked, risk))}.")
+    return "\n".join(lines)
+
+
+def cmd_manage(ctx: Context, args) -> str:
+    trade = pick_trade(ctx, args.trade, want_open=True)
+    inst = trade.inst
+    price = to_ticks(args.price, inst)
+    moved = favour(trade.direction, price) - favour(trade.direction, trade.entry)
+    lines = []
+    if trade.initial_stop is None:
+        lines.append(f"{trade_line(trade)}: now {price_str(price, inst)}, {points_str(abs(moved), inst)} pts "
+                     f"{'in profit' if moved >= 0 else 'against'}.")
+        if trade.stop is None:
+            lines.append("NO STOP RECORDED. Place a hard stop now.")
+        else:
+            lines.append(f"Stop {price_str(trade.stop, inst)}. No stop was recorded at entry, so R cannot be "
+                         "measured for this trade.")
+        return "\n".join(lines)
+    risk = abs(trade.entry - trade.initial_stop)
+    now_r = Fraction(moved, risk)
+    lines.append(f"{trade_line(trade)}: now {price_str(price, inst)} = {r_str(now_r)}")
+    stop_gain = favour(trade.direction, trade.stop) - favour(trade.direction, trade.entry)
+    at_stop = favour(trade.direction, price) <= favour(trade.direction, trade.stop)
+    if at_stop:
+        lines.append("Price is at or through the stop. If the position is still on, it has no protection: exit.")
+    elif now_r >= BREAKEVEN_TRIGGER_R and stop_gain < 0:
+        lines.append(f"MOVE THE STOP TO ENTRY ({price_str(trade.entry, inst)}) NOW. "
+                     f"+{BREAKEVEN_TRIGGER_R}R has been reached.")
+    elif stop_gain >= 0:
+        lines.append(f"Stop {price_str(trade.stop, inst)} is at breakeven or better ({r_str(Fraction(stop_gain, risk))} locked).")
+    else:
+        level = trade.entry + trade.sign * BREAKEVEN_TRIGGER_R * risk
+        lines.append(f"Stop stays at {price_str(trade.stop, inst)} until +{BREAKEVEN_TRIGGER_R}R "
+                     f"({price_str(level, inst)}). Do not move it early and never move it away.")
+    if trade.target is not None:
+        left = favour(trade.direction, trade.target) - favour(trade.direction, price)
+        total = favour(trade.direction, trade.target) - favour(trade.direction, trade.entry)
+        if left > 0:
+            lines.append(f"Target {price_str(trade.target, inst)} is {points_str(left, inst)} pts away "
+                         f"({r_str(Fraction(total, risk))} if reached).")
+        else:
+            lines.append(f"Price is at or beyond the target {price_str(trade.target, inst)}.")
+
+    side = "low" if trade.direction == "long" else "high"
+    if args.behind is not None:
+        level = to_ticks(args.behind, inst)
+        proposal = level - trade.sign * STOP_BUFFER_TICKS
+        if favour(trade.direction, proposal) >= favour(trade.direction, price):
+            lines.append(f"{price_str(level, inst)} is not behind the price: a trailing stop goes beyond the "
+                         f"{side} of the last candle structure.")
+        elif favour(trade.direction, proposal) <= favour(trade.direction, trade.stop):
+            lines.append(f"Keep the stop at {price_str(trade.stop, inst)}. One tick beyond "
+                         f"{price_str(level, inst)} is {price_str(proposal, inst)}, which is no tighter, "
+                         "and a stop only tightens.")
+        else:
+            locked = Fraction(favour(trade.direction, proposal) - favour(trade.direction, trade.entry), risk)
+            effect = (f"That locks in {r_str(locked)}." if locked >= 0
+                      else f"That cuts the risk left to {r_str(-locked).lstrip('+')}.")
+            lines.append(f"TRAIL: move the stop to {price_str(proposal, inst)}, one tick beyond "
+                         f"{price_str(level, inst)}. {effect}")
+            lines.append(f"Then log it: stop --price {price_str(proposal, inst)} --reason trail")
+    elif now_r >= PARABOLIC_HINT_R and not at_stop:
+        lines.append("Parabolic rule: if the 1-minute candles are expanding into the target, trail the stop "
+                     f"behind the last candle rather than give the open profit back "
+                     f"(manage --price PRICE --behind CANDLE_{side.upper()}).")
+
+    if ctx.session.status == CLOSED and trade.session_date == ctx.session.session_date.isoformat():
+        if ctx.settings.flat_at_close:
+            lines.append("flat_at_close is on and the window has closed: CLOSE THE POSITION NOW.")
+        else:
+            lines.append("The window has closed: no new entries. This trade runs to its stop or target; "
+                         "the stop only tightens.")
+    return "\n".join(lines)
+
+
+EXIT_REASONS = ("target", "stop", "breakeven", "trail", "manual", "time")
+
+
+def cmd_exit(ctx: Context, args) -> str:
+    trade = pick_trade(ctx, args.trade, want_open=True)
+    inst = trade.inst
+    price = to_ticks(args.price, inst)
+    left = trade.remaining()
+    quantity = args.contracts if args.contracts is not None else left
+    if quantity < 1 or quantity > left:
+        raise UsageError(f"{trade.trade_id} has {left} contract(s) open")
+    fees = usd_to_cents(args.fees, "fees") if args.fees else 0
+    if fees < 0:
+        raise UsageError("fees cannot be negative")
+    if ctx.clock.at < trade.opened_at:
+        raise UsageError("an exit cannot be earlier than its entry")
+    flags: List[str] = []
+    if ctx.settings.flat_at_close:
+        close_at = window_bounds(date.fromisoformat(trade.session_date))[1]
+        if ctx.clock.at > close_at + timedelta(minutes=FLAT_AT_CLOSE_GRACE_MINUTES):
+            flags.append("held_past_close")
+    ctx.write("exit", {
+        "trade_id": trade.trade_id,
+        "contracts": quantity,
+        "price": price_str(price, inst),
+        "fees": fees,
+        "reason": args.reason or "",
+        "flags": flags,
+        "backfilled": ctx.clock.backfilled,
+    })
+    trade = ctx.state.trades[trade.trade_id]
+    lines = []
+    if flags:
+        lines.append("RULE VIOLATION RECORDED: held past the 11:30 close with flat_at_close on.")
+    if trade.is_open():
+        lines.append(f"{trade.trade_id}: {quantity} out at {price_str(price, inst)}, {trade.remaining()} still open. "
+                     f"Realized so far {usd_str(trade.realized_cents())}.")
+    else:
+        multiple = trade.r_multiple
+        result = r_str(multiple) if multiple is not None else "R not measurable (no stop was recorded)"
+        lines.append(f"{trade.trade_id} CLOSED: {trade.outcome.upper()} {result}, {usd_str(trade.realized_cents())}"
+                     + (" after fees" if fees else " before fees"))
+        if trade.violations:
+            lines.append("Violations on this trade: " + ", ".join(trade.violations))
+    day = ctx.day()
+    lines.append(day_line(day, ctx.settings))
+    locked = lock_line(day)
+    if locked:
+        lines.append(locked)
+    elif not trade.is_open() and ctx.session.is_open:
+        why = ("A loss is not a reason to take the next one." if trade.outcome == "loss"
+               else "A result is not a reason to take the next one.")
+        lines.append(f"{MAX_TRADES_PER_DAY - day.trades_taken} trade(s) left today. "
+                     f"A second trade needs its own A+ setup. {why}")
+    if not trade.is_open():
+        lines.append("After the close: review --grade A|B|C --adherence Y|N --note \"one behavioural improvement\"")
+    return "\n".join(lines)
+
+
+def cmd_review(ctx: Context, args) -> str:
+    trade = pick_trade(ctx, args.trade, want_open=False)
+    if trade.is_open():
+        raise UsageError(f"{trade.trade_id} is still open; review it after it is closed")
+    note = (args.note or "").strip()
+    if not note:
+        raise UsageError('a review needs one behavioural improvement: --note "..."')
+    ctx.write("review", {
+        "trade_id": trade.trade_id,
+        "grade": args.grade.upper(),
+        "adherence": args.adherence.upper(),
+        "note": note,
+    })
+    trade = ctx.state.trades[trade.trade_id]
+    multiple = trade.r_multiple
+    lines = [
+        f"{trade.trade_id} reviewed.",
+        f"Setup grade: {args.grade.upper()}",
+        f"Rule adherence: {'Y' if trade.adherent else 'N'}",
+        f"R-multiple: {r_str(multiple) if multiple is not None else 'not measurable'}",
+        f"Behavioural improvement: {note}",
+    ]
+    if args.adherence.upper() == "Y" and trade.violations:
+        lines.append("Adherence is recorded as N: the journal holds violations for this trade ("
+                     + ", ".join(trade.violations) + ").")
+    return "\n".join(lines)
+
+
+def cmd_note(ctx: Context, args) -> str:
+    text = " ".join(args.text).strip()
+    if not text:
+        raise UsageError("a note needs some text")
+    ctx.write("note", {"text": text})
+    return "Noted."
+
+
+def result_line(trade: Trade) -> str:
+    """One trade as the debrief shows it."""
+    inst = trade.inst
+    head = f"{trade.trade_id} {trade.direction.upper()} {trade.contracts} {trade.instrument} from {price_str(trade.entry, inst)}"
+    if trade.is_open():
+        stop = f"stop {price_str(trade.stop, inst)}" if trade.stop is not None else "NO STOP RECORDED"
+        body = f"OPEN, {stop}"
+    else:
+        multiple = trade.r_multiple
+        body = (f"{trade.outcome.upper()} {r_str(multiple) if multiple is not None else 'R not measurable'}, "
+                f"{usd_str(trade.realized_cents())}")
+    parts = [f"{head}: {body}", "approved" if trade.approved else "UNAPPROVED"]
+    if trade.violations:
+        parts.append("VIOLATIONS: " + ", ".join(trade.violations))
+    if trade.fill_notes:
+        parts.append("fill notes: " + ", ".join(trade.fill_notes))
+    if trade.review is not None:
+        parts.append(f"reviewed: grade {trade.review['grade']}, adherence {'Y' if trade.adherent else 'N'}, "
+                     f"\"{trade.review.get('note', '')}\"")
+    return " | ".join(parts)
+
+
+def cmd_debrief(ctx: Context, args) -> str:
+    """The post-session reviewer: what was checked, what was traded, what was
+    broken, and what is still owed."""
+    session, now = ctx.session, ctx.clock.at
+    if args.date:
+        try:
+            day = datetime.strptime(args.date, "%Y-%m-%d").date()
+        except ValueError:
+            raise UsageError("write the date as YYYY-MM-DD") from None
+        if day > session.session_date:
+            raise UsageError("that session has not happened yet")
+    elif session.status in (OPEN, CLOSED):
+        day = session.session_date
+    else:
+        day = previous_session_day(session.session_date)
+    key = day.isoformat()
+    closure = closure_name(day)
+    open_at, close_at = window_bounds(day)
+    over = closure is None and now >= close_at
+
+    checks = [record for record in ctx.state.checks.values()
+              if record["mode"] == ctx.mode and record["session_date"] == key]
+    valid = sum(1 for record in checks if record["verdict"] == TRADE)
+    trades = sorted((trade for trade in ctx.state.trades_in(ctx.mode) if trade.session_date == key),
+                    key=lambda trade: trade.opened_at)
+
+    if args.reconciled is not None:
+        if ctx.mode != "live":
+            raise UsageError("reconciliation is recorded on the real clock only")
+        if closure is not None:
+            raise UsageError("there was no session that day")
+        if not over:
+            raise UsageError("reconcile after the window has closed")
+        ctx.write("reconcile", {"date": key, "matches": parse_bool(args.reconciled),
+                                "trades": len(trades), "note": args.note or ""})
+
+    lines = [f"DEBRIEF {day:%a %Y-%m-%d}" + ("  [REPLAY]" if ctx.mode == "replay" else "")]
+    if closure is not None:
+        lines.append("No session: " + ("weekend." if closure == "weekend" else f"NYSE closed, {closure}."))
+    elif now < open_at:
+        lines.append("The window has not opened yet.")
+    elif not over:
+        lines.append("The window is still open: this is the day so far.")
+    lines.append(f"Checks: {len(checks)} ({valid} valid, {len(checks) - valid} NO TRADE)")
+
+    if not trades:
+        if over:
+            lines.append("Trades: 0. Walking away with 0 trades is a successful session.")
+        else:
+            lines.append("Trades: 0.")
+    else:
+        realized = sum(trade.realized_cents() for trade in trades)
+        measured = [trade.r_multiple for trade in trades if trade.r_multiple is not None]
+        total = f" | {r_str(sum(measured, Fraction(0)))}" if measured else ""
+        lines.append(f"Trades: {len(trades)} | realized {usd_str(realized)}{total}")
+        lines.extend("  " + result_line(trade) for trade in trades)
+        broken = sorted({flag for trade in trades for flag in trade.violations})
+        lines.append("Rule violations: " + (", ".join(broken) if broken else "none recorded"))
+
+    still_open = [trade for trade in trades if trade.is_open()]
+    if still_open and over:
+        lines.append("STILL OPEN after the close: " + ", ".join(trade.trade_id for trade in still_open)
+                     + ". Manage to the stop or target; no new entries.")
+    owed = [trade for trade in trades if not trade.is_open() and trade.review is None]
+    for trade in owed:
+        lines.append(f"Review owed: review --trade {trade.trade_id} --grade A|B|C --adherence Y|N "
+                     "--note \"one behavioural improvement\"")
+
+    done = [record for record in ctx.state.reconciles if record["mode"] == ctx.mode and record["date"] == key]
+    if done:
+        last = done[-1]
+        lines.append("Reconciled with the broker: "
+                     + ("matches" if last["matches"] else "MISMATCH REPORTED")
+                     + f" (recorded {clock_str(parse_iso(last['at']))})")
+    elif over and ctx.mode == "live":
+        lines.append(f"Reconcile: compare the {len(trades)} trade(s) above with the broker's fills for the day. "
+                     "A fill that is not here is logged as it happened (enter --unapproved --backfill --at "
+                     f"\"{key} HH:MM\" ...). Then: debrief --date {key} --reconciled yes")
+    return "\n".join(lines)
+
+
+def cmd_stats(ctx: Context, args) -> str:
+    lines: List[str] = []
+    live = ctx.state.trades_in("live")
+    lines.append(render_stats(compute_stats(live, "REAL CLOCK (all phases)")))
+    phases = [phase for phase in PHASES if any(trade.phase == phase for trade in live)]
+    per_phase = {phase: compute_stats([t for t in live if t.phase == phase], f"Phase {phase}") for phase in phases}
+    if len(phases) > 1:
+        for phase in phases:
+            lines.append(render_stats(per_phase[phase]))
+    current = ctx.settings.phase
+    current_stats = per_phase.get(current) or compute_stats([], f"Phase {current}")
+    replay = ctx.state.trades_in("replay")
+    replay_stats = compute_stats(replay, "REPLAY PRACTICE (not real trading)")
+    lines.extend(milestone_report(current, current_stats, replay_stats))
+    if replay:
+        lines.append(render_stats(replay_stats))
+    voided = sum(1 for record in ctx.state.records
+                 if record["type"] == "entry" and record["id"] in ctx.state.voided)
+    if voided:
+        lines.append(f"Voided entries: {voided}")
+    checks = [record for record in ctx.state.checks.values() if record["mode"] == "live"]
+    if checks:
+        passed = sum(1 for record in checks if record["verdict"] == TRADE)
+        lines.append(f"Checks run on the real clock: {len(checks)} ({passed} valid, {len(checks) - passed} NO TRADE)")
+    traded = {trade.session_date for trade in live}
+    if traded:
+        matched = {record["date"] for record in ctx.state.reconciles
+                   if record["mode"] == "live" and record.get("matches")}
+        lines.append(f"Sessions with trades reconciled against the broker: {len(traded & matched)} of {len(traded)}")
+    return "\n".join(lines)
+
+
+def cmd_void(ctx: Context, args) -> str:
+    target = ctx.state.record(args.record_id)
+    if target is None:
+        raise UsageError(f"no record {args.record_id!r}")
+    if target["id"] in ctx.state.voided:
+        raise UsageError(f"{args.record_id} is already void")
+    if target["type"] not in VOIDABLE:
+        raise UsageError(f"a {target['type']} record cannot be voided; "
+                         "zones and settings are changed with their own commands")
+    reason = (args.reason or "").strip()
+    if not reason:
+        raise UsageError("a void needs a reason")
+    if target["type"] == "check" and any(t.check_id == target["id"] for t in ctx.state.trades.values()):
+        raise UsageError("that check has an entry; void the entry first")
+    if target["type"] in ("entry", "exit") and target["mode"] == "live":
+        target_day = datetime.strptime(target["session_date"], "%Y-%m-%d").date()
+        if ctx.clock.wall < window_bounds(target_day)[1]:
+            raise UsageError("wait until that session has closed: the day's count cannot shrink while the window is open")
+    ctx.write("void", {"target": target["id"], "target_type": target["type"], "reason": reason},
+              mode=target["mode"], at=ctx.clock.wall)
+    return f"{target['id']} ({target['type']}) is void: {reason}"
+
+
+MIRROR_COLUMNS = ("recorded_utc", "session_date", "type", "mode", "summary", "record_json")
+
+
+def mirror_row(record: Dict) -> List[str]:
+    return [record["wall"], record["session_date"], record["type"], record["mode"], summarize(record),
+            json.dumps(record, sort_keys=True, separators=(",", ":"))]
+
+
+def cmd_journal(ctx: Context, args) -> str:
+    records = ctx.state.records
+    if args.action == "path":
+        return str(ctx.journal.path)
+    if args.action == "verify":
+        return f"Journal readable at {ctx.journal.path}\n{fingerprint(records)}"
+    if args.action == "tail":
+        chosen = records[-args.count:] if args.count > 0 else []
+        if not chosen:
+            return "The journal is empty."
+        return "\n".join(f"{r['id']} {r['at']} [{r['mode']}] {summarize(r)}" for r in chosen)
+    if args.action == "export":
+        start = 0
+        if args.after:
+            ids = [record["id"] for record in records]
+            if args.after not in ids:
+                raise UsageError(f"no record {args.after!r} to export after")
+            start = ids.index(args.after) + 1
+        rows = [mirror_row(record) for record in records[start:]]
+        text = "\n".join(json.dumps(row) for row in rows)
+        if args.out:
+            Path(args.out).write_text(text + ("\n" if text else ""), encoding="utf-8")
+            return f"{len(rows)} row(s) written to {args.out}. Columns: {', '.join(MIRROR_COLUMNS)}"
+        return text if rows else "Nothing to export."
+    if args.action == "import":
+        if not args.file:
+            raise UsageError("journal import needs a file")
+        try:
+            raw = Path(args.file).read_text(encoding="utf-8").strip()
+        except OSError as error:
+            raise UsageError(f"cannot read {args.file}: {error}") from None
+        incoming = _parse_import(raw)
+        try:
+            added = ctx.journal.merge(incoming)
+        except JournalError as error:
+            raise UsageError(f"nothing was imported: {error}") from None
+        ctx.reload()
+        return (f"{added} record(s) added from {args.file}; {len(incoming) - added} were already present.\n"
+                + fingerprint(ctx.state.records))
+    raise UsageError("unknown journal action")
+
+
+def _parse_import(raw: str) -> List[Dict]:
+    """Records from a mirror dump or a copy of the journal file.
+
+    Accepted: one JSON document, or one JSON value per line. A value may be a
+    record, a mirror row, a record_json cell, a list of any of those, or a
+    spreadsheet answer of the form {"values": [row, ...]}. The header row is
+    skipped. Anything else stops the import before a single record is written.
+    """
+    if not raw:
+        return []
+    try:
+        items = [json.loads(raw)]
+    except json.JSONDecodeError:
+        items = []
+        for line in raw.splitlines():
+            text = line.strip()
+            if not text or text in MIRROR_COLUMNS:
+                continue
+            try:
+                items.append(json.loads(text))
+            except json.JSONDecodeError:
+                raise UsageError("the import file is not JSON") from None
+    records: List[Dict] = []
+    for item in items:
+        _collect(item, records)
+    return records
+
+
+def _is_filler(cell) -> bool:
+    """A blank cell or a header cell."""
+    return cell is None or (isinstance(cell, str) and cell.strip() in ("",) + MIRROR_COLUMNS)
+
+
+def _collect(item, records: List[Dict]) -> None:
+    if isinstance(item, dict):
+        if "id" in item and "type" in item:
+            records.append(item)
+        elif isinstance(item.get("values"), list):
+            for row in item["values"]:
+                _collect(row, records)
+        else:
+            raise UsageError("the import file holds something that is not a record")
+    elif isinstance(item, str):
+        if _is_filler(item):
+            return
+        try:
+            loaded = json.loads(item)
+        except json.JSONDecodeError:
+            raise UsageError("a row's record_json is not JSON") from None
+        if not isinstance(loaded, dict):
+            raise UsageError("a row's record_json is not a record")
+        _collect(loaded, records)
+    elif isinstance(item, list):
+        cells = [cell for cell in item if not _is_filler(cell)]
+        if not cells:
+            return
+        if any(isinstance(cell, (list, dict)) for cell in cells):
+            for cell in cells:  # a list of rows or of records
+                _collect(cell, records)
+        elif all(isinstance(cell, str) and cell.lstrip().startswith("{") for cell in cells):
+            for cell in cells:  # a column of record_json cells
+                _collect(cell, records)
+        elif isinstance(cells[-1], str) and cells[-1].lstrip().startswith("{"):
+            _collect(cells[-1], records)  # one mirror row: the record is its last cell
+        else:
+            raise UsageError("a row does not end in a record_json cell")
+    else:
+        raise UsageError("the import file holds something that is not a record")
+
+
+# --- parser -----------------------------------------------------------------
+
+
+def _common_options(for_subcommand: bool) -> argparse.ArgumentParser:
+    """The options every command takes, accepted before or after the command
+    name. On a subcommand they carry no default, so an option given before the
+    command name is not wiped out by the subcommand's own parser."""
+    extra = {"default": argparse.SUPPRESS} if for_subcommand else {}
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--home", help="journal folder (default ~/.futures_copilot or $FUTURES_COPILOT_HOME)",
+                        **extra)
+    common.add_argument("--at", help='clock time "YYYY-MM-DD HH:MM", New York time; needs --replay or --backfill',
+                        **extra)
+    common.add_argument("--replay", action="store_true", help="simulated clock, for practice on old data", **extra)
+    common.add_argument("--backfill", action="store_true", help="log a real trade after the fact", **extra)
+    common.add_argument("--json", action="store_true", help="print JSON instead of text", **extra)
+    return common
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="futures_copilot", parents=[_common_options(False)],
+                                     description="Futures Co-Pilot: the plan's rules, enforced.")
+    parser.add_argument("--version", action="version", version=__version__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    common = _common_options(True)
+
+    def add(name: str, helptext: str):
+        return sub.add_parser(name, parents=[common], help=helptext)
+
+    add("status", "clock, window, settings, the day's counters, zones")
+
+    config = add("config", "show or change settings")
+    config.add_argument("action", choices=("show", "set"))
+    config.add_argument("key", nargs="?")
+    config.add_argument("value", nargs="?")
+
+    zone = add("zone", "mark, list or remove 15-minute zones")
+    zone.add_argument("action", choices=("add", "list", "remove"))
+    zone.add_argument("low", nargs="?")
+    zone.add_argument("high", nargs="?")
+    zone.add_argument("--id", dest="zone_id")
+    zone.add_argument("--label")
+    zone.add_argument("--reason")
+
+    event = add("event", "register scheduled releases inside the window")
+    event.add_argument("action", choices=("add", "list", "remove"))
+    event.add_argument("time", nargs="?")
+    event.add_argument("name", nargs="?")
+    event.add_argument("--date")
+    event.add_argument("--tier", type=int, choices=(1, 2, 3), default=1)
+    event.add_argument("--id", dest="event_id")
+
+    size = add("size", "calculator only: stop distance, contracts, R levels")
+    size.add_argument("--entry", required=True)
+    size.add_argument("--stop", required=True)
+    size.add_argument("--target")
+    size.add_argument("--risk")
+    size.add_argument("--instrument", choices=sorted(INSTRUMENTS), default=DEFAULT_INSTRUMENT)
+
+    check = add("check", "run the 5-point pre-trade checklist")
+    check.add_argument("--direction", required=True, choices=("long", "short"))
+    check.add_argument("--instrument", choices=sorted(INSTRUMENTS), default=DEFAULT_INSTRUMENT)
+    check.add_argument("--setup", choices=(ALLOWED_SETUP,) + REJECTED_SETUPS, default=ALLOWED_SETUP)
+    check.add_argument("--zone", help="id of the pre-marked zone price is reacting at")
+    for name in PRICE_FIELDS:
+        check.add_argument("--" + name.replace("_", "-"), dest=name)
+    for number in (1, 2, 3, 4):
+        check.add_argument(f"--c{number}", choices=("pass", "fail", "unclear"),
+                           help=f"the co-pilot's reading of criterion {number}")
+        check.add_argument(f"--c{number}-note", dest=f"c{number}_note")
+    check.add_argument("--note")
+
+    enter = add("enter", "log a fill")
+    enter.add_argument("--check", help="id of the check that approved this trade")
+    enter.add_argument("--unapproved", action="store_true", help="the trade was taken without a valid check")
+    enter.add_argument("--fill", required=True)
+    enter.add_argument("--contracts", type=int)
+    enter.add_argument("--direction", choices=("long", "short"))
+    enter.add_argument("--instrument", choices=sorted(INSTRUMENTS), default=DEFAULT_INSTRUMENT)
+    enter.add_argument("--stop")
+    enter.add_argument("--target")
+    enter.add_argument("--note")
+
+    stop = add("stop", "log a stop move")
+    stop.add_argument("--price", required=True)
+    stop.add_argument("--trade")
+    stop.add_argument("--reason")
+
+    manage = add("manage", "where an open trade stands and what the plan says to do")
+    manage.add_argument("--price", required=True)
+    manage.add_argument("--trade")
+    manage.add_argument("--behind", help="the last candle structure to trail the stop behind "
+                                         "(a low for a long, a high for a short)")
+
+    exit_ = add("exit", "log an exit")
+    exit_.add_argument("--price", required=True)
+    exit_.add_argument("--trade")
+    exit_.add_argument("--contracts", type=int)
+    exit_.add_argument("--fees")
+    exit_.add_argument("--reason", choices=EXIT_REASONS)
+
+    review = add("review", "post-trade review")
+    review.add_argument("--trade")
+    review.add_argument("--grade", required=True, type=str.upper, choices=GRADES)
+    review.add_argument("--adherence", required=True, type=str.upper, choices=("Y", "N"))
+    review.add_argument("--note", required=True)
+
+    note = add("note", "free-text journal note")
+    note.add_argument("text", nargs="+")
+
+    debrief = add("debrief", "post-session review of a day: checks, trades, violations, what is owed")
+    debrief.add_argument("--date", help="YYYY-MM-DD; default is the latest session")
+    debrief.add_argument("--reconciled", help="yes or no: does the broker's statement match the journal")
+    debrief.add_argument("--note")
+
+    add("stats", "expectancy, drawdown, adherence, milestone progress")
+
+    void = add("void", "cancel a mistaken record (never deletes it)")
+    void.add_argument("record_id")
+    void.add_argument("--reason", required=True)
+
+    journal = add("journal", "inspect, export or restore the journal")
+    journal.add_argument("action", choices=("path", "verify", "tail", "export", "import"))
+    journal.add_argument("file", nargs="?")
+    journal.add_argument("-n", dest="count", type=int, default=10)
+    journal.add_argument("--after", help="export only records written after this record id")
+    journal.add_argument("--out", help="write the export to this file")
+    return parser
+
+
+COMMANDS = {
+    "status": cmd_status,
+    "config": cmd_config,
+    "zone": cmd_zone,
+    "event": cmd_event,
+    "size": cmd_size,
+    "check": cmd_check,
+    "enter": cmd_enter,
+    "stop": cmd_stop,
+    "manage": cmd_manage,
+    "exit": cmd_exit,
+    "review": cmd_review,
+    "note": cmd_note,
+    "debrief": cmd_debrief,
+    "stats": cmd_stats,
+    "void": cmd_void,
+    "journal": cmd_journal,
+}
+
+# Commands that may be stamped with a past time. Everything else is either
+# read-only or would let the past be rewritten in the trader's favour.
+BACKFILLABLE = ("enter", "stop", "exit", "note")
+
+
+def main(argv: Optional[List[str]] = None, *, now: Optional[datetime] = None,
+         out=None, home: Optional[Path] = None) -> int:
+    out = out or sys.stdout
+    parser = build_parser()
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as stop:
+        return int(stop.code or 0)
+
+    def emit(text: str, code: int, written: Optional[List[Dict]] = None) -> int:
+        if args.json:
+            out.write(json.dumps({"ok": code == 0, "text": text, "written": written or []}) + "\n")
+        else:
+            out.write(text + "\n")
+            if written:
+                ids = ", ".join(record["id"] for record in written)
+                out.write(f"[journal +{len(written)}: {ids}]\n")
+        return code
+
+    try:
+        real_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).replace(microsecond=0)
+        clock = resolve_clock(args, real_now)
+        if clock.backfilled and args.command not in BACKFILLABLE:
+            raise UsageError(f"{args.command} cannot be backfilled")
+        journal = Journal(Path(args.home).expanduser() if args.home else home)
+        ctx = Context(journal, clock)
+        text = COMMANDS[args.command](ctx, args)
+        return emit(text, 0, ctx.written)
+    except JournalError as error:
+        return emit(f"**NO TRADE — JOURNAL UNREADABLE**\n{error}. The day's trade count cannot be verified, "
+                    "so nothing can be approved until the journal is repaired or restored from its mirror.", 2)
+    except (UsageError, PriceError, ContractError) as error:
+        return emit(f"Cannot do that: {error}", 2)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
