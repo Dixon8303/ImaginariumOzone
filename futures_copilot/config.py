@@ -88,6 +88,12 @@ BREAKEVEN_TRIGGER_R = 1
 # "Frequency Expectation: 1 to 3 A+ setups per week."
 WEEKLY_SETUPS_EXPECTED = (1, 3)
 
+# "Be blunt, concise, and mechanical during market hours (bullet points only,
+#  under 150 words)." The engine's own verdict stays well inside the limit, so
+# the co-pilot can relay it whole and still have room for a line of its own.
+MARKET_HOURS_WORD_LIMIT = 150
+BRIEF_WORD_BUDGET = 120
+
 # "Max Risk Per Trade: $[INSERT] (default $20-$50)." A range is not a value, so
 # the engine holds no default: until the cap is set, nothing can be sized.
 RISK_RANGE_HINT_CENTS = (2000, 5000)

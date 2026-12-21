@@ -1,8 +1,14 @@
 """The five-point gate: every way it passes, fails or cannot tell."""
 
+import io
+import shlex
+
 import pytest
 
-from .conftest import LONG, SHORT
+from futures_copilot.cli import DETAIL_MARKER, main
+from futures_copilot.config import BRIEF_WORD_BUDGET, MARKET_HOURS_WORD_LIMIT
+
+from .conftest import LONG, SHORT, check_cmd
 
 
 def no_trade(result) -> bool:
@@ -465,3 +471,94 @@ def test_an_early_close_day_is_flagged(desk):
     result = desk.at("10:14", "2026-12-24").check()
     assert result.record["verdict"] == "TRADE"
     assert "NYSE closes early today (Christmas Eve)" in result.advisories
+
+
+# --- the market-hours form: bullets only, inside the word budget ---------------------
+
+
+def words(text: str) -> int:
+    return len(text.split())
+
+
+def test_the_brief_verdict_carries_the_whole_trade_in_bullets(ready):
+    valid = ready.check()
+    lines = valid.brief.splitlines()
+    assert lines[:7] == [
+        "**TRADE VALID — SHORT 2 MES**",
+        "- Checklist: 5 of 5 PASS, 1:5.00 to the target",
+        "- Entry 7003.75 | Stop 7008.50 (4.75 pts) | Target 6980.00",
+        "- Size 2 MES: $47.50 at risk, limit $50.00",
+        "- Skip any fill past 7003.50",
+        "- Place the hard stop with the entry order. No stop, no trade.",
+        "- At +1R (6999.00): move the stop to entry",
+    ]
+    assert lines[-1] == f"- Check {valid.record['id']} | 0 of 2 trades taken today"
+    assert all(line.startswith("- ") for line in lines[1:])
+    assert words(valid.brief) <= BRIEF_WORD_BUDGET < MARKET_HOURS_WORD_LIMIT
+
+
+def test_a_brief_refusal_names_what_failed(ready):
+    refused = ready.check(c3="fail", c3_note="no lower high yet")
+    assert refused.brief.splitlines()[:4] == [
+        "**NO TRADE**",
+        "- 3. Structure shift (1m): FAIL - no lower high yet",
+        "- PASS: 1, 2, 4, 5",
+        "- Do not take this trade.",
+    ]
+    late = ready.at("11:40").check()
+    assert late.brief.splitlines()[:2] == [
+        "**NO TRADE — OUTSIDE THE TRADING WINDOW**",
+        "- BLOCKED: the window closed at 11:30 ET. Stop trading.",
+    ]
+
+
+def test_the_brief_stays_inside_the_budget_whatever_is_typed(ready):
+    ready.at("08:05").run("config set balance 1000")
+    ready.run('event add 10:20 "ISM Manufacturing"')
+    ready.at("10:14")
+    essay = " ".join(["because"] * 70)
+    for _ in range(3):
+        result = ready.check(c1="unclear", c1_note=essay, c2="unclear", c2_note=essay,
+                             c3="fail", c3_note=essay, c4="unclear", c4_note=essay)
+    lines = result.brief.splitlines()
+    assert lines[0] == "**NO TRADE**" and "- Do not take this trade." in lines
+    assert all(line.startswith("- ") for line in lines[1:])
+    assert words(result.brief) <= BRIEF_WORD_BUDGET
+    assert "more note(s) in the detail." in result.brief
+    assert len(result.record["advisories"]) >= 3  # nothing is lost: the detail and the journal keep it all
+
+
+def test_every_block_at_once_still_fits(ready):
+    ready.at("08:05").run("config set contract MESH7")
+    ready.run("config set weekly_trade_cap 2")
+    ready.lose("10:14", "10:20")
+    ready.lose("10:30", "10:40")
+    ready.at("10:45").run("enter --unapproved --direction long --fill 6985.25 --contracts 1 --stop 6980.50")
+    essay = " ".join(["because"] * 70)
+    blocked = ready.at("10:00", day="2027-03-19").check(
+        instrument="ES", c1="fail", c1_note=essay, c2="fail", c2_note=essay, c3="fail", c3_note=essay,
+        c4="fail", c4_note=essay)
+    assert len(blocked.record["blocks"]) >= 3
+    assert words(blocked.brief) <= BRIEF_WORD_BUDGET
+    lines = blocked.brief.splitlines()
+    assert lines[0].startswith("**NO TRADE — ") and lines[1].startswith("- BLOCKED: ")
+    assert "- Do not take this trade." in lines
+
+
+def test_plain_output_leads_with_the_brief_then_the_detail(ready):
+    out = io.StringIO()
+    main(shlex.split(check_cmd(SHORT)) + ["--home", str(ready.home)], now=ready.now, out=out)
+    brief, detail = out.getvalue().split("\n" + DETAIL_MARKER + "\n")
+    assert brief.startswith("**TRADE VALID — SHORT 2 MES**\n- Checklist: 5 of 5 PASS")
+    assert words(brief) <= BRIEF_WORD_BUDGET
+    assert detail.startswith("**TRADE VALID — SHORT 2 MES**\n1. Extended morning move: PASS")
+    assert "[journal +1: C-" in detail
+
+    out = io.StringIO()
+    main(["status", "--home", str(ready.home)], now=ready.now, out=out)
+    assert DETAIL_MARKER not in out.getvalue()  # only a verdict has a brief form
+
+
+def test_a_replay_brief_says_it_is_practice(ready):
+    practice = ready.run(check_cmd(SHORT) + ' --replay --at "2026-12-18 10:14"')
+    assert practice.brief.splitlines()[-1].startswith("- REPLAY practice, not a live approval | Check C-")

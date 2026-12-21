@@ -34,6 +34,7 @@ class Result:
         self.code = code
         self.text = payload["text"]
         self.written = payload["written"]
+        self.brief = payload.get("brief", "")
 
     @property
     def record(self) -> dict:

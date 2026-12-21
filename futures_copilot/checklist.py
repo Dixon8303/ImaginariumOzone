@@ -23,6 +23,7 @@ from . import contracts
 from .config import (
     ALLOWED_SETUP,
     BREAKEVEN_TRIGGER_R,
+    BRIEF_WORD_BUDGET,
     COST_DRAG_WARN,
     DAILY_LOSS_MULTIPLE,
     EVENT_WINDOWS,
@@ -721,6 +722,82 @@ def render(decision: Decision) -> str:
     for advisory in decision.advisories:
         lines.append(f"Note: {advisory}.")
     return "\n".join(lines)
+
+
+def _words(lines: List[str]) -> int:
+    return sum(len(line.split()) for line in lines)
+
+
+def render_brief(decision: Decision, footer: str = "") -> str:
+    """The verdict in its market-hours form: the bold headline, then bullets
+    only, inside BRIEF_WORD_BUDGET words. What does not fit is cut in this
+    order: notes, the length of each reason, the reasons themselves, then all
+    but the first block. The verdict, the numbers of the trade and the stop
+    reminder are never cut."""
+    head = [f"**{decision.headline}**"]
+    blocks = [f"- BLOCKED: {block}." for block in decision.blocks]
+    plan: List[str] = []
+    reasons: List[str] = []
+    closing: List[str] = []
+    sizing = decision.sizing
+    if decision.is_trade and sizing is not None:
+        inst = INSTRUMENTS[sizing.instrument]
+        limit = usd_str(decision.max_risk_cents)
+        if decision.budget_cents is not None and decision.budget_cents < decision.max_risk_cents:
+            limit = f"{usd_str(decision.budget_cents)} left today"
+        plan.append(f"- Checklist: 5 of 5 PASS, 1:{ratio_floor(sizing.reward_to_risk)} to the target")
+        plan.append(f"- Entry {price_str(sizing.entry, inst)} | Stop {price_str(sizing.stop, inst)} "
+                    f"({points_str(sizing.stop_ticks, inst)} pts) | Target {price_str(sizing.target, inst)}")
+        plan.append(f"- Size {sizing.contracts} {sizing.instrument}: {usd_str(sizing.total_risk_cents)} at risk, "
+                    f"limit {limit}")
+        if decision.worst_fill is not None:
+            plan.append(f"- Skip any fill past {price_str(decision.worst_fill, inst)}")
+        plan.append("- Place the hard stop with the entry order. No stop, no trade.")
+        plan.append(f"- At +{BREAKEVEN_TRIGGER_R}R ({price_str(sizing.level(BREAKEVEN_TRIGGER_R), inst)}): "
+                    "move the stop to entry")
+    else:
+        failing = [criterion for criterion in decision.criteria if criterion.grade != PASS]
+        reasons = [f"- {criterion.number}. {criterion.name}: {criterion.grade} - {criterion.detail}"
+                   for criterion in failing]
+        passed = [str(criterion.number) for criterion in decision.criteria if criterion.grade == PASS]
+        if passed:
+            closing.append(f"- PASS: {', '.join(passed)}")
+        closing.append("- Do not take this trade.")
+    notes = [f"- Note: {advisory}." for advisory in decision.advisories]
+    tail = [f"- {footer}"] if footer else []
+    dropped_notes = dropped_blocks = 0
+
+    def lines() -> List[str]:
+        more = []
+        if dropped_blocks:
+            more.append(f"- {dropped_blocks} more block(s) in the detail.")
+        if dropped_notes:
+            more.append(f"- {dropped_notes} more note(s) in the detail.")
+        return head + blocks + plan + reasons + closing + notes + more + tail
+
+    def over() -> int:
+        return _words(lines()) - BRIEF_WORD_BUDGET
+
+    while notes and over() > 0:
+        notes.pop()
+        dropped_notes += 1
+    while over() > 0:
+        index = max(range(len(reasons)), key=lambda i: len(reasons[i].split()), default=None)
+        if index is None:
+            break
+        words = reasons[index].split()
+        keep = max(8, len(words) - over() - 1)
+        if keep >= len(words):
+            break
+        reasons[index] = " ".join(words[:keep]) + " ..."
+    if over() > 0 and reasons:
+        failing = [criterion for criterion in decision.criteria if criterion.grade != PASS]
+        reasons = ["- Not passed: " + ", ".join(f"{c.number} {c.grade}" for c in failing)
+                   + " (reasons in the detail)"]
+    while over() > 0 and len(blocks) > 1:
+        blocks.pop()
+        dropped_blocks += 1
+    return "\n".join(lines())
 
 
 def decision_payload(decision: Decision, setup: Setup) -> Dict:

@@ -36,6 +36,7 @@ from .checklist import (
     hhmm,
     release_window,
     render,
+    render_brief,
     standing_blocks,
     todays_releases,
 )
@@ -144,6 +145,7 @@ class Context:
         self.journal = journal
         self.clock = clock
         self.written: List[Dict] = []
+        self.brief: Optional[str] = None  # the market-hours form of the answer, when a command has one
         self.reload()
 
     def reload(self) -> None:
@@ -688,6 +690,12 @@ def cmd_check(ctx: Context, args) -> str:
     else:
         lines.append(f"Check {record['id']} logged. Do not take this trade.")
     lines.append(day_line(ctx.day(), ctx.settings))
+
+    taken = f"{ctx.day().trades_taken} of {MAX_TRADES_PER_DAY} trades taken today"
+    footer = f"Check {record['id']} | {taken}"
+    if ctx.mode == "replay":
+        footer = "REPLAY practice, not a live approval | " + footer
+    ctx.brief = render_brief(decision, footer)
     return "\n".join(lines)
 
 
@@ -1453,6 +1461,10 @@ COMMANDS = {
     "journal": cmd_journal,
 }
 
+# In plain output a verdict comes twice: the market-hours form the co-pilot
+# relays to the trader, then this line, then every detail behind it.
+DETAIL_MARKER = "--- detail for the co-pilot (not part of the market-hours reply) ---"
+
 # Commands that may be stamped with a past time. Everything else is either
 # read-only or would let the past be rewritten in the trader's favour.
 BACKFILLABLE = ("enter", "stop", "exit", "note")
@@ -1467,10 +1479,15 @@ def main(argv: Optional[List[str]] = None, *, now: Optional[datetime] = None,
     except SystemExit as stop:
         return int(stop.code or 0)
 
-    def emit(text: str, code: int, written: Optional[List[Dict]] = None) -> int:
+    def emit(text: str, code: int, written: Optional[List[Dict]] = None, brief: Optional[str] = None) -> int:
         if args.json:
-            out.write(json.dumps({"ok": code == 0, "text": text, "written": written or []}) + "\n")
+            payload = {"ok": code == 0, "text": text, "written": written or []}
+            if brief:
+                payload["brief"] = brief
+            out.write(json.dumps(payload) + "\n")
         else:
+            if brief:
+                out.write(brief + "\n" + DETAIL_MARKER + "\n")
             out.write(text + "\n")
             if written:
                 ids = ", ".join(record["id"] for record in written)
@@ -1485,7 +1502,7 @@ def main(argv: Optional[List[str]] = None, *, now: Optional[datetime] = None,
         journal = Journal(Path(args.home).expanduser() if args.home else home)
         ctx = Context(journal, clock)
         text = COMMANDS[args.command](ctx, args)
-        return emit(text, 0, ctx.written)
+        return emit(text, 0, ctx.written, ctx.brief)
     except JournalError as error:
         return emit(f"**NO TRADE — JOURNAL UNREADABLE**\n{error}. The day's trade count cannot be verified, "
                     "so nothing can be approved until the journal is repaired or restored from its mirror.", 2)
