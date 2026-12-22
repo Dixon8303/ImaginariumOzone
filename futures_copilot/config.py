@@ -225,3 +225,12 @@ PROPOSED_MILESTONES = {
 }
 
 GRADES = ("A", "B", "C")
+
+# --- INPUT LIMITS (what the engine will read; not trading rules) -------------
+
+# A clock time outside these years is refused. Nothing in the plan happens
+# outside them, and date arithmetic near the ends of the calendar overflows.
+CLOCK_YEARS = (1990, 2100)
+# A price or an amount of money with this many digits or more before the point
+# is a typing mistake, not a number to compute with.
+MAX_NUMBER_DIGITS = 10

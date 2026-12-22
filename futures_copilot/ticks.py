@@ -10,7 +10,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 
-from .config import Instrument
+from .config import MAX_NUMBER_DIGITS, Instrument
 
 
 class PriceError(ValueError):
@@ -25,6 +25,8 @@ def _decimal(value, what: str) -> Decimal:
         raise PriceError(f"{what} {value!r} is not a number") from None
     if not number.is_finite():
         raise PriceError(f"{what} {value!r} is not a number")
+    if number and number.adjusted() + 1 >= MAX_NUMBER_DIGITS:
+        raise PriceError(f"{what} {value!r} is out of range")
     return number
 
 

@@ -112,6 +112,8 @@ python3 -m futures_copilot enter --check C-3837bf --fill 7003.75
 
 It will ask whether your stop order is in the market. Make sure it is before you do anything else.
 
+If the day changed after the check (another trade, a new zone, a changed setting), the check no longer stands and the fill is refused. A fill that has already happened is then logged as unapproved (see below).
+
 ### While the trade is open
 
 Tell Claude where price is: "Price 6999." By hand:
@@ -171,13 +173,14 @@ A day with no trades is a good day. The debrief says so.
 |---|---|
 | OUTSIDE THE TRADING WINDOW | It is before 9:30 or after 11:30 New York time |
 | NO SESSION TODAY | Weekend or market holiday |
-| DAY LOCKED | Two trades taken, two losses in a row, or the daily loss limit reached |
+| DAY LOCKED | Two trades taken, two losses in a row, the daily loss limit reached, or the journal restored today from a copy that could not be checked |
 | POSITION ALREADY OPEN | You already have a trade on |
 | REVERSALS ONLY | The idea is a breakout or a continuation |
 | RISK CAP NOT SET | `max_risk` has not been set |
 | STOP TOO WIDE FOR RISK CAP | One contract with that stop risks more than your cap |
 | ES LOCKED | ES is only allowed in phase `LIVE_EMINI` |
 | JOURNAL UNREADABLE | The journal file is damaged. Nothing is approved until it is restored. |
+| ENGINE ERROR | The engine met a case it was not written for. Nothing is approved on that answer. |
 
 ## Changing a rule
 
@@ -211,7 +214,7 @@ python3 -m futures_copilot journal tail -n 5
 python3 -m futures_copilot void X-73d922 --reason "typed the wrong exit price"
 ```
 
-A wrong entry or exit can be voided only after 11:30 that day.
+A wrong entry or exit can be voided only after 11:30 that day. Voiding does not hide a broken rule: a stop moved the wrong way stays a violation, and the debrief lists every void with its reason.
 
 ## Practising on old charts
 
@@ -242,6 +245,15 @@ Back that file up. If you lose it, the trade history and the statistics go with 
 python3 -m futures_copilot journal import ~/Desktop/futures_journal_backup.txt
 ```
 
+If the journal file is damaged, set it aside first. It is kept under a new name in the same folder, never deleted:
+
+```bash
+python3 -m futures_copilot journal set-aside
+python3 -m futures_copilot journal import ~/Desktop/futures_journal_backup.txt
+```
+
+A backup made with `journal export` carries its digest, so the restore is checked. A copy without one is restored too, but if that happens before 11:30 on a trading day, the day is locked.
+
 When Claude runs in the cloud instead of on your Mac, the disk is wiped between sessions, so Claude keeps a copy of the journal in a private Google Sheet named `Futures Co-Pilot Journal` in your Drive and restores it at the start of each session. Leave that sheet alone: do not edit, sort or delete its rows. Every copy carries a fingerprint of the whole journal, and a restore is refused when the rows no longer match it. PLAYBOOK.md section 11 has the steps.
 
 ## If something looks wrong
@@ -251,8 +263,9 @@ When Claude runs in the cloud instead of on your Mac, the disk is wiped between 
 | `Cannot do that: ...` | The command was refused and nothing was written. The message says why. |
 | The time looks wrong | The clock is your computer's. Fix the computer's date and time. |
 | A price was refused | Prices move in steps of 0.25. 7003.80 is not a price MES trades at. |
-| `NO TRADE — JOURNAL UNREADABLE` | Run `python3 -m futures_copilot journal verify`. Restore the file from your backup. Do not trade until it reads. |
+| `NO TRADE — JOURNAL UNREADABLE` | Run `python3 -m futures_copilot journal set-aside`, then import your backup (above). Do not trade until it reads. |
 | `the rows do not match the digest written with them` | The copy of the journal is damaged or incomplete, so it was not restored. Have Claude read the sheet again. If it still fails, check your broker's record of the day before any trade. |
+| `DAY LOCKED: the journal took in rows no digest vouches for` | The journal was restored from a copy that could not be checked. No more trades that day. The next session starts as normal. |
 | A command is not found | Run it from the repository folder, the one that contains `futures_copilot`. |
 
 ## For developers

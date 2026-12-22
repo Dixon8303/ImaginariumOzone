@@ -67,17 +67,27 @@ def test_a_fill_that_makes_no_sense_is_refused(ready):
     assert "tick" in ready.run(f"enter --check {checked.record['id']} --fill 7003.80", code=2).text
 
 
-@pytest.mark.parametrize("fill, risk, notes", [
+@pytest.mark.parametrize("fill, risk, flags", [
     ("7004.00", "$45.00", []),                    # a better fill
     ("7003.50", "$50.00", []),                    # the worst acceptable fill: exactly the cap
     ("7003.25", "$52.50", ["over_risk_cap"]),     # slipped past it
 ])
-def test_slippage_on_an_approved_entry_is_noted_not_called_a_violation(ready, fill, risk, notes):
+def test_a_fill_past_the_worst_acceptable_fill_is_a_violation(ready, fill, risk, flags):
+    # The check names the worst fill that still fits the plan. Past it the
+    # trade risks more than the cap, whatever the cause: slippage included.
     _, entered = ready.take("10:14", fill=fill)
     assert f"Risk at this fill: {risk} (limit $50.00)" in entered.text
-    assert entered.record["fill_notes"] == notes and entered.record["flags"] == []
-    assert ("Fill notes: over_risk_cap" in entered.text) == bool(notes)
-    assert "RULE VIOLATIONS" not in entered.text
+    assert entered.record["flags"] == flags and entered.record["fill_notes"] == []
+    assert ("RULE VIOLATIONS RECORDED: over_risk_cap" in entered.text) == bool(flags)
+
+
+def test_a_fill_far_past_the_worst_fill_is_a_violation_not_a_note(ready):
+    _, entered = ready.take("10:14", fill="6995.00")  # $135.00 at risk against $50.00
+    assert entered.record["flags"] == ["below_min_rr_at_fill", "over_risk_cap"]
+    trade_id = entered.record["trade_id"]
+    ready.at("10:20").run("exit --price 7008.50 --reason stop")
+    assert "over_risk_cap" in ready.at("11:45").run("debrief").text
+    assert trade_id in ready.run("debrief").text
 
 
 def test_taking_more_contracts_than_approved_is_a_violation(ready):
@@ -108,9 +118,9 @@ def test_a_fill_after_the_close_is_a_violation_even_with_a_valid_check(ready):
     assert entered.record["flags"] == ["outside_window"]
 
 
-def test_a_fill_that_no_longer_offers_one_to_three_is_noted(ready):
+def test_a_fill_that_no_longer_offers_one_to_three_is_a_violation(ready):
     entered = ready.run(UNAPPROVED_SHORT + " --target 6995")
-    assert entered.record["fill_notes"] == ["below_min_rr_at_fill"]
+    assert entered.record["flags"] == ["below_min_rr_at_fill", "unapproved"]
 
 
 # --- trades taken without approval ----------------------------------------------------
@@ -316,7 +326,7 @@ def test_a_stop_out_is_minus_one_r(ready):
 def test_slippage_and_fees_make_a_stop_out_cost_more_than_one_r(ready):
     ready.take("10:14")
     closed = ready.at("10:20").run("exit --price 7008.75 --reason stop --fees 5").text
-    assert "CLOSED: LOSS -1.16R, -$55.00 after fees" in closed  # (5.00 pts x $5 x 2 + $5) / $47.50
+    assert "CLOSED: LOSS -1.16R, -$55.00 after recorded fees" in closed  # (5.00 pts x $5 x 2 + $5) / $47.50
 
 
 def test_partial_exits_add_up(ready):
@@ -328,7 +338,7 @@ def test_partial_exits_add_up(ready):
     too_many = ready.run("exit --price 6985 --contracts 2", code=2)
     assert f"{trade} has 1 contract(s) open" in too_many.text
     last = ready.at("10:31").run("exit --price 6980 --reason target --fees 2.50").text
-    assert f"{trade} CLOSED: WIN +3.89R, $185.00 after fees" in last  # (68.75 + 118.75 - 2.50) / 47.50
+    assert f"{trade} CLOSED: WIN +3.89R, $185.00 after recorded fees" in last  # (68.75 + 118.75 - 2.50) / 47.50
     assert "A result is not a reason to take the next one." in last
     assert "already closed" in ready.run(f"exit --price 6980 --trade {trade}", code=2).text
 

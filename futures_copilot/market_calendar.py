@@ -12,6 +12,7 @@ mourning, a storm) are listed in SPECIAL_CLOSURES and need a code change.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, Optional
 from zoneinfo import ZoneInfo
@@ -69,6 +70,13 @@ def _observed(day: date, saturday_to_friday: bool = True) -> Optional[date]:
 
 def nyse_closures(year: int) -> Dict[date, str]:
     """Full-day NYSE closures in a year."""
+    return dict(_closures(year))
+
+
+@lru_cache(maxsize=None)
+def _closures(year: int) -> Dict[date, str]:
+    # Kept per year: every command asks about the same few years many times.
+    # Never handed out as it is, so no caller can change it.
     out: Dict[date, str] = {}
 
     def add(day: Optional[date], name: str) -> None:
@@ -100,6 +108,11 @@ def nyse_early_closes(year: int) -> Dict[date, str]:
     The plan's window ends at 11:30, so an early close never cuts it short.
     It is reported because those sessions are thin.
     """
+    return dict(_early_closes(year))
+
+
+@lru_cache(maxsize=None)
+def _early_closes(year: int) -> Dict[date, str]:
     out: Dict[date, str] = {}
     out[_nth_weekday(year, 11, THU, 4) + timedelta(days=1)] = "day after Thanksgiving"
     eve = date(year, 12, 24)
@@ -108,14 +121,14 @@ def nyse_early_closes(year: int) -> Dict[date, str]:
     third = date(year, 7, 3)
     if third.weekday() in (MON, TUE, WED, THU):
         out[third] = "day before Independence Day"
-    closures = nyse_closures(year)
+    closures = _closures(year)
     return {day: name for day, name in out.items() if day not in closures}
 
 
 def closure_name(day: date) -> Optional[str]:
     if day.weekday() >= SAT:
         return "weekend"
-    return nyse_closures(day.year).get(day)
+    return _closures(day.year).get(day)
 
 
 def is_session_day(day: date) -> bool:
@@ -166,15 +179,19 @@ class Session:
     def is_open(self) -> bool:
         return self.status == OPEN
 
+    # Both moments are turned into UTC before they are subtracted: Python
+    # subtracts two times of the same zone by their wall clocks, which is an
+    # hour wrong across a change of clocks.
+
     @property
     def minutes_left(self) -> Optional[int]:
         if not self.is_open or self.close_at is None:
             return None
-        return int((self.close_at - self.now).total_seconds() // 60)
+        return int((to_utc(self.close_at) - to_utc(self.now)).total_seconds() // 60)
 
     @property
     def minutes_to_open(self) -> int:
-        seconds = (self.next_open - self.now).total_seconds()
+        seconds = (to_utc(self.next_open) - to_utc(self.now)).total_seconds()
         return max(0, int(-(-seconds // 60)))
 
 
@@ -185,7 +202,7 @@ def session_at(moment: datetime) -> Session:
     now = moment.astimezone(ET)
     day = now.date()
     closed_for = closure_name(day)
-    early = nyse_early_closes(day.year).get(day)
+    early = _early_closes(day.year).get(day)
 
     if closed_for is not None:
         nxt = next_session_day(day)

@@ -394,12 +394,15 @@ operator's guide and `PLAYBOOK.md` the operating protocol.
   OPTION (a rule the plan does not contain, off by default) or ASSUMPTION (costs). Never write one
   inline. A new rule the plan does not state goes in as an OPTION and a row in `PLAYBOOK.md` §6.
 - **State is the journal.** Nothing is stored but an append-only JSONL file; settings, zones,
-  trades and the day's counters are rebuilt from it on every run, in any line order. Records are
-  never deleted (`void` cancels one). An unreadable journal answers NO TRADE.
+  trades and the day's counters are rebuilt from it on every run, in any line order. Violations are
+  derived from the whole journal on every run, so a record logged late is judged against everything
+  around it. Records are never deleted (`void` cancels one). An unreadable journal answers NO TRADE.
 - **The mirror is checked.** In a cloud session the journal is copied to a private Google Sheet and
   restored from it. Every export ends with a digest of the whole journal, and `journal import`
-  refuses rows that do not match it or that contradict a record already held. Do not weaken that
-  check, and never commit the sheet's address.
+  refuses rows that do not match it or that contradict a record already held. Rows no digest vouches
+  for still import, but their settings, zones and removals count from the moment of the import, such
+  an import locks a session day before the close, and every import leaves an `import` record that
+  cannot be voided. Do not weaken that check, and never commit the sheet's address.
 - **Exact arithmetic.** Prices are whole ticks and money is whole cents. No floats decide a verdict.
 - **Controls freeze at the open.** A change that loosens a rule waits for the next session; one
   that tightens applies at once. Do not add a path around this.

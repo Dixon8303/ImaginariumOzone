@@ -130,7 +130,7 @@ Two messages make this fast enough to use on a 1-minute chart.
 
 **Stage**, when the lower high (short) or higher low (long) has printed. Everything except the trigger candle is known. Run the check without the trigger. The verdict is NO TRADE with criterion 4 UNCLEAR, and it shows whether the zone, the structure, the ratio and the size hold. If they do not, the setup is dead before the trigger and nobody is waiting on a candle.
 
-**Fire**, when the trigger candle has closed. Add its four prices and run the check again.
+**Fire**, when the trigger candle has closed. Add its four prices and run the check again. All four are needed and they must make a candle; with one missing, criterion 4 is UNCLEAR.
 
 ```bash
 python3 -m futures_copilot check --direction short --zone R1 --impulse-from 6990 --impulse-to 7012 --break-level 7006 --shift-extreme 7003.50 --swing 7008.25 --trigger-open 7007.50 --trigger-high 7008 --trigger-low 7004 --trigger-close 7004.25 --entry 7003.75 --stop 7008.50 --c1 pass --c2 pass --c3 pass --c4 pass
@@ -155,6 +155,7 @@ How to handle what arrives:
 
 - **Prices typed by the trader beat prices read from an image.** A price read from a screenshot is named in the reply so the trader can correct it before entering: "Read from the image: lower high 7008.25, trigger low 7004.00."
 - **A price that cannot be read to the tick is not guessed.** Leave it out. The engine grades the criterion UNCLEAR.
+- **A price typed wrong is not a price left out.** One off the 0.25 grid, or one that is not a number, makes every criterion that reads it UNCLEAR. The check still runs, so the rest of the setup can be seen.
 - **UNCLEAR is the default grade.** `pass` means the thing is plain on the chart. If it needs explaining, it is not plain.
 - **No chart, only a description:** grade from the trader's numbers and say so ("graded from your numbers, no chart seen").
 - **A breakout or continuation idea** is rejected at once. Run the check with `--setup breakout` or `--setup continuation` so the attempt is on the record, and relay the verdict.
@@ -170,6 +171,8 @@ The verdict names the entry, the stop, the target, the size and the worst fill t
 - The protective stop goes in with the entry. On a platform with bracket or OCO orders, attach the stop and the target to the entry order. On a platform without them, the stop order is placed the moment the entry fills, before anything else.
 - If price trades through the stop level before the entry fills, the structure that was approved no longer exists. Cancel the entry order.
 - A check approves one entry at one price. A fill logged more than 10 minutes after its check is flagged as stale.
+- When the fill is logged, the engine runs the check again on the journal as it stands. It refuses the check if a trade has opened or closed since the check ran, or if the check no longer gives the same size and target (a zone, a setting or the day's count has changed). A fill that has already happened is then logged as unapproved; an order that has not filled waits for a new check.
+- A fill past the worst acceptable fill is logged as it happened and recorded as a violation: `over_risk_cap` when it risks more than the cap allows, `below_min_rr_at_fill` when the target is no longer three times the stop.
 
 When the order fills:
 
@@ -190,14 +193,15 @@ python3 -m futures_copilot exit --price 6980 --reason target
 ```
 
 - `manage` says where the trade stands in R and what the plan calls for. At +1R it says to move the stop to entry, and that move is then logged with `stop`.
-- **Parabolic rule.** When the 1-minute candles expand into the target, give `manage` the last candle structure with `--behind` (a candle high for a short, a candle low for a long). It answers with the stop price one tick beyond it and what that locks in.
-- **A stop only tightens.** A move away from the entry is logged and recorded as a rule violation. The co-pilot never suggests one.
+- **Parabolic rule.** When the 1-minute candles expand into the target, give `manage` the last candle structure with `--behind` (a candle high for a short, a candle low for a long). It answers with the stop price one tick beyond it and what that locks in. Once the trade has reached +1R the stop never goes back behind the entry: while the candle structure is still behind it, the answer is the entry.
+- **A stop only tightens.** A move away from the entry is logged and recorded as a rule violation. The co-pilot never suggests one. Voiding that record does not clear the violation.
+- A stop move that was not logged at the time is logged with `--backfill --at` and the time it was made, even after the trade has closed, as long as the trade was open then.
 - `exit` takes `--reason` (`target`, `stop`, `breakeven`, `trail`, `manual` or `time`), `--contracts 1` for a partial exit and `--fees 2.50` for the commission and fees paid on the trade, entry and exit sides together.
 - After a loss the reply is the engine's and nothing more. No consolation, no plan to win it back.
 
 ### 3.7 At 11:30
 
-No new entries. Any entry order that has not filled is cancelled. A trade that is already open keeps its stop and its target, and the stop still only tightens. With the `flat_at_close` option on, an open trade is closed at 11:30 instead.
+No new entries. Any entry order that has not filled is cancelled. A trade that is already open keeps its stop and its target, and the stop still only tightens. With the `flat_at_close` option on, an open trade is closed at 11:30 instead. Whether a trade was held past the close against that option is judged by the setting as it stood at that day's close.
 
 ### 3.8 After the session: reviewer mode
 
@@ -208,12 +212,12 @@ python3 -m futures_copilot debrief --reconciled yes
 python3 -m futures_copilot stats
 ```
 
-`debrief` lists the day's checks, trades, recorded violations and the reviews still owed. Each closed trade gets one `review`, which logs the four things the plan asks for:
+`debrief` lists the day's checks, trades, recorded violations and the reviews still owed. It also lists the records voided that day with their reasons, any trade opened on an earlier day and closed on this one (its result counts against this day's loss limit), and any journal import made that day. Each closed trade gets one `review`, which logs the four things the plan asks for:
 
 | Field | Source |
 |---|---|
 | Setup Grade (A, B or C) | Agreed between the trader and the co-pilot. Proposed scale below. |
-| Rule Adherence (Y or N) | The trader's answer. The engine overrides a Y with N on any trade where it recorded a violation. |
+| Rule Adherence (Y or N) | The trader's answer. The engine overrides a Y with N on any trade where it recorded a violation. Violations are worked out from the whole journal, so a trade logged late can make a later trade the day's third, and that later trade then carries `day_locked`. |
 | R-Multiple achieved | Computed by the engine from the fills and the fees. |
 | One behavioural improvement | One sentence, specific enough to act on tomorrow. |
 
@@ -234,7 +238,11 @@ python3 -m futures_copilot enter --unapproved --backfill --at "2026-12-21 10:40"
 python3 -m futures_copilot exit --backfill --at "2026-12-21 10:52" --price 6985 --reason stop
 ```
 
+The latest reconcile of a day is the one that stands. When a trade of that day is logged, moved, closed or voided after it, `debrief` says the day has changed since the reconcile and asks for it again, and `stats` stops counting the day as reconciled.
+
 A day with no trades gets a debrief too. Its first line is the plan's own: walking away with 0 trades is a successful session.
+
+Futures trade on some days the stock exchange is closed. A trade logged on a day with no session still gets a debrief and a reconcile for that date: `debrief --date 2027-01-18`.
 
 Last, copy the day's new records to the journal mirror (section 11).
 
@@ -260,9 +268,9 @@ The co-pilot grades 1 to 4 from the picture. The engine then checks each grade a
 | # | Criterion | What the engine checks | What stays a judgement |
 |---|---|---|---|
 | 1 | Extended morning move | The move runs against the trade: up into a short, down into a long. A trade in the direction of the move is a continuation and fails. | Whether the move is a clear impulse. The plan gives no size for "extended", so the engine reports the size and sets no minimum. |
-| 2 | Major 15-minute zone | The zone was recorded before 09:30 that day, is still active, and was marked on the contract being traded. The extreme of the move reached it. | Whether price is reacting there. A warning appears when price pushed through the zone by more than the zone is tall. |
+| 2 | Major 15-minute zone | The zone was recorded before 09:30 that day, is still active, and was marked on the contract being traded. The extreme of the move reached it. A zone that lies wholly beyond the entry in the trade's direction (below a short's entry, above a long's) is a level the trade has still to cross, and naming it fails. | Whether price is reacting there. A warning appears when price pushed through the zone by more than the zone is tall. |
 | 3 | Structure shift (1-minute) | All four prices are present and in order: the prior higher low sits inside the move, the lower low broke it, the lower high sits between the lower low and the high, and the entry is below the lower high. Mirror image for a long. | Whether those swings are the real ones on the chart. |
-| 4 | Confirmation trigger | The candle closed in the direction of the trade. The entry is at least one tick beyond its low (short) or high (long). The candle did not trade back through the swing. | Whether the candle is decisive. A body under half of its range draws a warning, and so does an entry four ticks or more past the break. |
+| 4 | Confirmation trigger | All four of the candle's prices are given and make a candle. It closed in the direction of the trade. The entry is at least one tick beyond its low (short) or high (long). The candle did not trade back through the swing. | Whether the candle is decisive. A body under half of its range draws a warning, and so does an entry four ticks or more past the break. |
 | 5 | 1:3 and size | The stop is on the right side and at least one tick beyond the structure named by `stop_anchor`. The target is the near edge of the first recorded zone in the trade's path. Reward is at least three times the stop distance. Contracts are floor(risk allowed / (stop distance in points x point value)). Under one contract is NO TRADE — STOP TOO WIDE FOR RISK CAP. | Nothing. |
 
 Before any of the five, the engine stops a check that should not be running at all:
@@ -272,7 +280,7 @@ Before any of the five, the engine stops a check that should not be running at a
 | REVERSALS ONLY | The setup is a breakout or a continuation |
 | OUTSIDE THE TRADING WINDOW | Before 09:30 or after 11:30 New York time |
 | NO SESSION TODAY | Weekend or a day the New York Stock Exchange is closed |
-| DAY LOCKED | Two trades taken, two losses in a row, or the daily loss limit reached |
+| DAY LOCKED | Two trades taken, two losses in a row, the daily loss limit reached, or the journal restored that day from rows no digest vouches for (section 11) |
 | POSITION ALREADY OPEN | A trade is still on |
 | ES LOCKED | The phase is not LIVE_EMINI |
 | RISK CAP NOT SET | No cap has been recorded |
@@ -289,20 +297,22 @@ The plan leaves these open. The engine had to choose a reading to run at all. Ea
 | 2 | Which zone is the "primary opposing zone"? | The near edge of the first recorded zone in the trade's path, whatever it was labelled. A stated target may be nearer, never farther. | Record the zones that matter. Removing one during a session does not improve the ratio that day. |
 | 3 | What makes a zone "pre-marked"? | It was recorded before 09:30 New York time that day. A zone recorded after the open counts as an obstacle today and as a tradeable zone from the next session. | `config set require_premarked_zone off` |
 | 4 | Is "-$[2x RISK]" a tripwire or a ceiling? | A ceiling. The second trade of a day is sized against what is left of twice the cap, so a first loss that cost more than planned shrinks the second trade and the day cannot end past the limit. | `config set size_to_daily_limit off` (each trade sized against the cap alone) |
-| 5 | What is a loss, for "2 consecutive losses"? | A closed trade whose result after recorded fees is below zero. With two trades a day this rule can only trip together with the two-trade limit. | No switch |
+| 5 | What is a loss, for "2 consecutive losses"? | A closed trade whose result after recorded fees is below zero. A loss counts on the day the trade closed, so a trade carried overnight and stopped out the next morning starts that morning one loss down. | No switch |
 | 6 | Does a trade stopped at entry count toward the two a day? | Yes. Every entry counts. | No switch |
 | 7 | What happens to an open trade at 11:30? | It is managed to its stop or target. No new entries. | `config set flat_at_close on` |
 | 8 | When has the trigger candle "broken"? | When the entry is at least one tick beyond its low (short) or high (long). | No switch |
 | 9 | How is "the trend has broken" tested? | With four prices (section 4). A missing price is UNCLEAR. | No switch |
 | 10 | What is the cap when none has been set? | There is none. The plan's "$20-$50" is a range, not a value, so nothing is sized until the trader names one. A first cap recorded while the window is open applies that day only if it is $50 or less. | `config set max_risk 40` |
-| 11 | Can a rule be changed during a session? | Controls freeze at 09:30. A higher cap, a looser stop rule, ES, or switching a strict rule off all wait for the next session. | By design |
+| 11 | Can a rule be changed during a session? | Controls freeze at 09:30. A higher cap, a looser stop rule, ES, or switching a strict rule off all wait for the next session. A release removed after the open keeps its window that day. | By design |
 | 12 | When is ES allowed? | Only in phase LIVE_EMINI, and the plan's "scaling milestones" are undefined (section 10). | `config set phase LIVE_EMINI` |
 | 13 | What do "EST" and "PST" mean in July? | New York time and Pacific time all year, with daylight saving handled. No session on days the New York Stock Exchange is closed. | By design |
 | 14 | One position at a time? | Yes. | `config set one_position off` |
 | 15 | What about a trade the checklist never saw? | It is logged as unapproved, flagged as a violation and counted in the day's totals. The journal never refuses the truth. | By design |
-| 16 | Can a logged trade be removed? | Never deleted. `void` cancels a mistaken record and keeps it on file, and an entry or exit can be voided only after that session has closed. | By design |
+| 16 | Can a logged trade be removed? | Never deleted. `void` cancels a mistaken record and keeps it on file, and an entry or exit can be voided only after that session has closed. An entry voided and logged again on the same check keeps the first one's flags, and a voided stop move that widened the stop stays a violation. | By design |
 | 17 | Is "1 to 3 setups per week" a limit? | An expectation. The fourth trade of a week draws a warning. | `config set weekly_trade_cap 3` |
 | 18 | Do costs count against the cap? | No. The cap is measured on the stop distance, as the plan's formula says. Costs are estimated and shown beside it. | `config set size_includes_costs on` |
+| 19 | Which day does a result belong to? | The day the trade closed, for the loss limit and the losing run. The day it opened, for the count of trades. | By design |
+| 20 | What if the journal may be incomplete? | A day whose count cannot be verified is a day without trades. An unreadable journal blocks every check. A restore from rows no digest vouches for locks the day it is made on, and the settings, zones and removals in those rows count from the moment of the restore (section 11). | By design |
 
 ## 6. Options that are off
 
@@ -334,6 +344,7 @@ The plan has no rule about economic releases. Several land inside the window, mo
 - The 08:30 releases (jobs, CPI, PPI, retail sales, GDP) come an hour before the window. They are not recorded as events. They are worth one line in the pre-open note, because the first move after the open often belongs to them.
 - Fed rate decisions come at 14:00, after the window.
 - The tiers and the minutes are a proposal. They have not been tested on this plan's trades.
+- A release removed before the session opens is gone. One removed after the open keeps its window for the rest of that day, so removing it cannot open the window early. `event list` shows it as removed during the session.
 
 ## 8. Contract months and the roll
 
@@ -423,7 +434,11 @@ python3 -m futures_copilot journal import mirror_rows.json
 python3 -m futures_copilot journal verify
 ```
 
-`journal import` accepts the rows as a spreadsheet connector returns them, an export file, or a copy of `journal.jsonl`. It adds only records it does not already hold. It writes nothing if any record is damaged, if a record carries the id of one already held but says something else, or if the rows do not match the last digest written with them (a row changed, missing or never copied). A save made by hand can go wrong by one character; the digest is what catches it.
+`journal import` accepts the rows as a spreadsheet connector returns them, an export file, or a copy of `journal.jsonl`. It adds only records it does not already hold. It writes nothing if any record is damaged, if a record carries the id of one already held but says something else, or if the rows do not match the last digest written with them (a row changed, missing or never copied). A save made by hand can go wrong by one character; the digest is what catches it. It also writes nothing if a record is dated after the moment of the import, voids an entry or exit before that session has closed, or voids a check that has an entry.
+
+Rows that no digest vouches for are still imported, with two limits. They are the rows of a copy that has no digest cell, the rows below the last digest cell, and a restore forced with `--unchecked`. Settings, zones and removals among them count from the moment of the import, not from the time they carry. And an import of such rows made on a session day before 11:30 locks that day: a restore that may have lost a row cannot be trusted to count the day. Read all seven columns, so the digest comes with the rows.
+
+Every import that adds a record writes an `import` record of its own, with how many records it added and what the digest check found. It cannot be voided. `status` and `debrief` show it, and it goes to the mirror with the next export.
 
 - **When the digest check fails,** read the tab again, all of it, and import again. If it still fails the mirror itself is damaged. Say so, and approve nothing until the trader has compared the day with the broker's record. Only on the trader's word:
 
@@ -431,7 +446,7 @@ python3 -m futures_copilot journal verify
 python3 -m futures_copilot journal import mirror_rows.json --unchecked
 ```
 
-That restores what is there and writes a note in the journal that the check failed.
+That restores what is there and writes an `import` record saying the check failed. Before 11:30 on a session day it also locks the day.
 
 - **Copy out after every command that writes.** The engine prints the ids it wrote. Export everything after the last id already in the mirror and append those rows, as they are, below the last row of the `Journal` tab:
 
@@ -440,9 +455,14 @@ python3 -m futures_copilot journal export --after X-73d922
 python3 -m futures_copilot journal tail -n 5
 ```
 
-During the window the verdict goes to the trader first and the copy follows it. Append the rows unchanged. A batch appended twice does no harm.
+During the window the verdict goes to the trader first and the copy follows it. Append the rows unchanged. A batch appended twice does no harm. `--after` also takes in records written later than that id that sit above it in the file: a restore leaves records written before it above the rows it brings in. After a restore, export after the mirror's last id, so the import record and anything written before it reach the mirror.
 
-- **If the journal cannot be read,** every command answers NO TRADE — JOURNAL UNREADABLE and nothing is approved until it is restored. A day whose count cannot be verified is a day without trades.
+- **If the journal cannot be read,** every command answers NO TRADE — JOURNAL UNREADABLE and nothing is approved until it is restored. A day whose count cannot be verified is a day without trades. Move the damaged file aside (it is kept under a new name in the same folder, never deleted), then restore:
+
+```bash
+python3 -m futures_copilot journal set-aside
+python3 -m futures_copilot journal import mirror_rows.json
+```
 
 ## 12. Limits
 
@@ -450,6 +470,9 @@ During the window the verdict goes to the trader first and the copy follows it. 
 - Reading a chart is a judgement, and a model reading a screenshot can misread a price or a candle. That is why the prices are echoed back, why the engine checks them against each other, and why the trader stays responsible for every order.
 - The engine cannot see the broker. A trade that is never reported is never counted, which is what the daily reconcile is for.
 - The release tiers, the grading scale and the milestones are proposals. Nothing in them has been tested on this plan's trades.
+- The digest catches a row lost or changed on the way to the mirror and back. It is not a seal: anyone can compute one. The co-pilot imports only rows it read from the mirror itself, never a file it was handed.
+- Input has bounds. A time must fall between the years 1990 and 2100, and a number may have at most nine digits before the point. Anything outside is refused.
+- A case the engine was not written for answers NO TRADE — ENGINE ERROR. Nothing is approved on that answer, and any record written before the failure is named so it can be checked.
 - Holiday closures are computed from the New York Stock Exchange's standing rules. A closure announced at short notice (a day of mourning, a storm) is not known to the engine until it is added to the code.
 - None of this is financial advice. It enforces a plan the trader wrote.
 

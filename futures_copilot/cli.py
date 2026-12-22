@@ -45,6 +45,7 @@ from .config import (
     ALLOWED_SETUP,
     BREAKEVEN_TRIGGER_R,
     CHECK_STALE_MINUTES,
+    CLOCK_YEARS,
     DAILY_LOSS_MULTIPLE,
     DEFAULT_INSTRUMENT,
     FLAT_AT_CLOSE_GRACE_MINUTES,
@@ -63,11 +64,20 @@ from .config import (
     ZONE_WIDTH_WARN_TICKS,
 )
 from .contracts import ContractError
-from .journal import MAX_RECORD_CHARS, Journal, JournalError, canonical, digest, make_record, new_id, parse_iso
+from .journal import (
+    ID_PREFIX,
+    MAX_RECORD_CHARS,
+    Journal,
+    JournalError,
+    canonical,
+    digest,
+    make_record,
+    new_id,
+    parse_iso,
+)
 from .market_calendar import (
     CLOSED,
     ET,
-    NO_SESSION,
     OPEN,
     PRE_OPEN,
     Session,
@@ -78,6 +88,15 @@ from .market_calendar import (
     window_bounds,
 )
 from .review import compute_stats, milestone_report, render_stats
+from .schema import (
+    CONTROL_TYPES,
+    COUNT_SETTINGS,
+    EXIT_REASONS,
+    PRICE_INPUTS,
+    RecordError,
+    strict_date,
+    validate,
+)
 from .sizing import compute, estimate_costs, favour
 from .state import (
     GRID,
@@ -90,6 +109,7 @@ from .state import (
     build_state,
     day_state,
     resolve_settings,
+    settings_at,
 )
 from .ticks import PriceError, points_str, price_str, r_str, ratio_floor, to_ticks, usd_str, usd_to_cents
 
@@ -114,9 +134,12 @@ def parse_when(text: str) -> datetime:
     cleaned = text.strip().replace("T", " ")
     for pattern in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
         try:
-            return datetime.strptime(cleaned, pattern).replace(tzinfo=ET)
+            moment = datetime.strptime(cleaned, pattern)
         except ValueError:
             continue
+        if not CLOCK_YEARS[0] <= moment.year <= CLOCK_YEARS[1]:
+            raise UsageError(f"the year {moment.year} is outside {CLOCK_YEARS[0]}-{CLOCK_YEARS[1]}")
+        return moment.replace(tzinfo=ET)
     raise UsageError(f'cannot read the time {text!r}; write it as "2026-12-21 10:14" (New York time)')
 
 
@@ -199,17 +222,31 @@ class Context:
     def events(self):
         return [event for event in self.state.events if event.mode == self.mode]
 
+    def taken_ids(self) -> set:
+        """Every id in the journal: records, trades and events."""
+        taken = {record["id"] for record in self.state.records}
+        taken.update(record["trade_id"] for record in self.state.records if record["type"] == "entry")
+        taken.update(record["event_id"] for record in self.state.records if record["type"] == "event")
+        return taken
+
+    def fresh_id(self, prefix: str) -> str:
+        return new_id(prefix, self.taken_ids())
+
     def write(self, rtype: str, payload: Dict, *, mode: Optional[str] = None,
               at: Optional[datetime] = None, record_id: Optional[str] = None) -> Dict:
         record = make_record(
             rtype, payload,
             at=at or self.clock.at, wall=self.clock.wall,
-            mode=mode or self.mode, record_id=record_id,
+            mode=mode or self.mode, record_id=record_id or self.fresh_id(ID_PREFIX[rtype]),
         )
         size = len(canonical(record))
         if size > MAX_RECORD_CHARS:
             raise UsageError(f"that is too much text for one journal record ({size} characters, "
                              f"limit {MAX_RECORD_CHARS}). Shorten it")
+        try:
+            validate(record, "the new record")
+        except RecordError as error:
+            raise UsageError(f"the engine will not write a record it could not read back: {error}") from None
         self.journal.append(record)
         self.written.append(record)
         self.reload()
@@ -233,9 +270,6 @@ def et_clock(moment: datetime) -> str:
 
 # Number settings where zero means the option is off.
 OFF_WHEN_ZERO = ("last_entry_minutes", "weekly_trade_cap", "min_stop_ticks", "max_contracts")
-# Number settings and the largest value each accepts.
-COUNT_SETTINGS = {"slippage_ticks": 20, "last_entry_minutes": 119, "weekly_trade_cap": 50,
-                  "min_stop_ticks": 400, "max_contracts": 1000}
 
 
 def setting_text(key: str, value) -> str:
@@ -254,10 +288,11 @@ def setting_text(key: str, value) -> str:
 
 def fingerprint(records: List[Dict]) -> str:
     """Enough to tell whether a mirror holds the same journal: the count, the
-    last record and a digest of what every record says."""
+    record written last and a digest of what every record says. Neither
+    depends on the order of the lines."""
     if not records:
         return "Journal: empty"
-    last = records[-1]
+    last = max(records, key=lambda record: (record["wall"], record["at"], record["id"]))
     return (f"Journal: {len(records)} records, last {last['id']} written {last['wall']}, "
             f"digest {digest(records)}")
 
@@ -322,7 +357,26 @@ def summarize(record: Dict) -> str:
         return f"reconciled {record['date']} with the broker: {'matches' if record['matches'] else 'MISMATCH'}"
     if rtype == "void":
         return f"void {record['target']}: {record.get('reason', '')}"
+    if rtype == "import":
+        late = f", {len(record['late'])} counted from the import" if record.get("late") else ""
+        return f"journal import: {record['added']} record(s), digest {IMPORT_WORDS[record['checked']]}{late}"
     return rtype
+
+
+IMPORT_WORDS = {"verified": "verified", "partial": "verified in part", "none": "NOT GIVEN", "failed": "FAILED"}
+
+
+def import_lines(ctx: Context, since: datetime, until: datetime) -> List[str]:
+    """The imports made between two moments, one line each."""
+    lines = []
+    for record in ctx.state.imports:
+        made = parse_iso(record["at"])
+        if since <= made <= until:
+            lines.append(f"Journal import at {clock_str(made)}: {record['added']} record(s), digest "
+                         f"{IMPORT_WORDS[record['checked']]}"
+                         + (f"; {len(record['late'])} setting/zone record(s) counted from the import"
+                            if record.get("late") else ""))
+    return lines
 
 
 # --- commands ---------------------------------------------------------------
@@ -392,6 +446,9 @@ def cmd_status(ctx: Context, args) -> str:
         lines.append("Zones: none marked. Criterion 2 cannot pass without a zone marked before the open.")
     for event in todays_releases(ctx.events(), session):
         lines.append("Release today: " + release_text(event, settings))
+    if ctx.mode == "live":
+        start = datetime.combine(session.session_date, datetime.min.time(), tzinfo=ET)
+        lines.extend(import_lines(ctx, start, ctx.clock.wall))
     lines.append(fingerprint(ctx.state.records))
     return "\n".join(lines)
 
@@ -591,27 +648,39 @@ def cmd_zone(ctx: Context, args) -> str:
 
 
 def cmd_event(ctx: Context, args) -> str:
+    now, session = ctx.clock.at, ctx.session
     if args.action == "list":
-        events = sorted((e for e in ctx.events() if not e.removed), key=lambda e: (e.day, e.minute))
-        if not events:
-            return "No releases registered."
-        return "\n".join(f"{e.event_id} {e.day.isoformat()} {e.clock} ET {e.name} (tier {e.tier})" for e in events)
+        listed = []
+        for e in sorted(ctx.events(), key=lambda e: (e.day, e.minute)):
+            if not e.removed(now):
+                listed.append(f"{e.event_id} {e.day.isoformat()} {e.clock} ET {e.name} (tier {e.tier})")
+            elif e.day == session.session_date and e.counts(now, session.open_at):
+                listed.append(f"{e.event_id} {e.day.isoformat()} {e.clock} ET {e.name} (tier {e.tier}), "
+                              "removed during the session: still counts today")
+        return "\n".join(listed) if listed else "No releases registered."
     if args.action == "remove":
-        match = next((e for e in ctx.events() if e.event_id == args.event_id and not e.removed), None)
+        match = next((e for e in ctx.events() if e.event_id == args.event_id and not e.removed(now)), None)
         if match is None:
             raise UsageError(f"no event {args.event_id!r}")
         ctx.write("event_remove", {"event_id": match.event_id})
+        if match.day == session.session_date and session.open_at is not None and now >= session.open_at:
+            return (f"{match.event_id} removed. It still counts for the rest of today's session: removing a "
+                    "release once the session has opened does not lift the window around it.")
         return f"{match.event_id} removed."
     if not args.time or not args.name:
         raise UsageError('event add needs a time and a name, for example: event add 10:00 "ISM Manufacturing"')
     if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", args.time):
         raise UsageError("write the release time as HH:MM, New York time")
-    day = args.date or ctx.session.session_date.isoformat()
-    try:
-        datetime.strptime(day, "%Y-%m-%d")
-    except ValueError:
-        raise UsageError("write the date as YYYY-MM-DD") from None
-    event_id = new_id("E")  # the event's own id, separate from its record id
+    day = ctx.session.session_date.isoformat()
+    if args.date:
+        try:
+            parsed = datetime.strptime(args.date.strip(), "%Y-%m-%d").date()
+        except ValueError:
+            raise UsageError("write the date as YYYY-MM-DD") from None
+        day = parsed.isoformat()  # 2027-1-4 is stored as 2027-01-04
+        if strict_date(day) is None:
+            raise UsageError(f"the year {parsed.year} is outside {CLOCK_YEARS[0]}-{CLOCK_YEARS[1]}")
+    event_id = ctx.fresh_id("E")  # the event's own id, separate from its record id
     ctx.write("event", {"event_id": event_id, "date": day, "time": args.time,
                         "name": args.name, "tier": args.tier})
     event = next(e for e in ctx.events() if e.event_id == event_id)
@@ -653,8 +722,7 @@ def cmd_size(ctx: Context, args) -> str:
     return "\n".join(lines)
 
 
-PRICE_FIELDS = ("entry", "stop", "target", "impulse_from", "impulse_to", "swing", "trigger",
-                "trigger_open", "trigger_high", "trigger_low", "trigger_close", "break_level", "shift_extreme")
+PRICE_FIELDS = PRICE_INPUTS
 
 
 def cmd_check(ctx: Context, args) -> str:
@@ -712,6 +780,50 @@ def _entry_flags(ctx: Context, day: DayState, instrument: str) -> List[str]:
     return [code for code, _, _ in blocks if code in ENTRY_FLAG_CODES]
 
 
+def setup_from_check(check: Dict) -> Setup:
+    """The setup a check record describes, exactly as it was graded."""
+    inst = INSTRUMENTS[check["instrument"]]
+    inputs = check["inputs"]
+    setup = Setup(direction=check["direction"], instrument=check["instrument"], setup=check["setup"],
+                  zone_id=inputs.get("zone"))
+    for name in PRICE_FIELDS:
+        if name in inputs:
+            setattr(setup, name, to_ticks(inputs[name], inst))
+    setup.grades = {int(number): grade for number, grade in check["grades_given"].items()}
+    setup.notes = {int(number): note for number, note in check["notes"].items()}
+    setup.problems = dict(check["problems"])
+    return setup
+
+
+def recheck(ctx: Context, check: Dict) -> Optional[str]:
+    """Run a check again, at its own time, on the journal as it stands now.
+    Returns why it no longer approves the trade it recorded, or None.
+
+    An approval is only as good as the journal it was given on. A trade
+    logged afterwards with an earlier time, or a record that did not come from
+    the check command at all, changes what the check would have said; an entry
+    is approved only by a check that still says the same thing."""
+    checked_at = parse_iso(check["at"])
+    session = session_at(checked_at)
+    settings = settings_at(ctx.state, ctx.mode, checked_at, parse_iso(check["wall"]))
+    if ctx.mode == "replay":
+        settings = replace(settings, contract=None)
+    day = day_state(ctx.state, mode=ctx.mode, session_date=session.session_date.isoformat(), now=checked_at,
+                    max_risk_cents=settings.max_risk_cents)
+    decision = evaluate(setup_from_check(check), settings=settings, session=session, day=day,
+                        zones=ctx.zones(), events=ctx.events(), prior_checks=0)
+    if decision.verdict != TRADE or decision.sizing is None:
+        return decision.headline
+    inst = INSTRUMENTS[check["instrument"]]
+    recorded = check["sizing"]
+    now = decision.sizing
+    if (price_str(now.entry, inst), price_str(now.stop, inst), price_str(now.target, inst), now.contracts) != (
+            recorded["entry"], recorded["stop"], recorded["target"], recorded["contracts"]):
+        return (f"it would now size {now.contracts} {check['instrument']} to {price_str(now.target, inst)}, "
+                f"not {recorded['contracts']} to {recorded['target']}")
+    return None
+
+
 def cmd_enter(ctx: Context, args) -> str:
     day = ctx.day()
     settings = ctx.settings
@@ -737,6 +849,18 @@ def cmd_enter(ctx: Context, args) -> str:
         checked_at = parse_iso(check["at"])
         if checked_at > ctx.clock.at:
             raise UsageError(f"check {args.check} was made after this entry time: it cannot have approved it")
+        moved = [trade.trade_id for trade in ctx.state.trades_in(ctx.mode)
+                 if checked_at < trade.opened_at <= ctx.clock.at
+                 or any(checked_at < fill.at <= ctx.clock.at for fill in trade.exits)]
+        if moved:
+            raise UsageError(
+                f"check {args.check} no longer describes the day: {', '.join(sorted(set(moved)))} opened or closed "
+                "after it. Run a new check, or log the trade with --unapproved.")
+        changed = recheck(ctx, check)
+        if changed:
+            raise UsageError(
+                f"check {args.check} does not hold on the journal as it stands now: {changed}. Run a new check, "
+                "or log the trade with --unapproved.")
         direction, instrument = check["direction"], check["instrument"]
         inst = INSTRUMENTS[instrument]
         sizing = check["sizing"]
@@ -751,6 +875,16 @@ def cmd_enter(ctx: Context, args) -> str:
         planned = sizing["entry"]
         cap = check.get("max_risk") or cap
         limit = check.get("budget") or cap
+        left = day.risk_budget(settings.max_risk_cents, settings.size_to_daily_limit)
+        if left is not None and limit is not None:
+            limit = min(limit, left)
+        # A trade logged again after its entry was voided keeps every violation
+        # the voided entry carried: void and re-log cannot clean a record.
+        for record in ctx.state.records:
+            if (record["type"] == "entry" and record.get("check_id") == args.check
+                    and record["mode"] == ctx.mode and record["id"] in ctx.state.voided):
+                flags.extend(record.get("flags", []))
+                fill_notes.append("relogged")
     else:
         if not args.unapproved:
             raise UsageError("enter needs --check ID, or --unapproved for a trade taken without approval")
@@ -778,14 +912,16 @@ def cmd_enter(ctx: Context, args) -> str:
             raise UsageError(f"a {direction} filled at {price_str(fill, inst)} cannot have its stop at "
                              f"{price_str(stop, inst)}: the stop must be {side} the fill")
         risk_cents = distance * quantity * inst.tick_value_cents
+        # A fill past the worst acceptable price breaks the plan whatever the
+        # reason (a late entry, slippage): the risk or the ratio no longer fits.
         if limit and risk_cents > limit:
-            (fill_notes if approved and "size_exceeds_approval" not in flags else flags).append("over_risk_cap")
+            flags.append("over_risk_cap")
         if target is not None:
             reward = favour(direction, target) - favour(direction, fill)
             if reward < MIN_REWARD_TO_RISK * distance:
-                fill_notes.append("below_min_rr_at_fill")
+                flags.append("below_min_rr_at_fill")
 
-    trade_id = new_id("T")
+    trade_id = ctx.fresh_id("T")
     ctx.write("entry", {
         "trade_id": trade_id,
         "check_id": args.check or None,
@@ -822,18 +958,31 @@ def cmd_enter(ctx: Context, args) -> str:
     return "\n".join(lines)
 
 
-def pick_trade(ctx: Context, trade_id: Optional[str], *, want_open: bool) -> Trade:
+def pick_trade(ctx: Context, trade_id: Optional[str], *, want_open: bool,
+               as_of: Optional[datetime] = None) -> Trade:
+    """The trade a command is about. With `as_of`, an open trade is one that
+    was open at that moment: a stop move logged after the fact belongs to the
+    trade as it stood then, even if it has closed since."""
     trades = ctx.state.trades_in(ctx.mode)
     if trade_id:
         match = next((trade for trade in trades if trade.trade_id == trade_id), None)
         if match is None:
             raise UsageError(f"no trade {trade_id!r}")
-        if want_open and not match.is_open():
-            raise UsageError(f"{trade_id} is already closed")
+        if want_open and not match.is_open(as_of):
+            if as_of is not None and match.opened_at > as_of:
+                raise UsageError(f"{trade_id} was entered at {et_clock(match.opened_at)}: a record cannot be "
+                                 "earlier than its entry")
+            raise UsageError(f"{trade_id} is already closed" if as_of is None
+                             else f"{trade_id} was already closed at that time")
         return match
     if want_open:
-        candidates = [trade for trade in trades if trade.is_open()]
-        what = "open trade"
+        candidates = [trade for trade in trades if trade.is_open(as_of)]
+        what = "open trade" if as_of is None else "trade open at that time"
+        if not candidates and as_of is not None:
+            later = [trade for trade in trades if trade.is_open() and trade.opened_at > as_of]
+            if len(later) == 1:
+                raise UsageError(f"{later[0].trade_id} was entered at {et_clock(later[0].opened_at)}: a record "
+                                 "cannot be earlier than its entry")
     else:
         candidates = [trade for trade in trades if not trade.is_open() and trade.review is None]
         what = "closed trade waiting for review"
@@ -846,7 +995,7 @@ def pick_trade(ctx: Context, trade_id: Optional[str], *, want_open: bool) -> Tra
 
 
 def cmd_stop(ctx: Context, args) -> str:
-    trade = pick_trade(ctx, args.trade, want_open=True)
+    trade = pick_trade(ctx, args.trade, want_open=True, as_of=ctx.clock.at)
     inst = trade.inst
     new = to_ticks(args.price, inst)
     if ctx.clock.at < trade.opened_at:
@@ -894,9 +1043,11 @@ def cmd_manage(ctx: Context, args) -> str:
     lines.append(f"{trade_line(trade)}: now {price_str(price, inst)} = {r_str(now_r)}")
     stop_gain = favour(trade.direction, trade.stop) - favour(trade.direction, trade.entry)
     at_stop = favour(trade.direction, price) <= favour(trade.direction, trade.stop)
+    # Once +1R is reached the stop belongs at the entry; a trail never sits looser than that.
+    breakeven_due = not at_stop and now_r >= BREAKEVEN_TRIGGER_R and stop_gain < 0
     if at_stop:
         lines.append("Price is at or through the stop. If the position is still on, it has no protection: exit.")
-    elif now_r >= BREAKEVEN_TRIGGER_R and stop_gain < 0:
+    elif breakeven_due:
         lines.append(f"MOVE THE STOP TO ENTRY ({price_str(trade.entry, inst)}) NOW. "
                      f"+{BREAKEVEN_TRIGGER_R}R has been reached.")
     elif stop_gain >= 0:
@@ -921,6 +1072,11 @@ def cmd_manage(ctx: Context, args) -> str:
         if favour(trade.direction, proposal) >= favour(trade.direction, price):
             lines.append(f"{price_str(level, inst)} is not behind the price: a trailing stop goes beyond the "
                          f"{side} of the last candle structure.")
+        elif breakeven_due and favour(trade.direction, proposal) <= favour(trade.direction, trade.entry):
+            lines.append(f"One tick beyond {price_str(level, inst)} is {price_str(proposal, inst)}, behind the "
+                         f"entry: the stop goes to the entry ({price_str(trade.entry, inst)}), not there. "
+                         "A trail starts once the candle structure is past the entry.")
+            lines.append(f"Then log it: stop --price {price_str(trade.entry, inst)} --reason breakeven")
         elif favour(trade.direction, proposal) <= favour(trade.direction, trade.stop):
             lines.append(f"Keep the stop at {price_str(trade.stop, inst)}. One tick beyond "
                          f"{price_str(level, inst)} is {price_str(proposal, inst)}, which is no tighter, "
@@ -946,9 +1102,6 @@ def cmd_manage(ctx: Context, args) -> str:
     return "\n".join(lines)
 
 
-EXIT_REASONS = ("target", "stop", "breakeven", "trail", "manual", "time")
-
-
 def cmd_exit(ctx: Context, args) -> str:
     trade = pick_trade(ctx, args.trade, want_open=True)
     inst = trade.inst
@@ -963,10 +1116,12 @@ def cmd_exit(ctx: Context, args) -> str:
     if ctx.clock.at < trade.opened_at:
         raise UsageError("an exit cannot be earlier than its entry")
     flags: List[str] = []
-    if ctx.settings.flat_at_close:
-        close_at = window_bounds(date.fromisoformat(trade.session_date))[1]
-        if ctx.clock.at > close_at + timedelta(minutes=FLAT_AT_CLOSE_GRACE_MINUTES):
-            flags.append("held_past_close")
+    # Judged by the setting in force at that session's close, not today's: a
+    # rule switched off overnight does not excuse the position held through it.
+    close_at = window_bounds(date.fromisoformat(trade.session_date))[1]
+    if (settings_at(ctx.state, ctx.mode, close_at, trade.wall).flat_at_close
+            and ctx.clock.at > close_at + timedelta(minutes=FLAT_AT_CLOSE_GRACE_MINUTES)):
+        flags.append("held_past_close")
     ctx.write("exit", {
         "trade_id": trade.trade_id,
         "contracts": quantity,
@@ -987,7 +1142,7 @@ def cmd_exit(ctx: Context, args) -> str:
         multiple = trade.r_multiple
         result = r_str(multiple) if multiple is not None else "R not measurable (no stop was recorded)"
         lines.append(f"{trade.trade_id} CLOSED: {trade.outcome.upper()} {result}, {usd_str(trade.realized_cents())}"
-                     + (" after fees" if fees else " before fees"))
+                     + (" after recorded fees" if any(fill.fees_cents for fill in trade.exits) else " before fees"))
         if trade.violations:
             lines.append("Violations on this trade: " + ", ".join(trade.violations))
     day = ctx.day()
@@ -1063,6 +1218,29 @@ def result_line(trade: Trade) -> str:
     return " | ".join(parts)
 
 
+def reconcile_status(ctx: Context, key: str) -> Tuple[Optional[Dict], List[str]]:
+    """The reconciliation that stands for a date, and what was logged for that
+    date after it. The last one recorded decides; a record of the day's trades
+    written after it means the broker check no longer covers the journal."""
+    done = [record for record in ctx.state.reconciles if record["mode"] == ctx.mode and record["date"] == key]
+    if not done:
+        return None, []
+    last = done[-1]
+    records = ctx.state.records
+    day_trades = {record["trade_id"] for record in records
+                  if record["type"] == "entry" and record["mode"] == ctx.mode and record["session_date"] == key}
+    touching = {record["id"]: record for record in records
+                if record["mode"] == ctx.mode and (
+                    (record["type"] == "entry" and record["session_date"] == key)
+                    or (record["type"] in ("exit", "stop_move") and record["trade_id"] in day_trades
+                        and record["session_date"] == key))}
+    for record in records:
+        if record["type"] == "void" and record["target"] in touching:
+            touching[record["id"]] = record
+    later = sorted(record["id"] for record in touching.values() if record["wall"] > last["wall"])
+    return last, later
+
+
 def cmd_debrief(ctx: Context, args) -> str:
     """The post-session reviewer: what was checked, what was traded, what was
     broken, and what is still owed."""
@@ -1074,26 +1252,31 @@ def cmd_debrief(ctx: Context, args) -> str:
             raise UsageError("write the date as YYYY-MM-DD") from None
         if day > session.session_date:
             raise UsageError("that session has not happened yet")
-    elif session.status in (OPEN, CLOSED):
-        day = session.session_date
     else:
-        day = previous_session_day(session.session_date)
+        day = session.session_date if session.status in (OPEN, CLOSED) else previous_session_day(session.session_date)
+        # A trade taken on a day without a session (a holiday, a weekend) is
+        # reviewed like any other: the latest such day since then comes first.
+        traded = [date.fromisoformat(trade.session_date) for trade in ctx.state.trades_in(ctx.mode)
+                  if trade.opened_at <= now]
+        later = [when for when in traded if day < when <= session.session_date]
+        if later:
+            day = max(later)
     key = day.isoformat()
     closure = closure_name(day)
     open_at, close_at = window_bounds(day)
-    over = closure is None and now >= close_at
+    has_trades = any(trade.session_date == key for trade in ctx.state.trades_in(ctx.mode))
+    over = (closure is None or has_trades) and now >= close_at
 
     checks = [record for record in ctx.state.checks.values()
               if record["mode"] == ctx.mode and record["session_date"] == key]
     valid = sum(1 for record in checks if record["verdict"] == TRADE)
-    trades = sorted((trade for trade in ctx.state.trades_in(ctx.mode) if trade.session_date == key),
-                    key=lambda trade: trade.opened_at)
+    trades = [trade for trade in ctx.state.trades_in(ctx.mode) if trade.session_date == key]
 
     if args.reconciled is not None:
         if ctx.mode != "live":
             raise UsageError("reconciliation is recorded on the real clock only")
-        if closure is not None:
-            raise UsageError("there was no session that day")
+        if closure is not None and not trades:
+            raise UsageError("there was no session that day, and no trade is logged for it")
         if not over:
             raise UsageError("reconcile after the window has closed")
         ctx.write("reconcile", {"date": key, "matches": parse_bool(args.reconciled),
@@ -1121,6 +1304,16 @@ def cmd_debrief(ctx: Context, args) -> str:
         lines.extend("  " + result_line(trade) for trade in trades)
         broken = sorted({flag for trade in trades for flag in trade.violations})
         lines.append("Rule violations: " + (", ".join(broken) if broken else "none recorded"))
+    # A trade opened on an earlier day and closed on this one: its result
+    # counts against this day's loss limit, so the debrief says so.
+    for trade in ctx.state.trades_in(ctx.mode):
+        if trade.session_date >= key:
+            continue
+        carried = [fill for fill in trade.exits if fill.at.astimezone(ET).date() == day and fill.at <= now]
+        if carried:
+            amount = sum(trade.fill_cents(fill) for fill in carried)
+            lines.append(f"Carried in: {trade.trade_id}, opened {trade.session_date}, closed on this day: "
+                         f"{usd_str(amount)}. It counts against this day's loss limit.")
 
     still_open = [trade for trade in trades if trade.is_open()]
     if still_open and over:
@@ -1131,12 +1324,27 @@ def cmd_debrief(ctx: Context, args) -> str:
         lines.append(f"Review owed: review --trade {trade.trade_id} --grade A|B|C --adherence Y|N "
                      "--note \"one behavioural improvement\"")
 
-    done = [record for record in ctx.state.reconciles if record["mode"] == ctx.mode and record["date"] == key]
-    if done:
-        last = done[-1]
+    voids = []
+    for record in ctx.state.records:
+        if record["type"] != "void" or record["mode"] != ctx.mode:
+            continue
+        target = ctx.state.record(record["target"])
+        if target is not None and target["session_date"] == key:
+            voids.append(f"{target['id']} ({target['type']}): {record['reason']}")
+    if voids:
+        lines.append("Voided records for this day: " + "; ".join(voids))
+    if ctx.mode == "live":
+        start = datetime.combine(day, datetime.min.time(), tzinfo=ET)
+        lines.extend(import_lines(ctx, start, min(start + timedelta(days=1) - timedelta(seconds=1), ctx.clock.wall)))
+
+    last, later = reconcile_status(ctx, key)
+    if last is not None:
         lines.append("Reconciled with the broker: "
                      + ("matches" if last["matches"] else "MISMATCH REPORTED")
                      + f" (recorded {clock_str(parse_iso(last['at']))})")
+        if later:
+            lines.append(f"The journal for this day has changed since ({', '.join(later)}): compare it with the "
+                         f"broker again, then: debrief --date {key} --reconciled yes")
     elif over and ctx.mode == "live":
         lines.append(f"Reconcile: compare the {len(trades)} trade(s) above with the broker's fills for the day. "
                      "A fill that is not here is logged as it happened (enter --unapproved --backfill --at "
@@ -1160,19 +1368,28 @@ def cmd_stats(ctx: Context, args) -> str:
     lines.extend(milestone_report(current, current_stats, replay_stats))
     if replay:
         lines.append(render_stats(replay_stats))
-    voided = sum(1 for record in ctx.state.records
-                 if record["type"] == "entry" and record["id"] in ctx.state.voided)
+    voided: Dict[str, int] = {}
+    for record in ctx.state.records:
+        if record["id"] in ctx.state.voided:
+            voided[record["type"]] = voided.get(record["type"], 0) + 1
     if voided:
-        lines.append(f"Voided entries: {voided}")
+        lines.append("Voided records: " + ", ".join(f"{count} {rtype}" for rtype, count in sorted(voided.items()))
+                     + " (each with its reason: journal tail)")
     checks = [record for record in ctx.state.checks.values() if record["mode"] == "live"]
     if checks:
         passed = sum(1 for record in checks if record["verdict"] == TRADE)
         lines.append(f"Checks run on the real clock: {len(checks)} ({passed} valid, {len(checks) - passed} NO TRADE)")
     traded = {trade.session_date for trade in live}
     if traded:
-        matched = {record["date"] for record in ctx.state.reconciles
-                   if record["mode"] == "live" and record.get("matches")}
-        lines.append(f"Sessions with trades reconciled against the broker: {len(traded & matched)} of {len(traded)}")
+        live_ctx = ctx if ctx.mode == "live" else None
+        matched = set()
+        for key in traded:
+            if live_ctx is None:
+                break
+            last, later = reconcile_status(live_ctx, key)
+            if last is not None and last["matches"] and not later:
+                matched.add(key)
+        lines.append(f"Sessions with trades reconciled against the broker: {len(matched)} of {len(traded)}")
     return "\n".join(lines)
 
 
@@ -1182,8 +1399,10 @@ def cmd_void(ctx: Context, args) -> str:
         raise UsageError(f"no record {args.record_id!r}")
     if target["id"] in ctx.state.voided:
         raise UsageError(f"{args.record_id} is already void")
+    if target["type"] == "import":
+        raise UsageError("an import record cannot be voided: it is the journal's own account of what was brought in")
     if target["type"] not in VOIDABLE:
-        raise UsageError(f"a {target['type']} record cannot be voided; "
+        raise UsageError(f"a record of type {target['type']} cannot be voided; "
                          "zones and settings are changed with their own commands")
     reason = (args.reason or "").strip()
     if not reason:
@@ -1218,10 +1437,36 @@ def _write_private(path: Path, text: str) -> None:
     os.chmod(path, 0o600)
 
 
+def set_aside(journal: Journal, wall: datetime) -> str:
+    """Move a journal that cannot be read out of the way, under a new name in
+    the same folder, so a backup can be restored. Nothing is deleted, and a
+    journal that reads is never moved."""
+    if not journal.path.exists():
+        raise UsageError("there is no journal file to set aside")
+    try:
+        journal.read()
+    except JournalError:
+        pass
+    else:
+        raise UsageError("the journal reads; there is nothing to set aside")
+    stamp = wall.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    target = journal.path.with_name(f"journal.damaged-{stamp}.jsonl")
+    if target.exists():
+        raise UsageError(f"{target.name} already exists; wait a second and try again")
+    try:
+        os.rename(journal.path, target)
+    except OSError as error:
+        raise UsageError(f"cannot move the journal: {error}") from None
+    return (f"The damaged journal is kept as {target}. The journal is now empty.\n"
+            "Restore it before anything else: journal import FILE (the mirror rows or a backup).")
+
+
 def cmd_journal(ctx: Context, args) -> str:
     records = ctx.state.records
     if args.action == "path":
         return str(ctx.journal.path)
+    if args.action == "set-aside":
+        return set_aside(ctx.journal, ctx.clock.wall)
     if args.action == "verify":
         return f"Journal readable at {ctx.journal.path}\n{fingerprint(records)}"
     if args.action == "tail":
@@ -1230,13 +1475,17 @@ def cmd_journal(ctx: Context, args) -> str:
             return "The journal is empty."
         return "\n".join(f"{r['id']} {r['at']} [{r['mode']}] {summarize(r)}" for r in chosen)
     if args.action == "export":
-        start = 0
+        chosen = records
         if args.after:
             ids = [record["id"] for record in records]
             if args.after not in ids:
                 raise UsageError(f"no record {args.after!r} to export after")
-            start = ids.index(args.after) + 1
-        rows = [mirror_row(record) for record in records[start:]]
+            index = ids.index(args.after)
+            # After it in the file, or written after it: a restore appends the
+            # mirror's rows below records written before the restore.
+            chosen = [record for position, record in enumerate(records)
+                      if position > index or record["wall"] > records[index]["wall"]]
+        rows = [mirror_row(record) for record in chosen]
         if rows:  # the digest of the whole journal travels with the last row
             rows[-1][-1] = f"digest {digest(records)}"
         text = "\n".join(json.dumps(row) for row in rows)
@@ -1254,39 +1503,127 @@ def cmd_journal(ctx: Context, args) -> str:
             raw = Path(args.file).expanduser().read_text(encoding="utf-8").strip()
         except OSError as error:
             raise UsageError(f"cannot read {args.file}: {error}") from None
+        except UnicodeDecodeError:
+            raise UsageError(f"{args.file} holds bytes that are not text") from None
+        except ValueError as error:  # a path the system cannot open, such as one with a null byte
+            raise UsageError(f"cannot read {args.file!r}: {error}") from None
         incoming = _parse_import(raw)
-        records = incoming.records
-        checked = "No digest came with these rows, so what they say was not checked against the journal they were copied from."
-        failed = False
-        if incoming.marks:
-            covered, stamp = incoming.marks[-1]
-            if digest(records) in {mark for _, mark in incoming.marks}:
-                # Every record in the file, taken together, is a journal that was exported.
-                checked = "The rows match the digest written with them."
-            elif digest(records[:covered]) == stamp:
-                checked = (f"The rows match the digest written with them up to the last digest cell. "
-                           f"{len(records) - covered} row(s) after it carry no digest and were not checked.")
-            elif not args.unchecked:
-                raise UsageError(
-                    "nothing was imported: the rows do not match the digest written with them. A row is missing, "
-                    "changed, or was never copied to the mirror. Read every row of the mirror again. If it still "
-                    "fails, the trader decides: `journal import FILE --unchecked` restores what is there and "
-                    "records that the check failed")
-            else:
-                failed = True
-                checked = ("DIGEST CHECK FAILED and the rows were imported anyway. The day's counters may be "
-                           "incomplete: reconcile with the broker before any trade.")
-        try:
-            added = ctx.journal.merge(records)
-        except JournalError as error:
-            raise UsageError(f"nothing was imported: {error}") from None
-        ctx.reload()
-        if failed:
-            ctx.write("note", {"text": f"Journal restored from {len(records)} mirror row(s) that did not match "
-                                       "their digest. The record may be incomplete."}, mode="live", at=ctx.clock.wall)
-        return (f"{added} record(s) added from {args.file}; {len(records) - added} were already present.\n"
-                f"{checked}\n" + fingerprint(ctx.state.records))
+        return import_records(ctx, incoming, args.file, unchecked=args.unchecked)
     raise UsageError("unknown journal action")
+
+
+def import_records(ctx: Context, incoming: "_Incoming", source: str, *, unchecked: bool) -> str:
+    """Bring records from a mirror dump or a backup into the journal.
+
+    The rules an import is held to:
+    - every record must be one the engine could have written, and none may be
+      dated after the moment of the import;
+    - a void obeys the void command: no entry or exit of a session is voided
+      before that session has closed, and no check that has an entry;
+    - settings, zones and removals that no matching digest vouches for count
+      from the moment of the import, not from the time they carry;
+    - rows no digest vouches for, taken in before the close, lock that day: a
+      restore that may have lost a row cannot be trusted to count the day;
+    - every import that adds a record leaves an `import` record of itself,
+      which cannot be voided.
+    The digest catches a row lost or changed on the way; it is not a seal.
+    Anyone can compute one, so the co-pilot imports only rows it read itself.
+    """
+    records = incoming.records
+    now = ctx.clock.wall
+    for index, record in enumerate(records, 1):
+        try:
+            validate(record, f"imported record {index}")
+        except RecordError as error:
+            raise UsageError(f"nothing was imported: {error}") from None
+
+    covered, verdict = 0, "none"
+    message = "No digest came with these rows, so what they say was not checked against the journal they were copied from."
+    if incoming.marks:
+        last_covered, stamp = incoming.marks[-1]
+        if digest(records) in {mark for _, mark in incoming.marks}:
+            # Every record in the file, taken together, is a journal that was exported.
+            covered, verdict = len(records), "verified"
+            message = "The rows match the digest written with them."
+        elif digest(records[:last_covered]) == stamp:
+            covered, verdict = last_covered, "partial"
+            message = (f"The rows match the digest written with them up to the last digest cell. "
+                       f"{len(records) - last_covered} row(s) after it carry no digest and were not checked.")
+        elif not unchecked:
+            raise UsageError(
+                "nothing was imported: the rows do not match the digest written with them. A row is missing, "
+                "changed, or was never copied to the mirror. Read every row of the mirror again. If it still "
+                "fails, the trader decides: `journal import FILE --unchecked` restores what is there and "
+                "records that the check failed")
+        else:
+            verdict = "failed"
+            message = "DIGEST CHECK FAILED and the rows were imported anyway."
+
+    held = {record["id"]: record for record in ctx.state.records}
+    fresh, seen = [], set(held)
+    for record in records:  # a row copied twice is one record
+        if record["id"] not in seen:
+            seen.add(record["id"])
+            fresh.append(record)
+    vouched = {record["id"] for record in records[:covered]}
+    for record in fresh:
+        named = [target for target in record.get("late", []) if target in held]
+        if record["type"] == "import" and named:
+            raise UsageError(f"nothing was imported: {record['id']} would hold back {', '.join(named)}, which this "
+                             "journal already holds. An import record can only describe the records it brought in")
+    for record in fresh:
+        for stamp in ("at", "wall"):
+            if parse_iso(record[stamp]) > now:
+                raise UsageError(f"nothing was imported: {record['id']} is dated {record[stamp]}, after now. "
+                                 "A journal cannot hold a record from the future")
+
+    known = dict(held)
+    known.update({record["id"]: record for record in records})
+    voided = {record["target"] for record in known.values() if record["type"] == "void"}
+    for record in fresh:
+        if record["type"] != "void" or record["target"] not in known:
+            continue
+        target = known[record["target"]]
+        if target["type"] in ("entry", "exit") and target["mode"] == "live":
+            close = window_bounds(date.fromisoformat(target["session_date"]))[1]
+            if parse_iso(record["at"]) < close or now < close:
+                raise UsageError(
+                    f"nothing was imported: {record['id']} voids {target['id']} ({target['type']}) before its "
+                    "session closed. The day's count cannot shrink while the window is open")
+        if target["type"] == "check" and any(
+                other["type"] == "entry" and other.get("check_id") == target["id"] and other["id"] not in voided
+                for other in known.values()):
+            raise UsageError(f"nothing was imported: {record['id']} voids check {target['id']}, which has an entry")
+
+    late = [record["id"] for record in fresh if record["id"] not in vouched and record["type"] in CONTROL_TYPES]
+    payload = {"added": len(fresh), "checked": verdict, "digest": digest(records),
+               "note": "imported with --unchecked after the digest check failed" if verdict == "failed" else ""}
+    if late:
+        payload["late"] = late
+    if fresh:
+        trace = make_record("import", payload, at=now, wall=now, mode="live", record_id=ctx.fresh_id("IM"))
+        if len(canonical(trace)) > MAX_RECORD_CHARS:
+            raise UsageError(f"nothing was imported: {len(late)} settings, zones and removals came without a digest. "
+                             "Import them with their digest, or in smaller parts")
+    try:
+        added = len(ctx.journal.merge(records))
+    except JournalError as error:
+        raise UsageError(f"nothing was imported: {error}") from None
+    payload["added"] = added
+    ctx.reload()
+    lines = [f"{added} record(s) added from {source}; {len(records) - added} were already present.", message]
+    if added:
+        ctx.write("import", payload, mode="live", at=now)
+        if late:
+            lines.append(f"{len(late)} setting, zone or removal record(s) came without a digest: they count from "
+                         f"now ({et_clock(now)}), not from the time they carry.")
+        locked = lock_line(ctx.day()) if verdict != "verified" else None
+        if locked:
+            lines.append(locked)
+        elif verdict != "verified":
+            lines.append("Reconcile with the broker before relying on these records.")
+    lines.append(fingerprint(ctx.state.records))
+    return "\n".join(lines)
 
 
 class _Incoming:
@@ -1314,19 +1651,22 @@ def _parse_import(raw: str) -> _Incoming:
     if not raw:
         return found
     try:
-        items = [json.loads(raw)]
-    except json.JSONDecodeError:
-        items = []
-        for line in raw.splitlines():
-            text = line.strip()
-            if not text or text in MIRROR_COLUMNS:
-                continue
-            try:
-                items.append(json.loads(text))
-            except json.JSONDecodeError:
-                raise UsageError("the import file is not JSON") from None
-    for item in items:
-        _collect(item, found)
+        try:
+            items = [json.loads(raw)]
+        except json.JSONDecodeError:
+            items = []
+            for line in raw.splitlines():
+                text = line.strip()
+                if not text or text in MIRROR_COLUMNS:
+                    continue
+                try:
+                    items.append(json.loads(text))
+                except json.JSONDecodeError:
+                    raise UsageError("the import file is not JSON") from None
+        for item in items:
+            _collect(item, found)
+    except RecursionError:
+        raise UsageError("the import file is nested too deeply to be a mirror") from None
     return found
 
 
@@ -1517,7 +1857,7 @@ def build_parser() -> argparse.ArgumentParser:
     void.add_argument("--reason", required=True)
 
     journal = add("journal", "inspect, export or restore the journal")
-    journal.add_argument("action", choices=("path", "verify", "tail", "export", "import"))
+    journal.add_argument("action", choices=("path", "verify", "tail", "export", "import", "set-aside"))
     journal.add_argument("file", nargs="?")
     journal.add_argument("-n", dest="count", type=int, default=10)
     journal.add_argument("--after", help="export only records written after this record id")
@@ -1579,20 +1919,39 @@ def main(argv: Optional[List[str]] = None, *, now: Optional[datetime] = None,
                 out.write(f"[journal +{len(written)}: {ids}]\n")
         return code
 
+    ctx: Optional[Context] = None
+    journal: Optional[Journal] = None
     try:
         real_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).replace(microsecond=0)
         clock = resolve_clock(args, real_now)
         if clock.backfilled and args.command not in BACKFILLABLE:
             raise UsageError(f"{args.command} cannot be backfilled")
         journal = Journal(Path(args.home).expanduser() if args.home else home)
+        if args.command == "journal" and args.action in ("path", "set-aside"):
+            # The two commands that must work when the journal cannot be read.
+            if args.action == "path":
+                return emit(str(journal.path), 0)
+            return emit(set_aside(journal, clock.wall), 0)
         ctx = Context(journal, clock)
         text = COMMANDS[args.command](ctx, args)
         return emit(text, 0, ctx.written, ctx.brief)
     except JournalError as error:
+        where = journal.path if journal is not None else "the journal"
         return emit(f"**NO TRADE — JOURNAL UNREADABLE**\n{error}. The day's trade count cannot be verified, "
-                    "so nothing can be approved until the journal is repaired or restored from its mirror.", 2)
+                    "so nothing can be approved until the journal is repaired or restored from its mirror.\n"
+                    f"To restore: `journal set-aside` keeps the damaged file ({where}) under a new name, "
+                    "then `journal import FILE` brings back the mirror rows or a backup.",
+                    2, ctx.written if ctx is not None else None)
     except (UsageError, PriceError, ContractError) as error:
-        return emit(f"Cannot do that: {error}", 2)
+        return emit(f"Cannot do that: {error}", 2, ctx.written if ctx is not None else None)
+    except Exception as error:  # noqa: BLE001 - fail closed: an answer, never a traceback
+        written = ctx.written if ctx is not None else []
+        text = (f"**NO TRADE — ENGINE ERROR**\n{type(error).__name__}: {error}. Nothing is approved on this "
+                "answer.")
+        if written:
+            text += (" The command wrote " + ", ".join(record["id"] for record in written)
+                     + " before it failed: check them with journal tail.")
+        return emit(text, 2, written)
 
 
 if __name__ == "__main__":

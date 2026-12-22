@@ -17,19 +17,26 @@ import os
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Set
 
 from .config import SCHEMA_VERSION
 from .market_calendar import ET
+from .schema import (  # noqa: F401  (re-exported: the rest of the package reads them from here)
+    DIGEST_LENGTH,
+    ISO_FORMAT,
+    MAX_RECORD_CHARS,
+    MODES,
+    REQUIRED_KEYS,
+    RecordError,
+    canonical,
+    check_all,
+    parse_iso,
+    validate,
+    validate_together,
+)
 
-REQUIRED_KEYS = ("v", "id", "type", "mode", "at", "wall", "session_date")
-MODES = ("live", "replay")
 HOME_ENV = "FUTURES_COPILOT_HOME"
 FILE_NAME = "journal.jsonl"
-DIGEST_LENGTH = 12  # hexadecimal characters of the SHA-256
-# One record must fit a spreadsheet cell of the mirror (50,000 characters)
-# with room to spare, so free text that would not fit is refused when written.
-MAX_RECORD_CHARS = 20000
 
 
 class JournalError(Exception):
@@ -42,11 +49,7 @@ def default_home() -> Path:
 
 
 def iso(moment: datetime) -> str:
-    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def parse_iso(text: str) -> datetime:
-    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc).strftime(ISO_FORMAT)
 
 
 # Record id prefixes, so an id says what it points at. Trades carry their own
@@ -65,11 +68,18 @@ ID_PREFIX = {
     "note": "NT",
     "reconcile": "RC",
     "void": "V",
+    "import": "IM",
 }
 
 
-def new_id(prefix: str) -> str:
-    return f"{prefix}-{secrets.token_hex(3)}"
+def new_id(prefix: str, taken: Optional[Set[str]] = None) -> str:
+    """A fresh id. Six hexadecimal digits are short enough to type and few
+    enough to repeat in a long journal, so an id already in `taken` is never
+    handed out: a repeated id makes the journal unreadable."""
+    while True:
+        candidate = f"{prefix}-{secrets.token_hex(3)}"
+        if not taken or candidate not in taken:
+            return candidate
 
 
 def make_record(rtype: str, payload: Dict, *, at: datetime, wall: datetime, mode: str,
@@ -94,11 +104,6 @@ def make_record(rtype: str, payload: Dict, *, at: datetime, wall: datetime, mode
     return record
 
 
-def canonical(record: Dict) -> str:
-    """The one-line form a record is stored, mirrored and compared in."""
-    return json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-
-
 def digest(records: Iterable[Dict]) -> str:
     """A short fingerprint of what a set of records says, whatever order they
     come in. Two journals with the same digest hold the same records to the
@@ -108,22 +113,10 @@ def digest(records: Iterable[Dict]) -> str:
 
 
 def _validate(record, where: str) -> Dict:
-    if not isinstance(record, dict):
-        raise JournalError(f"{where} is not a record")
-    missing = [key for key in REQUIRED_KEYS if key not in record]
-    if missing:
-        raise JournalError(f"{where} is missing {', '.join(missing)}")
-    for key in ("id", "type", "session_date"):
-        if not isinstance(record[key], str) or not record[key]:
-            raise JournalError(f"{where} has an unreadable {key}")
-    if not isinstance(record["mode"], str) or record["mode"] not in MODES:
-        raise JournalError(f"{where} has unknown mode {record['mode']!r}")
     try:
-        parse_iso(record["at"])
-        parse_iso(record["wall"])
-    except (TypeError, ValueError):
-        raise JournalError(f"{where} has an unreadable timestamp") from None
-    return record
+        return validate(record, where)
+    except RecordError as error:
+        raise JournalError(str(error)) from None
 
 
 class Journal:
@@ -137,7 +130,6 @@ class Journal:
         if not self.path.exists():
             return []
         records: List[Dict] = []
-        seen = set()
         try:
             with open(self.path, "r", encoding="utf-8") as handle:
                 for number, line in enumerate(handle, 1):
@@ -146,15 +138,17 @@ class Journal:
                         raise JournalError(f"{where} is blank")
                     try:
                         record = json.loads(line)
-                    except json.JSONDecodeError:
+                    except (ValueError, RecursionError):
                         raise JournalError(f"{where} is not valid JSON") from None
-                    _validate(record, where)
-                    if record["id"] in seen:
-                        raise JournalError(f"{where} repeats id {record['id']}")
-                    seen.add(record["id"])
-                    records.append(record)
+                    records.append(_validate(record, where))
         except OSError as error:
             raise JournalError(f"journal cannot be read: {error}") from None
+        except UnicodeDecodeError:
+            raise JournalError("the journal holds bytes that are not text") from None
+        try:
+            validate_together(records, lambda index: f"journal line {index + 1}")
+        except RecordError as error:
+            raise JournalError(str(error)) from None
         return records
 
     def append(self, record: Dict) -> Dict:
@@ -172,13 +166,17 @@ class Journal:
             raise JournalError(f"journal cannot be written: {error}") from None
         return record
 
-    def merge(self, incoming: Iterable[Dict]) -> int:
+    def merge(self, incoming: Iterable[Dict]) -> List[Dict]:
         """Append records whose ids are not already present. Used to restore
-        the journal from a mirror. Returns how many were added. Every record
+        the journal from a mirror. Returns the records added. Every record
         is checked before any is written, and a record that carries the id of
         one already held but says something else stops the whole import: one
-        of the two has been changed, and the journal cannot tell which."""
-        held = {record["id"]: canonical(record) for record in self.read()}
+        of the two has been changed, and the journal cannot tell which. So
+        does a record that would make the journal unreadable together with
+        what it holds (a second zone with the same id, a void of a record
+        that is not there)."""
+        current = self.read()
+        held = {record["id"]: canonical(record) for record in current}
         fresh: List[Dict] = []
         for index, record in enumerate(incoming, 1):
             where = f"imported record {index}"
@@ -190,6 +188,13 @@ class Journal:
                 fresh.append(record)
             elif known != line:
                 raise JournalError(f"{where} carries the id {record['id']} of a record that says something else")
+        together = current + fresh
+        try:
+            validate_together(together, lambda index: (
+                f"journal line {index + 1}" if index < len(current)
+                else f"imported record {fresh[index - len(current)]['id']}"))
+        except RecordError as error:
+            raise JournalError(str(error)) from None
         for record in fresh:
             self.append(record)
-        return len(fresh)
+        return fresh

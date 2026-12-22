@@ -105,7 +105,7 @@ def lower_bound(values: List[Fraction]) -> Optional[float]:
 
 def compute_stats(trades: List[Trade], label: str) -> Stats:
     stats = Stats(label=label)
-    ordered = sorted(trades, key=lambda trade: trade.opened_at)
+    ordered = sorted(trades, key=lambda trade: trade.order)
     measured: List[Tuple[Trade, Fraction]] = []
 
     for trade in ordered:

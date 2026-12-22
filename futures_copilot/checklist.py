@@ -26,7 +26,6 @@ from .config import (
     BRIEF_WORD_BUDGET,
     COST_DRAG_WARN,
     DAILY_LOSS_MULTIPLE,
-    EVENT_WINDOWS,
     INSTRUMENTS,
     LATE_ENTRY_TICKS,
     MIN_REWARD_TO_RISK,
@@ -143,12 +142,13 @@ def hhmm(minute: int) -> str:
 def release_window(event: Event) -> Tuple[int, int]:
     """The minutes (after midnight, New York time) between which a new entry
     is discouraged or refused around a release. Start included, end not."""
-    before, after = EVENT_WINDOWS.get(event.tier, (0, 0))
-    return event.minute - before, event.minute + after
+    return event.window()
 
 
 def todays_releases(events: List[Event], session: Session) -> List[Event]:
-    return sorted((event for event in events if not event.removed and event.day == session.session_date),
+    """The releases that count today. One removed after the open still does."""
+    return sorted((event for event in events
+                   if event.day == session.session_date and event.counts(session.now, session.open_at)),
                   key=lambda event: event.minute)
 
 
@@ -265,6 +265,16 @@ class _Gate:
                 return problem or f"{labels.get(name, name)} was not given"
         return None
 
+    def unreadable(self, *names: str) -> Optional[str]:
+        """What was wrong with the first of these prices that was typed but
+        could not be read. A price typed wrong is not a price left out: a
+        criterion that reads it cannot pass on the prices that remain."""
+        for name in names:
+            problem = self.s.problems.get(name)
+            if problem:
+                return problem
+        return None
+
     # pre-gates ---------------------------------------------------------
 
     def blocks(self) -> List[Tuple[str, str, str]]:
@@ -278,6 +288,9 @@ class _Gate:
 
     def extended_move(self) -> Tuple[str, str]:
         s = self.s
+        bad = self.unreadable("impulse_from", "impulse_to")
+        if bad:
+            return UNCLEAR, bad
         gap = self.missing("impulse_from", "impulse_to")
         if gap:
             return UNCLEAR, gap
@@ -300,8 +313,18 @@ class _Gate:
             return UNCLEAR, f"zone {s.zone_id} is not registered"
         if zone.removed(now):
             return FAIL, f"zone {zone.zone_id} was removed"
-        self.entry_zone = zone
         band = f"{zone.zone_id} {self.p(zone.low)}-{self.p(zone.high)}"
+        bad = self.unreadable("impulse_to", "entry")
+        if bad:
+            return UNCLEAR, bad
+        if s.entry is not None and min(self.f(zone.low), self.f(zone.high)) > self.f(s.entry):
+            # A zone the trade has still to cross lies in its path. Naming it as
+            # the zone of the reversal would take it off the path, and the ratio
+            # would be measured to a zone further away.
+            side = "below" if self.short else "above"
+            return FAIL, (f"{band} is {side} the entry {self.p(s.entry)}, in the trade's path: a level "
+                          "the trade has still to cross, not the zone it turned at")
+        self.entry_zone = zone
         if not zone.on_contract(self.settings.contract):
             return FAIL, (f"{band} was marked on {contracts.code(s.instrument, zone.contract)}, not the current "
                           f"{contracts.code(s.instrument, self.settings.contract)}: mark it again on this contract")
@@ -335,6 +358,9 @@ class _Gate:
         lows give way to a lower low (the prior higher low breaks) and then a
         lower high. Long: the mirror image. All four prices are required."""
         s = self.s
+        bad = self.unreadable("impulse_from", "impulse_to", "break_level", "shift_extreme", "swing", "entry")
+        if bad:
+            return UNCLEAR, bad
         gap = self.missing("impulse_to", "break_level", "shift_extreme", "swing")
         if gap:
             return UNCLEAR, gap
@@ -374,13 +400,27 @@ class _Gate:
         return (s.trigger if s.trigger is not None else from_candle), None
 
     def confirmation(self) -> Tuple[str, str]:
+        """All four prices of the trigger candle are needed: its open and close
+        say whether it was a momentum candle in the reversal direction, its
+        high and low whether it broke and whether it was decisive."""
         s = self.s
+        bad = self.unreadable("trigger", "trigger_open", "trigger_high", "trigger_low", "trigger_close",
+                              "entry", "swing")
+        if bad:
+            return UNCLEAR, bad
         trigger, conflict = self.trigger_price()
         if conflict:
             return UNCLEAR, conflict
         edge_name = "low" if self.short else "high"
-        if trigger is None:
-            return UNCLEAR, s.problems.get("trigger") or f"the trigger candle's {edge_name} was not given"
+        absent = [part for part in ("open", "high", "low", "close") if getattr(s, f"trigger_{part}") is None]
+        if absent:
+            return UNCLEAR, (f"the trigger candle's {', '.join(absent)} {'was' if len(absent) == 1 else 'were'} "
+                             "not given: all four prices of the candle are needed")
+        if s.trigger_high < s.trigger_low or not (
+                s.trigger_low <= s.trigger_open <= s.trigger_high and s.trigger_low <= s.trigger_close <= s.trigger_high):
+            return UNCLEAR, (f"the trigger candle's prices do not make a candle (open {self.p(s.trigger_open)}, "
+                             f"high {self.p(s.trigger_high)}, low {self.p(s.trigger_low)}, "
+                             f"close {self.p(s.trigger_close)})")
         gap = self.missing("entry")
         if gap:
             return UNCLEAR, gap
@@ -393,27 +433,22 @@ class _Gate:
         if self.f(s.entry) < self.f(break_at):
             return FAIL, (f"the candle's {edge_name} {self.p(trigger)} has not broken: the entry "
                           f"{self.p(s.entry)} must be {self.p(break_at)} or {'lower' if self.short else 'higher'}")
-        if s.trigger_open is not None and s.trigger_close is not None:
-            if self.f(s.trigger_close) <= self.f(s.trigger_open):
-                return FAIL, (f"the trigger candle closed {'up' if self.short else 'down'} or flat "
-                              f"({self.p(s.trigger_open)} -> {self.p(s.trigger_close)}): "
-                              "not a momentum candle in the reversal direction")
-        else:
-            self.advisories.append("the trigger candle's open and close were not given: that it was a decisive "
-                                   "candle rests on the chart reading alone")
+        if self.f(s.trigger_close) <= self.f(s.trigger_open):
+            return FAIL, (f"the trigger candle closed {'up' if self.short else 'down'} or flat "
+                          f"({self.p(s.trigger_open)} -> {self.p(s.trigger_close)}): "
+                          "not a momentum candle in the reversal direction")
         adverse = s.trigger_high if self.short else s.trigger_low
         if adverse is not None and s.swing is not None and self.f(adverse) < self.f(s.swing):
             return FAIL, (f"the trigger candle's {'high' if self.short else 'low'} {self.p(adverse)} is beyond "
                           f"the {swing_name} {self.p(s.swing)}: that swing no longer stands")
         detail = f"candle {edge_name} {self.p(trigger)} broken at {self.p(s.entry)}"
-        if None not in (s.trigger_open, s.trigger_high, s.trigger_low, s.trigger_close):
-            spread = s.trigger_high - s.trigger_low
-            if spread > 0:
-                body = Fraction(abs(s.trigger_close - s.trigger_open), spread)
-                detail += f"; body {int(body * 100)}% of the range"
-                if body < Fraction(1, 2):
-                    self.advisories.append(
-                        f"the trigger candle's body is {int(body * 100)}% of its range: weak for a decisive candle")
+        spread = s.trigger_high - s.trigger_low
+        if spread > 0:
+            body = Fraction(abs(s.trigger_close - s.trigger_open), spread)
+            detail += f"; body {int(body * 100)}% of the range"
+            if body < Fraction(1, 2):
+                self.advisories.append(
+                    f"the trigger candle's body is {int(body * 100)}% of its range: weak for a decisive candle")
         late = self.f(s.entry) - self.f(break_at)
         if late >= LATE_ENTRY_TICKS:
             self.advisories.append(f"the entry is {late} ticks past the trigger break: late")
@@ -462,9 +497,21 @@ class _Gate:
                 if zone is not self.entry_zone and zone.is_obstacle(now, open_at)
                 and not zone.on_contract(self.settings.contract)]
 
+    def anchor_field(self) -> str:
+        """The input the stop_anchor setting measures the stop against."""
+        anchor = self.settings.stop_anchor
+        if anchor == "extreme":
+            return "impulse_to"
+        if anchor == "trigger":
+            return "trigger_high" if self.short else "trigger_low"
+        return "swing"
+
     def ratio_and_size(self) -> Tuple[str, str]:
         s, inst, settings = self.s, self.inst, self.settings
         cap, budget = settings.max_risk_cents, self.budget
+        bad = self.unreadable("entry", "stop", "target", self.anchor_field())
+        if bad:
+            return UNCLEAR, bad
         gap = self.missing("entry", "stop")
         if gap:
             return UNCLEAR, gap
@@ -793,8 +840,8 @@ def render_brief(decision: Decision, footer: str = "") -> str:
             break
         words = reasons[index].split()
         keep = max(8, len(words) - over() - 1)
-        if keep >= len(words):
-            break
+        if keep + 1 >= len(words):
+            break  # the cut line, with its "...", would be no shorter: cutting is done
         reasons[index] = " ".join(words[:keep]) + " ..."
     if over() > 0 and reasons:
         failing = [criterion for criterion in decision.criteria if criterion.grade != PASS]

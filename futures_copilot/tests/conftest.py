@@ -11,9 +11,11 @@ and the trigger candle (7007.50 / 7008.00 / 7004.00 / 7004.25) breaks at
 7003.75. Support zone S1 6976-6980 is the opposing zone.
 """
 
+import contextlib
 import io
 import json
 import shlex
+import signal
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -146,3 +148,24 @@ def desk(tmp_path) -> Desk:
 def ready(desk) -> Desk:
     """The standard day, prepared before the open, clock at 10:14."""
     return desk.prepare().at("10:14")
+
+
+@contextlib.contextmanager
+def deadline(seconds: int = 10):
+    """Fail, rather than hang, when the code inside does not finish in time.
+    Where the system has no alarm signal the code simply runs."""
+    alarm = getattr(signal, "SIGALRM", None)
+    if alarm is None:
+        yield
+        return
+
+    def stuck(signum, frame):
+        raise AssertionError(f"did not finish within {seconds} s")
+
+    previous = signal.signal(alarm, stuck)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(alarm, previous)

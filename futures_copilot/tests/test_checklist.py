@@ -8,7 +8,7 @@ import pytest
 from futures_copilot.cli import DETAIL_MARKER, main
 from futures_copilot.config import BRIEF_WORD_BUDGET, MARKET_HOURS_WORD_LIMIT
 
-from .conftest import LONG, SHORT, check_cmd
+from .conftest import LONG, SHORT, check_cmd, deadline
 
 
 def no_trade(result) -> bool:
@@ -109,10 +109,33 @@ def test_a_price_off_the_tick_grid_is_unclear_not_rounded(ready):
     assert result.record["problems"]["entry"]
 
 
-def test_the_trigger_candle_alone_is_enough_without_open_and_close(ready):
+def test_a_trigger_candle_without_its_open_and_close_is_unclear(ready):
+    # Without the open and the close nobody can say it was a momentum candle in
+    # the reversal direction, so the engine cannot pass criterion 4.
     result = ready.check(trigger_open=None, trigger_close=None)
-    assert result.record["verdict"] == "TRADE"
-    assert "open and close were not given" in result.advisories
+    assert no_trade(result) and result.grades[4] == "UNCLEAR"
+    assert "the trigger candle's open, close were not given" in result.detail(4)
+    assert "not given" in ready.check(trigger_high=None).detail(4)
+
+
+@pytest.mark.parametrize("field, value", [
+    ("target", "6980.1"), ("trigger_open", "7007.6"), ("trigger_close", "abc"), ("trigger_high", "7008.3"),
+    ("trigger", "7004.1"), ("impulse_from", "6990.2"), ("break_level", "7006.6"), ("shift_extreme", "x"),
+    ("swing", "7008.3"), ("entry", "7003.7"),
+])
+def test_a_price_typed_but_unreadable_is_never_dropped(ready, field, value):
+    # Leaving a price out and typing it wrong are not the same thing: a price
+    # that cannot be read makes every criterion that reads it UNCLEAR.
+    result = ready.check(**{field: value})
+    assert no_trade(result)
+    assert result.record["problems"][field]
+    assert any(grade == "UNCLEAR" and result.record["problems"][field] in result.detail(number)
+               for number, grade in result.grades.items())
+
+
+def test_prices_that_do_not_make_a_candle_are_unclear(ready):
+    result = ready.check(trigger_close="7008.75")  # closes above its own high
+    assert result.grades[4] == "UNCLEAR" and "do not make a candle" in result.detail(4)
 
 
 # --- criterion 1 --------------------------------------------------------------
@@ -185,6 +208,20 @@ def test_price_far_through_the_zone_is_flagged(ready):
     assert "may have failed rather than held" in result.advisories
 
 
+def test_a_zone_in_the_trades_path_cannot_be_named_as_its_zone(ready):
+    # MID sits 11.75 points under the entry: 1:2.47 to it. Naming it as the
+    # zone of the reversal must not take it off the path.
+    ready.at("08:00").run("zone add 6990 6992 --id MID")
+    ready.at("10:14")
+    assert ready.check().detail(5).startswith("1:2.47 to first zone in the way: MID at 6992.00")
+    named = ready.check(zone="MID")
+    assert no_trade(named) and named.grades[2] == "FAIL"
+    assert "in the trade's path" in named.detail(2)
+    assert named.grades[5] == "FAIL" and "MID at 6992.00" in named.detail(5)
+    long_side = ready.check(LONG, zone="R1")  # resistance above a long's entry is in its path too
+    assert long_side.grades[2] == "FAIL" and "above the entry" in long_side.detail(2)
+
+
 def test_zone_ids_ignore_case(ready):
     assert ready.check(zone="r1").record["verdict"] == "TRADE"
 
@@ -234,10 +271,11 @@ def test_two_trigger_prices_that_disagree_are_unclear(ready):
     assert result.grades[4] == "UNCLEAR" and "disagree" in result.detail(4)
 
 
-def test_the_trigger_price_can_stand_in_for_the_candle(ready):
-    result = ready.check(trigger="7004", trigger_low=None, trigger_high=None, trigger_open=None,
-                         trigger_close=None)
-    assert result.record["verdict"] == "TRADE"
+def test_the_trigger_price_alone_is_not_the_candle(ready):
+    alone = ready.check(trigger="7004", trigger_low=None, trigger_high=None, trigger_open=None,
+                        trigger_close=None)
+    assert no_trade(alone) and alone.grades[4] == "UNCLEAR"
+    assert ready.check(trigger="7004").record["verdict"] == "TRADE"  # agreeing with the candle's low is fine
 
 
 def test_a_trigger_candle_through_the_swing_fails(ready):
@@ -574,3 +612,39 @@ def test_plain_output_leads_with_the_brief_then_the_detail(ready):
 def test_a_replay_brief_says_it_is_practice(ready):
     practice = ready.run(check_cmd(SHORT) + ' --replay --at "2026-12-18 10:14"')
     assert practice.brief.splitlines()[-1].startswith("- REPLAY practice, not a live approval | Check C-")
+
+
+def test_the_brief_always_finishes_whatever_the_length_of_the_reasons():
+    # A reason of nine words cannot be cut (eight words and "..." are nine), so
+    # the cutting loop has to stop there instead of trying again for ever.
+    from futures_copilot.checklist import Criterion, Decision, render_brief
+
+    for length in range(1, 31):
+        for block_count in range(0, 6):
+            criteria = [Criterion(n, "UNCLEAR", " ".join(["word"] * length)) for n in range(1, 6)]
+            decision = Decision(
+                verdict="NO_TRADE", headline="NO TRADE", criteria=criteria, sizing=None, costs=None,
+                blocks=[" ".join(["blocked"] * 12)] * block_count, target_from="",
+                advisories=["a note of several words"] * 4, max_risk_cents=5000, phase="DEMO")
+            with deadline(5):
+                brief = render_brief(decision, "Check C-000000 | 2 of 2 trades taken today")
+            assert brief.startswith("**NO TRADE**")
+            assert "- Do not take this trade." in brief.splitlines()
+            if block_count <= 1:
+                assert words(brief) <= BRIEF_WORD_BUDGET
+
+
+def test_a_check_after_a_locked_day_answers(desk):
+    # The reviewer's case: two stopped trades, a third logged unapproved, then
+    # a question about ES after the close. Every standing block is on, and five
+    # nine-word reasons are left to fit.
+    desk.prepare()
+    for enter_at, exit_at in (("10:14", "10:20"), ("10:30", "10:40")):
+        checked = desk.at(enter_at).check()
+        desk.run(f"enter --check {checked.record['id']} --fill 7003.75")
+        desk.at(exit_at).run("exit --price 7010.25 --reason stop --fees 2.48")
+    desk.at("11:20").run("enter --unapproved --direction long --fill 6985.25 --contracts 1 --stop 6980.50")
+    with deadline(10):
+        asked = desk.at("11:45").run(check_cmd(SHORT, c1=None, c2=None, c3=None, c4=None) + " --instrument ES")
+    assert asked.headline == "NO TRADE — OUTSIDE THE TRADING WINDOW"
+    assert words(asked.brief) <= MARKET_HOURS_WORD_LIMIT
