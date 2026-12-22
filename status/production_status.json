@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-22T01:35:23Z",
+  "last_synced": "2026-12-22T02:35:27Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4373,23 +4373,23 @@
         },
         {
           "name": "assembly",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-22T01:35:22Z"
+      "updated_at": "2026-12-22T02:35:23Z"
     },
     {
       "id": "EP88",
@@ -4423,7 +4423,7 @@
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -4459,7 +4459,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-21T16:35:10Z"
+      "updated_at": "2026-12-22T02:35:23Z"
     },
     {
       "id": "EP89",
@@ -5711,7 +5711,7 @@
         },
         {
           "name": "shorts",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -5719,7 +5719,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-22T01:35:23Z"
+      "updated_at": "2026-12-22T02:35:24Z"
     },
     {
       "id": "EP107",
@@ -7754,11 +7754,11 @@
         },
         {
           "name": "upload",
-          "status": "done"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-15T16:35:10Z"
+      "updated_at": "2026-12-22T02:35:27Z"
     },
     {
       "id": "EP137",
@@ -7894,11 +7894,11 @@
         },
         {
           "name": "upload",
-          "status": "done"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T15:35:10Z"
+      "updated_at": "2026-12-22T02:35:27Z"
     },
     {
       "id": "EP139",
