@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-22T03:05:36Z",
+  "last_synced": "2026-12-22T03:35:43Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4395,7 +4395,7 @@
       "id": "EP88",
       "number": 88,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "halted",
       "stages": [
         {
           "name": "batch_primer",
@@ -4443,23 +4443,23 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-22T03:05:34Z"
+      "updated_at": "2026-12-22T03:35:42Z"
     },
     {
       "id": "EP89",
