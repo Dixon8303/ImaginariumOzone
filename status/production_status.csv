@@ -47,7 +47,7 @@ EP71,71,Unreleased episode,review,script,4,15,,,2026-11-15T23:05:12Z
 EP72,72,Unreleased episode,review,script,4,15,,,2026-11-29T23:05:11Z
 EP74,74,Unreleased episode,running,generation,10,15,,,2026-12-13T11:05:09Z
 EP75,75,Joseph Bologne — The Classical Composer They Erased,published,complete,15,15,2026-10-30T18:00:00Z,4JqOIPam1WY,2026-10-30T18:05:01Z
-EP76,76,Unreleased episode,approved,complete,15,15,,,2026-12-14T10:35:09Z
+EP76,76,Nicholas Brothers — The Dance Innovation Hollywood Stole,published,complete,15,15,2026-12-22T19:00:00Z,Am5TZUcAv0Y,2026-12-22T19:05:14Z
 EP77,77,George Stinney Jr. — The Youngest Execution in the Modern Era,published,complete,15,15,2026-11-13T19:00:00Z,473OEwYfiCU,2026-11-21T03:35:15Z
 EP78,78,Shirley Chisholm — Unbought and Unbossed,published,complete,15,15,2026-10-27T18:00:00Z,DQV95PmFxAo,2026-10-27T18:05:01Z
 EP79,79,Dred Scott — The Jurisdiction That Unmade a Man,published,complete,15,15,2026-11-17T19:00:00Z,FRTy4WmXsIY,2026-11-17T19:35:35Z
@@ -68,12 +68,12 @@ EP93,93,Unreleased episode,failed,generation,10,15,,,2026-12-17T05:35:10Z
 EP94,94,Unreleased episode,failed,storyboard,8,15,,,2026-12-19T01:05:20Z
 EP95,95,Unreleased episode,approved,audio_prod,10,15,,,2026-12-17T16:35:09Z
 EP96,96,Unreleased episode,failed,storyboard,8,15,,,2026-12-19T02:05:10Z
-EP97,97,Unreleased episode,running,generation,10,15,,,2026-12-22T15:05:11Z
+EP97,97,Unreleased episode,running,generation,10,15,,,2026-12-22T19:05:14Z
 EP98,98,Unreleased episode,running,generation,10,15,,,2026-12-12T21:05:09Z
 EP99,99,Unreleased episode,approved,generation,10,15,,,2026-12-12T04:05:17Z
 EP100,100,Unreleased episode,running,generation,10,15,,,2026-12-13T04:05:10Z
 EP101,101,Unreleased episode,running,generation,10,15,,,2026-12-13T02:05:10Z
-EP102,102,Unreleased episode,failed,upload,14,15,,,2026-12-22T16:05:12Z
+EP102,102,Unreleased episode,failed,generation,10,15,,,2026-12-22T19:05:14Z
 EP103,103,Unreleased episode,running,generation,10,15,,,2026-12-12T23:35:11Z
 EP104,104,Unreleased episode,approved,upload,14,15,,,2026-11-30T09:05:13Z
 EP105,105,Unreleased episode,halted,upload,14,15,,,2026-12-22T17:05:10Z
@@ -116,4 +116,4 @@ EP142,142,Unreleased episode,running,generation,10,15,,,2026-12-18T18:35:10Z
 EP143,143,Unreleased episode,draft,batch_primer,0,15,,,2026-12-07T15:35:09Z
 EP144,144,Unreleased episode,running,generation,10,15,,,2026-12-12T23:35:11Z
 EP145,145,Unreleased episode,draft,batch_primer,0,15,,,2026-12-11T17:36:35Z
-_last_synced,,2026-12-22T18:05:11Z,,,,,,,
+_last_synced,,2026-12-22T19:05:15Z,,,,,,,
