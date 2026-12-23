@@ -1,30 +1,48 @@
-generated: 2026-12-21
+generated: 2026-12-22
 
-PAPER SHADOW TRACK — RS-02/H-25 doctrine, as of 2026-12-21
+PAPER SHADOW TRACK — RS-02/H-25 doctrine, as of 2026-12-22
 paper equity: $90,961.27   cash: $90,961.27
 RISK LIMITS: drawdown 10.7% of the 10% freeze (peak $101,858.65 on 2026-10-30) | session +0.0% vs the 3% daily halt
   ENTRIES BLOCKED — FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
 ACCOUNT GROWTH — reporting only; sizing is unaffected by this module (docs/RESEARCH_LOG.md 2026-08-24).
-  2026-08-24  $100,000.00  ->  2026-12-21  $90,961.27   (-9,038.73, -9.0%)
-  over 119 calendar days, 72 recorded sessions: 66 with a change, 5 flat.
+  2026-08-24  $100,000.00  ->  2026-12-22  $90,961.27   (-9,038.73, -9.0%)
+  over 120 calendar days, 73 recorded sessions: 66 with a change, 6 flat.
   range so far: $90,616.38 (low) to $101,858.65 (high).
   Equity is at or above $500 — doctrine sizing is active; the micro override is dormant.
   Most sessions will show no change: this system trades ~25 times a year across the universe, roughly once every 10 trading days. Flat stretches are the expected shape, not a malfunction.
 
-TODAY'S SIGNALS (0):
-  none — no ticker passed breakout + regime + quality
+TODAY'S SIGNALS (2):
+  DAL  [H-25]  close 82.29  stop 78.77  target 92.85  (1R = 3.52)  score 6/10
+      pullback closed under the 20d SMA within 5 bars, reclaimed at 82.29 on 1.1x volume
+      volume profile: 50% of 60d volume sits ABOVE here, heaviest at 82.41  (context only, gates nothing)
+      option guidance (Robinhood, per playbook): CALL, 21-60 DTE, delta ~0.6, strike near 82, spread <= 10%; exit on stop/target/15 sessions
+  XOM  [H-25]  close 158.69  stop 145.70  target 197.66  (1R = 12.99)  score 6/10
+      pullback closed under the 20d SMA within 5 bars, reclaimed at 158.69 on 1.3x volume
+      volume profile: 80% of 60d volume sits ABOVE here, heaviest at 163.24  (context only, gates nothing)
+      option guidance (Robinhood, per playbook): CALL, 21-60 DTE, delta ~0.6, strike near 159, spread <= 10%; exit on stop/target/15 sessions
 
-OPTION COST RECORDER: no quotes today (no signals, or the account has no options data subscription). Nothing recorded — a missing quote is not a zero cost.
+OPTION COST RECORDER (2 contracts priced) — no orders, no buying power used:
+  DAL    DAL270115C00080000  delta 0.63  24d  mid 4.92  spread 7.1%
+         costs $492.50 per contract; needs $9,850 equity to buy one inside the 5% position cap
+  XOM    XOM270219C00155000  delta 0.63  59d  mid 9.22  spread 4.9%
+         costs $922.50 per contract; needs $18,450 equity to buy one inside the 5% position cap
+
+  cheapest doctrine contract today: DAL at $492.50
+  at $90,961.27 equity you can buy 2 of 2 inside the position cap
+  (doctrine contract: delta ~0.6, 21-60 DTE, spread <= 10%)
 
 PAPER ORDERS PLACED (0):
   none
+  skipped DAL: FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
+  skipped XOM: FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
 OPEN POSITIONS (0) — 0 of 8 stock slots used, 0 option contracts:
   none
 
 PAPER OPTIONS (Alpaca, autonomous):
   no option trades today
+  note: no option entries — FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
 OPTION POSITIONS (Robinhood): none on file.
   Add trades to paper/open_options.json to have them reviewed here each day.
