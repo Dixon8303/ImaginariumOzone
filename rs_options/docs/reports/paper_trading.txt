@@ -23,9 +23,9 @@ TODAY'S SIGNALS (2):
       option guidance (Robinhood, per playbook): CALL, 21-60 DTE, delta ~0.6, strike near 159, spread <= 10%; exit on stop/target/15 sessions
 
 OPTION COST RECORDER (2 contracts priced) — no orders, no buying power used:
-  DAL    DAL270115C00080000  delta 0.63  24d  mid 4.92  spread 7.1%
+  DAL    DAL270115C00080000  delta 0.62  24d  mid 4.92  spread 7.1%
          costs $492.50 per contract; needs $9,850 equity to buy one inside the 5% position cap
-  XOM    XOM270219C00155000  delta 0.63  59d  mid 9.22  spread 4.9%
+  XOM    XOM270219C00155000  delta 0.61  59d  mid 9.22  spread 4.9%
          costs $922.50 per contract; needs $18,450 equity to buy one inside the 5% position cap
 
   cheapest doctrine contract today: DAL at $492.50
