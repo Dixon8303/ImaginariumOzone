@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-23T07:05:10Z",
+  "last_synced": "2026-12-23T09:05:12Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2487,7 +2487,7 @@
       "id": "EP59",
       "number": 59,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -2519,7 +2519,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "voice_ssml",
@@ -2551,7 +2551,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-13T19:05:10Z"
+      "updated_at": "2026-12-23T09:05:11Z"
     },
     {
       "id": "EP60",
@@ -7795,7 +7795,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -7831,7 +7831,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-23T01:35:11Z"
+      "updated_at": "2026-12-23T09:05:12Z"
     },
     {
       "id": "EP138",
