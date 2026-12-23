@@ -68,12 +68,12 @@ EP93,93,Unreleased episode,failed,generation,10,15,,,2026-12-17T05:35:10Z
 EP94,94,Unreleased episode,failed,storyboard,8,15,,,2026-12-19T01:05:20Z
 EP95,95,Unreleased episode,approved,audio_prod,10,15,,,2026-12-17T16:35:09Z
 EP96,96,Unreleased episode,failed,storyboard,8,15,,,2026-12-19T02:05:10Z
-EP97,97,Unreleased episode,failed,generation,10,15,,,2026-12-23T14:05:10Z
+EP97,97,Unreleased episode,running,generation,10,15,,,2026-12-23T20:35:11Z
 EP98,98,Unreleased episode,running,generation,10,15,,,2026-12-12T21:05:09Z
 EP99,99,Unreleased episode,approved,generation,10,15,,,2026-12-12T04:05:17Z
 EP100,100,Unreleased episode,running,generation,10,15,,,2026-12-13T04:05:10Z
 EP101,101,Unreleased episode,running,generation,10,15,,,2026-12-13T02:05:10Z
-EP102,102,Unreleased episode,failed,assembly,11,15,,,2026-12-23T12:35:11Z
+EP102,102,Unreleased episode,failed,assembly,11,15,,,2026-12-23T20:35:11Z
 EP103,103,Unreleased episode,running,generation,10,15,,,2026-12-12T23:35:11Z
 EP104,104,Unreleased episode,approved,upload,14,15,,,2026-11-30T09:05:13Z
 EP105,105,Unreleased episode,halted,upload,14,15,,,2026-12-22T17:05:10Z
@@ -107,7 +107,7 @@ EP133,133,East Coast Vs West Coast,published,complete,15,15,2026-12-11T19:00:00Z
 EP134,134,Notorious B I G,published,complete,15,15,2026-12-18T19:00:00Z,0szOUM3Z_Dc,2026-12-18T19:35:11Z
 EP135,135,Unreleased episode,halted,upload,14,15,,,2026-12-20T14:05:10Z
 EP136,136,Unreleased episode,approved,upload,14,15,,,2026-12-23T17:35:21Z
-EP137,137,Unreleased episode,running,generation,10,15,,,2026-12-23T19:35:10Z
+EP137,137,Unreleased episode,running,generation,10,15,,,2026-12-23T20:35:11Z
 EP138,138,Unreleased episode,approved,complete,15,15,,,2026-12-22T17:05:10Z
 EP139,139,Unreleased episode,running,generation,10,15,,,2026-12-21T12:05:11Z
 EP140,140,Unreleased episode,running,generation,10,15,,,2026-12-20T21:05:10Z
@@ -116,4 +116,4 @@ EP142,142,Unreleased episode,running,generation,10,15,,,2026-12-18T18:35:10Z
 EP143,143,Unreleased episode,draft,batch_primer,0,15,,,2026-12-07T15:35:09Z
 EP144,144,Unreleased episode,running,generation,10,15,,,2026-12-12T23:35:11Z
 EP145,145,Unreleased episode,draft,batch_primer,0,15,,,2026-12-11T17:36:35Z
-_last_synced,,2026-12-23T19:35:10Z,,,,,,,
+_last_synced,,2026-12-23T20:35:11Z,,,,,,,
