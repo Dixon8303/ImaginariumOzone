@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-23T02:35:13Z",
+  "last_synced": "2026-12-23T03:35:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5084,7 +5084,7 @@
         },
         {
           "name": "shorts",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -5092,7 +5092,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-23T02:35:13Z"
+      "updated_at": "2026-12-23T03:35:10Z"
     },
     {
       "id": "EP98",
