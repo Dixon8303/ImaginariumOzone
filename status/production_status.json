@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-24T00:35:15Z",
+  "last_synced": "2026-12-24T01:35:14Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5056,7 +5056,7 @@
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -5092,7 +5092,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-23T20:35:11Z"
+      "updated_at": "2026-12-24T01:35:14Z"
     },
     {
       "id": "EP98",
@@ -5410,7 +5410,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "voice_ssml",
@@ -5426,7 +5426,7 @@
         },
         {
           "name": "assembly",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "qa_gates",
@@ -5442,7 +5442,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-24T00:35:15Z"
+      "updated_at": "2026-12-24T01:35:14Z"
     },
     {
       "id": "EP103",
