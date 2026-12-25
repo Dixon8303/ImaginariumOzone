@@ -7,10 +7,11 @@ file that can drift away from it.
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from fractions import Fraction
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from .config import (
     DAILY_LOSS_MULTIPLE,
@@ -22,6 +23,7 @@ from .config import (
     EVENT_WINDOWS,
     FIRST_CAP_IN_SESSION_MAX_CENTS,
     FLAT_AT_CLOSE_GRACE_MINUTES,
+    GRADES,
     INSTRUMENTS,
     MAX_CONSECUTIVE_LOSSES,
     MAX_TRADES_PER_DAY,
@@ -29,7 +31,7 @@ from .config import (
     STOP_ANCHORS,
 )
 from .journal import iso, parse_iso
-from .market_calendar import ET, session_at, window_bounds
+from .market_calendar import ET, is_session_day, session_at, window_bounds
 from .schema import CONTROL_TYPES, VOIDABLE  # noqa: F401  (VOIDABLE is re-exported)
 from .sizing import favour
 from .ticks import to_ticks, usd_str
@@ -119,22 +121,37 @@ def loosens(key: str, old, new) -> bool:
     return False
 
 
+def config_start(record: Dict) -> datetime:
+    """When a settings record starts to count: its own time, or the import
+    that brought it in without a digest."""
+    return parse_iso(record.get("_start") or record["at"])
+
+
+def default_values() -> Dict:
+    return {key: getattr(Settings(), fieldname) for key, fieldname in SETTING_FIELDS.items()}
+
+
 def resolve_settings(config_records: List[Dict], *, now: datetime,
-                     open_at: Optional[datetime], frozen: bool) -> Tuple[Settings, Dict]:
+                     open_at: Optional[datetime], frozen: bool,
+                     base: Optional[Dict] = None) -> Tuple[Settings, Dict]:
     """The settings in force, and the changes waiting for the next session.
 
     Controls are frozen at the 09:30 open: raising the risk cap, unlocking ES
     or switching a strict rule off during a session takes effect the next
     session. Lowering risk applies immediately. `frozen` is False in replay,
     where the journal's real timestamps mean nothing to the simulated clock.
+    `base` is the values the records are applied on, the defaults when absent.
     """
-    values = {key: getattr(Settings(), fieldname) for key, fieldname in SETTING_FIELDS.items()}
+    values = dict(base) if base is not None else default_values()
     pending: Dict = {}
     for record in config_records:
         key, value = record.get("key"), record.get("value")
         if key not in SETTING_FIELDS:
             continue
-        written = parse_iso(record["at"])
+        # A setting an import brought in without a digest keeps its own place
+        # in the order of settings, so a newer one still overrules it, but it
+        # starts no earlier than the import, as if typed then.
+        written = config_start(record)
         if frozen and written > now:
             continue
         in_session = frozen and open_at is not None and written >= open_at
@@ -267,6 +284,12 @@ class Trade:
     review: Optional[Dict] = None
     wall: Optional[datetime] = None  # when the entry was really written
     derived_flags: List[str] = field(default_factory=list)  # found by audit(), from the whole journal
+    # Rule breaks the trade showed before one of its records was voided, or
+    # that a voided trade it logs again showed: a void never clears them.
+    carried_flags: List[str] = field(default_factory=list)
+    marks: List[Tuple[datetime, int]] = field(default_factory=list)  # prices reached, as given to manage
+    admitted_n: bool = False  # some review of the trade, voided or replaced since, said N
+    relogs: Optional[str] = None  # the voided trade this entry logs again
 
     @property
     def inst(self):
@@ -275,6 +298,21 @@ class Trade:
     @property
     def sign(self) -> int:
         return 1 if self.direction == "long" else -1
+
+    def reached(self, multiple: Fraction, as_of: Optional[datetime] = None) -> Optional[datetime]:
+        """When the journal first shows the trade at +`multiple`R, or None."""
+        if self.initial_stop is None:
+            return None
+        risk = abs(self.entry - self.initial_stop)
+        start = favour(self.direction, self.entry)
+        moments = sorted([(at, price) for at, price in self.marks]
+                         + [(fill.at, fill.price) for fill in self.exits])
+        for at, price in moments:
+            if as_of is not None and at > as_of:
+                break
+            if favour(self.direction, price) - start >= multiple * risk:
+                return at
+        return None
 
     def stop_at(self, as_of: datetime) -> Optional[int]:
         """The stop that was in force at a moment."""
@@ -347,18 +385,38 @@ class Trade:
     def violations(self) -> List[str]:
         """Rule breaks the engine recorded itself. Any of these makes the
         trade non-adherent whatever the review says."""
-        found = list(self.flags) + list(self.exit_flags) + list(self.derived_flags)
+        found = list(self.flags) + list(self.exit_flags) + list(self.derived_flags) + list(self.carried_flags)
         if self.widened:
             found.append("stop_widened")
         return sorted(set(found))
 
     @property
     def adherent(self) -> Optional[bool]:
-        if self.violations:
+        """An admitted N is never turned back into Y by a later review."""
+        if self.violations or self.admitted_n:
             return False
         if self.review is None:
             return None
         return self.review.get("adherence") == "Y"
+
+
+@dataclass
+class VoidedTrade:
+    """A trade whose entry was voided and that nothing logs again, kept for
+    the rules it had broken: it counts as one trade that did not follow them."""
+    trade_id: str
+    mode: str
+    phase: str
+    session_date: str
+    opened_at: datetime
+    violations: List[str]
+    admitted_n: bool
+    void_id: str
+    reason: str
+
+    @property
+    def adherent(self) -> bool:
+        return not self.violations and not self.admitted_n
 
 
 # --- the whole state --------------------------------------------------------
@@ -375,7 +433,17 @@ class State:
     trades: Dict[str, Trade]
     reconciles: List[Dict] = field(default_factory=list)
     imports: List[Dict] = field(default_factory=list)
+    voided_trades: List[VoidedTrade] = field(default_factory=list)  # only those that broke a rule
+    late: Dict[str, datetime] = field(default_factory=dict)  # held back by an import, until it was made
+    # Entries an import brought in without a digest, and that import: they are
+    # judged on the settings their own journal had.
+    unvouched: Dict[str, str] = field(default_factory=dict)
+    restores: List[Dict] = field(default_factory=list)  # imports and set-asides, in the order they happened
+    confirms: List[Dict] = field(default_factory=list)
     _settings: Dict[Tuple, Settings] = field(default_factory=dict, repr=False)
+    _starts: Dict[Tuple, Tuple[List[datetime], List[int]]] = field(default_factory=dict, repr=False)
+    _prefixes: Dict[Tuple, List[Dict]] = field(default_factory=dict, repr=False)
+    _memo: Dict[Tuple, object] = field(default_factory=dict, repr=False)  # indexes built once per state
 
     def zone(self, zone_id: str, mode: str) -> Optional[Zone]:
         for zone in self.zones:
@@ -400,7 +468,7 @@ class State:
 
 # Records that point at another record. They are applied after everything
 # else, in the order they were really written.
-DEPENDENT = ("zone_remove", "event_remove", "stop_move", "exit", "review")
+DEPENDENT = ("zone_remove", "event_remove", "stop_move", "exit", "review", "mark")
 
 
 def _config_order(config_records: List[Dict]) -> List[Dict]:
@@ -409,13 +477,19 @@ def _config_order(config_records: List[Dict]) -> List[Dict]:
     may hold them in either order, so when one of them is stricter than every
     other it is replayed last and stands. Otherwise (a contract month, a
     balance) the order they were written in decides."""
-    ordered = sorted(config_records, key=lambda r: (r["at"], r["wall"], r["key"]))
+    def same(record: Dict) -> Tuple:
+        return (record["at"], record["wall"], record["key"])
+
+    ordered = sorted(config_records, key=same)
     result: List[Dict] = []
     index = 0
     while index < len(ordered):
-        first = ordered[index]
-        group = [record for record in ordered[index:]
-                 if (record["at"], record["wall"], record["key"]) == (first["at"], first["wall"], first["key"])]
+        # Sorted, so the records made in one second, of one setting, are next
+        # to each other.
+        end = index + 1
+        while end < len(ordered) and same(ordered[end]) == same(ordered[index]):
+            end += 1
+        group = ordered[index:end]
         for candidate in group:
             others = [record for record in group if record is not candidate]
             if others and all(loosens(candidate["key"], candidate["value"], other["value"]) for other in others):
@@ -434,7 +508,39 @@ def _by_wall(record: Dict) -> Tuple:
     return (record["wall"], record["at"], record["id"])
 
 
-def build_state(records: List[Dict]) -> State:
+GRADE_RANK = {grade: rank for rank, grade in enumerate(GRADES)}  # A best
+
+
+def _review_order(record: Dict) -> Tuple:
+    """Reviews in the order written. Of two written in the same second, an N
+    outranks a Y and the lower grade outranks the higher, whatever their ids."""
+    return (record["wall"], record["at"], record.get("adherence") == "N",
+            GRADE_RANK.get(record.get("grade"), len(GRADES)), record["id"])
+
+
+def _chain_moves(moves: List[Tuple[datetime, int, Optional[int], Dict]], start: Optional[int]) -> List[Tuple[datetime, int]]:
+    """Stop moves in the order they happened. Moves stamped with the same time
+    follow the chain their records carry, each naming the stop it replaced, so
+    the random part of an id never decides which of two moves came first."""
+    moves = sorted(moves, key=lambda move: move[0])
+    ordered: List[Tuple[datetime, int]] = []
+    current = start
+    index = 0
+    while index < len(moves):
+        group = [move for move in moves[index:] if move[0] == moves[index][0]]
+        index += len(group)
+        group.sort(key=lambda move: (move[3]["wall"], move[3]["id"]))
+        while group:
+            following = next((move for move in group if move[2] is not None and move[2] == current), group[0])
+            group.remove(following)
+            ordered.append((following[0], following[1]))
+            current = following[1]
+    return ordered
+
+
+def build_state(records: List[Dict], *, carry: bool = True) -> State:
+    """The state the journal describes. `carry` keeps, for every voided part
+    of a trade, the rules the trade had broken before the void."""
     voids: Dict[str, Dict] = {}
     for record in records:
         if record["type"] == "void":
@@ -447,16 +553,24 @@ def build_state(records: List[Dict]) -> State:
     checks: Dict[str, Dict] = {}
     trades: Dict[str, Trade] = {}
     reconciles: List[Dict] = []
+    confirms: List[Dict] = []
+    zone_index: Dict[Tuple[str, str], List[Zone]] = {}  # (mode, id in lower case) -> its zones
+    moves: Dict[str, List[Tuple[datetime, int, Optional[int], Dict]]] = {}
     imports = sorted((r for r in records if r["type"] == "import"), key=_by_wall)
 
     # Settings, zones and removals brought in by an import that no digest
     # vouched for count from the moment of that import, whatever time they
     # carry: an import cannot change what was allowed before it was made.
     late: Dict[str, datetime] = {}
-    for record in imports:
+    late_import: Dict[str, str] = {}
+    unvouched: Dict[str, str] = {}
+    for record in imports:  # oldest first: the first import to bring a record in decides
         made = parse_iso(record["at"])
         for target in record.get("late", []):
-            late[target] = min(late.get(target, made), made)
+            if target not in late or made < late[target]:
+                late[target], late_import[target] = made, record["id"]
+        for target in record.get("unvouched_entries", []):
+            unvouched.setdefault(target, record["id"])
 
     def effective(record: Dict) -> datetime:
         at = parse_iso(record["at"])
@@ -482,7 +596,9 @@ def build_state(records: List[Dict]) -> State:
         mode = record["mode"]
 
         if rtype == "config":
-            config_records.append(record if at == parse_iso(record["at"]) else dict(record, at=iso(at)))
+            if at != parse_iso(record["at"]):
+                record = dict(record, _start=iso(at), _import=late_import[record["id"]])
+            config_records.append(record)
 
         elif rtype == "zone":
             zones.append(Zone(
@@ -494,11 +610,11 @@ def build_state(records: List[Dict]) -> State:
                 registered_at=at,
                 contract=record.get("contract"),
             ))
+            zone_index.setdefault((mode, record["zone_id"].lower()), []).append(zones[-1])
 
         elif rtype == "zone_remove":
-            for zone in zones:
-                if zone.mode == mode and zone.zone_id.lower() == record["zone_id"].lower():
-                    zone.removed_at = at if zone.removed_at is None else min(zone.removed_at, at)
+            for zone in zone_index.get((mode, record["zone_id"].lower()), ()):
+                zone.removed_at = at if zone.removed_at is None else min(zone.removed_at, at)
 
         elif rtype == "event":
             hours, minutes = record["time"].split(":")
@@ -524,6 +640,9 @@ def build_state(records: List[Dict]) -> State:
 
         elif rtype == "reconcile":
             reconciles.append(record)
+
+        elif rtype == "confirm":
+            confirms.append(record)
 
         elif rtype == "entry":
             inst = INSTRUMENTS[record["instrument"]]
@@ -553,14 +672,20 @@ def build_state(records: List[Dict]) -> State:
                 planned_entry=to_ticks(planned, inst) if planned else None,
                 fill_notes=list(record.get("fill_notes", [])),
                 wall=parse_iso(record["wall"]),
+                relogs=record.get("relogs"),
             )
 
-        elif rtype in ("stop_move", "exit", "review"):
+        elif rtype in ("stop_move", "exit", "review", "mark"):
             trade = trades.get(record.get("trade_id"))
             if trade is None or trade.mode != mode:
                 continue  # its entry was voided, or is not in the journal
-            if rtype == "stop_move":
-                trade.stop_moves.append((at, to_ticks(record["stop"], trade.inst)))
+            if rtype == "mark":
+                trade.marks.append((at, to_ticks(record["price"], trade.inst)))
+            elif rtype == "stop_move":
+                replaced = record.get("from")
+                moves.setdefault(trade.trade_id, []).append(
+                    (at, to_ticks(record["stop"], trade.inst),
+                     to_ticks(replaced, trade.inst) if replaced else None, record))
             elif rtype == "exit":
                 trade.exit_flags.extend(record.get("flags", []))
                 trade.exits.append(Fill(
@@ -571,7 +696,7 @@ def build_state(records: List[Dict]) -> State:
                     fees_cents=int(record.get("fees", 0)),
                     reason=record.get("reason", ""),
                 ))
-            else:
+            elif trade.review is None or _review_order(record) > _review_order(trade.review):
                 trade.review = record  # the last one written stands
 
     config_records = _config_order(config_records)
@@ -583,7 +708,7 @@ def build_state(records: List[Dict]) -> State:
         trade.exits.sort(key=lambda fill: (fill.at, fill.record_id))
         # Stop moves are replayed in the order they happened, not the order they
         # were typed, so a move logged late cannot hide a stop that was widened.
-        trade.stop_moves.sort(key=lambda move: move[0])
+        trade.stop_moves = _chain_moves(moves.get(trade.trade_id, []), trade.initial_stop)
         stop = trade.initial_stop
         for _, price in trade.stop_moves:
             if stop is not None and favour(trade.direction, price) < favour(trade.direction, stop):
@@ -598,33 +723,174 @@ def build_state(records: List[Dict]) -> State:
             if trade is not None and trade.mode == record["mode"]:
                 trade.widened = True
 
-    state = State(records, voided, config_records, zones, events, checks, trades, reconciles, imports)
+    # An N admitted in a review stays, even when that review is voided or a
+    # later one says Y.
+    admitted = {record["trade_id"] for record in records
+                if record["type"] == "review" and record.get("adherence") == "N"}
+    for trade in trades.values():
+        trade.admitted_n = trade.trade_id in admitted
+
+    for trade in trades.values():
+        trade.marks.sort()
+    restores = sorted((r for r in records if r["type"] in ("import", "set_aside")), key=_by_wall)
+    confirms.sort(key=_by_wall)
+    state = State(records, voided, config_records, zones, events, checks, trades, reconciles, imports, late=late,
+                  unvouched=unvouched, restores=restores, confirms=confirms)
     audit(state)
+    if carry:
+        _carry_voided_violations(state, voids, admitted)
     return state
 
 
-def settings_at(state: State, mode: str, moment: datetime, wall: Optional[datetime] = None) -> Settings:
+TRADE_PARTS = ("entry", "exit", "stop_move")
+
+
+def _carry_voided_violations(state: State, voids: Dict[str, Dict], admitted: Set[str]) -> None:
+    """A void corrects what happened; it never clears what was broken. Each
+    void of an entry, an exit or a stop move records the rule breaks its trade
+    showed at that moment. Those stay with the trade; when the entry itself
+    was voided they pass to the entry that logs it again (on the same check,
+    or one that names it with --relogs), or else stay on the day as a voided
+    trade that did not follow the rules."""
+    by_id = {record["id"]: record for record in state.records}
+    carried: Dict[str, Set[str]] = {}
+    for target_id, void in voids.items():
+        target = by_id.get(target_id)
+        if target is None or target["type"] not in TRADE_PARTS:
+            continue
+        recorded = void.get("violations")
+        if recorded is None:  # a void written before voids recorded them
+            moment = parse_iso(void["wall"])
+            earlier = build_state([r for r in state.records if parse_iso(r["wall"]) < moment], carry=False)
+            shown = earlier.trades.get(target["trade_id"])
+            recorded = shown.violations if shown is not None else []
+        # The voided record's own flags stay too, whatever the void says.
+        carried.setdefault(target["trade_id"], set()).update(list(recorded) + list(target.get("flags", [])))
+
+    entries = {record["trade_id"]: record for record in state.records if record["type"] == "entry"}
+    for trade_id, flags in list(carried.items()):
+        trade = state.trades.get(trade_id)
+        if trade is not None:
+            trade.carried_flags = sorted(set(trade.carried_flags) | flags)
+
+    # Voided entries, oldest first, so a chain (void, relog, void, relog) ends
+    # on the trade that stands.
+    voided_entries = sorted((entries[trade_id] for trade_id in entries
+                             if entries[trade_id]["id"] in voids and trade_id not in state.trades),
+                            key=_by_wall)
+    for entry in voided_entries:
+        trade_id = entry["trade_id"]
+        flags = set(carried.get(trade_id, set())) | set(entry.get("flags", []))
+        owned = trade_id in admitted
+        heir = next((trade for trade in state.trades.values()
+                     if trade.mode == entry["mode"] and (
+                         trade.relogs == trade_id
+                         or (entry.get("check_id") and trade.check_id == entry.get("check_id")))), None)
+        if heir is not None:
+            heir.carried_flags = sorted(set(heir.carried_flags) | flags)
+            heir.admitted_n = heir.admitted_n or owned
+            continue
+        if flags or owned:
+            void = voids[entry["id"]]
+            state.voided_trades.append(VoidedTrade(
+                trade_id=trade_id, mode=entry["mode"], phase=entry.get("phase", DEFAULT_PHASE),
+                session_date=entry["session_date"], opened_at=parse_iso(entry["at"]),
+                violations=sorted(flags), admitted_n=owned, void_id=void["id"], reason=void.get("reason", "")))
+    state.voided_trades.sort(key=lambda voided: (voided.opened_at, voided.trade_id))
+
+
+def _start_index(state: State, kind: str, source: Optional[str]) -> Tuple[List[datetime], List[int]]:
+    """The settings records ordered by when they start to count, with their
+    place in the order of settings. `kind` is "at" for the live clock and
+    "wall" for the replay clock; `source` names an import whose own records
+    count from their own time (the view of the journal they came from)."""
+    key = (kind, source)
+    index = state._starts.get(key)
+    if index is None:
+        entries = []
+        for rank, record in enumerate(state.config_records):
+            start = record.get("_start") if record.get("_import") != source else None
+            own = parse_iso(record[kind])
+            moment = max(own, parse_iso(start)) if start else own
+            entries.append((moment, rank))
+        entries.sort()
+        index = ([moment for moment, _ in entries], [rank for _, rank in entries])
+        state._starts[key] = index
+    return index
+
+
+def _prefix_values(state: State, kind: str, source: Optional[str]) -> Optional[List[Dict]]:
+    """When the records start in the order of settings (no import moved one),
+    the values after the first j records, for every j: a record that starts
+    before the session it is read in simply applies. None otherwise."""
+    key = (kind, source)
+    if key not in state._prefixes:
+        _, ranks = _start_index(state, kind, source)
+        prefixes = None
+        if all(rank == place for place, rank in enumerate(ranks)):
+            values = default_values()
+            prefixes = [dict(values)]
+            for record in state.config_records:
+                if record.get("key") in SETTING_FIELDS:
+                    values[record["key"]] = record.get("value")
+                prefixes.append(dict(values))
+        state._prefixes[key] = prefixes
+    return state._prefixes[key]
+
+
+def _counted(state: State, ranks: List[int], source: Optional[str]) -> List[Dict]:
+    records = [state.config_records[rank] for rank in sorted(ranks)]
+    if source is None:
+        return records
+    return [{k: v for k, v in record.items() if k not in ("_start", "_import")}
+            if record.get("_import") == source else record for record in records]
+
+
+def settings_at(state: State, mode: str, moment: datetime, wall: Optional[datetime] = None,
+                source: Optional[str] = None) -> Settings:
     """The settings that were in force at a moment. On the replay clock the
     journal's times say nothing about the simulated day, so the settings are
     the ones written before `wall`, when the replayed record was made.
 
+    `source` is an import that brought the record being judged in without a
+    digest: the settings that came with it count from their own time, as they
+    did in the journal they were copied from. An import cannot make an honest
+    trade look broken, nor clear what a trade of this journal broke.
+
     The answer depends only on which settings records count and, when one was
-    written during that moment's session, on when the session opened; it is
-    kept on the state under that key, so a journal of many trades is not
-    replayed once per trade."""
-    records = state.config_records
+    written during that moment's session, on when the session opened. The
+    records are kept sorted by when they start, so the ones that count are
+    found by bisection and the answer is kept on the state under that key."""
     if mode == "live":
-        written = [record for record in records if parse_iso(record["at"]) <= moment]
+        starts, ranks = _start_index(state, "at", source)
+        count = bisect_right(starts, moment)
         open_at = session_at(moment).open_at
-        during = open_at is not None and any(parse_iso(record["at"]) >= open_at for record in written)
-        key = ("live", len(written), open_at if during else None)
+        during = open_at is not None and count > 0 and starts[count - 1] >= open_at
+        key = ("live", source, count, open_at if during else None)
         if key not in state._settings:
-            state._settings[key], _ = resolve_settings(written, now=moment, open_at=open_at, frozen=True)
+            prefixes = _prefix_values(state, "at", source)
+            if prefixes is not None:
+                # The records that started before the session simply apply;
+                # only the few written during it can be held back.
+                before = bisect_left(starts, open_at, 0, count) if during else count
+                state._settings[key], _ = resolve_settings(
+                    _counted(state, ranks[before:count], source), now=moment, open_at=open_at, frozen=True,
+                    base=prefixes[before])
+            else:
+                state._settings[key], _ = resolve_settings(_counted(state, ranks[:count], source), now=moment,
+                                                           open_at=open_at, frozen=True)
         return state._settings[key]
-    written = [record for record in records if wall is None or parse_iso(record["wall"]) <= wall]
-    key = ("replay", tuple(record["id"] for record in written))
+    starts, ranks = _start_index(state, "wall", source)
+    count = len(starts) if wall is None else bisect_right(starts, wall)
+    key = ("replay", source, count)
     if key not in state._settings:
-        state._settings[key], _ = resolve_settings(written, now=moment, open_at=None, frozen=False)
+        prefixes = _prefix_values(state, "wall", source)
+        if prefixes is not None:
+            state._settings[key] = Settings(**{SETTING_FIELDS[name]: value
+                                               for name, value in prefixes[count].items()})
+        else:
+            state._settings[key], _ = resolve_settings(_counted(state, ranks[:count], source), now=moment,
+                                                       open_at=None, frozen=False)
     return state._settings[key]
 
 
@@ -673,17 +939,23 @@ def audit(state: State) -> None:
             if event.mode == mode:
                 events_by_day.setdefault(event.day, []).append(event)
         # Exits and closes by the New York date they happened on, for the
-        # day's loss limit and losing run.
+        # day's loss limit and losing run. Every exit counts on its own date,
+        # a partial one too, whenever the rest of its trade is closed.
         closes_by_day: Dict[str, List[Trade]] = {}
+        exits_by_day: Dict[str, List[Tuple[datetime, int, str]]] = {}
         for trade in trades:
             if trade.closed_at is not None:
                 closes_by_day.setdefault(trade.closed_at.astimezone(ET).date().isoformat(), []).append(trade)
+            for fill in trade.exits:
+                exits_by_day.setdefault(fill.at.astimezone(ET).date().isoformat(), []).append(
+                    (fill.at, trade.fill_cents(fill), trade.trade_id))
         taken_on: Dict[str, int] = {}
         taken_in_week: Dict[Tuple[int, int], int] = {}
         before: List[Trade] = []  # trades opened earlier that may still be open
         for trade in trades:
             moment, key = trade.opened_at, trade.session_date
-            settings = settings_at(state, mode, moment, trade.wall)
+            source = state.unvouched.get(trade.record_id)
+            settings = settings_at(state, mode, moment, trade.wall, source)
             session = session_at(moment)
             found: List[str] = []
             if not session.is_open:
@@ -694,7 +966,9 @@ def audit(state: State) -> None:
             if losing_run(others, key, moment) >= MAX_CONSECUTIVE_LOSSES:
                 found.append("day_locked")
             cap = settings.max_risk_cents
-            if cap and realized_on(others, key, moment) <= -DAILY_LOSS_MULTIPLE * cap:
+            realized = sum(cents for at, cents, owner in exits_by_day.get(key, [])
+                           if at <= moment and owner != trade.trade_id)
+            if cap and realized <= -DAILY_LOSS_MULTIPLE * cap:
                 found.append("day_locked")
             before = [other for other in before if other.is_open(moment)]
             if settings.one_position and before:
@@ -717,7 +991,7 @@ def audit(state: State) -> None:
             closed_at = trade.closed_at
             if closed_at is not None:
                 close = window_bounds(date.fromisoformat(key))[1]
-                at_close = settings_at(state, mode, close, trade.wall)
+                at_close = settings_at(state, mode, close, trade.wall, source)
                 if at_close.flat_at_close and closed_at > close + timedelta(minutes=FLAT_AT_CLOSE_GRACE_MINUTES):
                     found.append("held_past_close")
             trade.derived_flags = sorted(set(found))
@@ -740,6 +1014,9 @@ class DayState:
     week_trades: int
     lock_reasons: List[str]
     budget_cents: Optional[int] = None  # what is left of the daily loss limit
+    # A restore made inside today's window, not yet confirmed against the
+    # broker: until it is, the journal may lack the day's newest records.
+    unconfirmed_restore: Optional[datetime] = None
 
     def risk_budget(self, cap: Optional[int], size_to_daily_limit: bool) -> Optional[int]:
         """The most the next trade may risk: the cap, or less when the daily
@@ -808,7 +1085,34 @@ def day_state(state: State, *, mode: str, session_date: str, now: datetime,
         week_trades=week_trades,
         lock_reasons=reasons,
         budget_cents=budget,
+        unconfirmed_restore=unconfirmed_restore(state, session_date, now) if mode == "live" else None,
     )
+
+
+def restored_in_window(state: State, session_date: str) -> List[datetime]:
+    """When the journal was restored (imported into, or set aside) inside one
+    session's window."""
+    day = date.fromisoformat(session_date)
+    if not is_session_day(day):
+        return []
+    open_at, close_at = window_bounds(day)
+    return [parse_iso(record["at"]) for record in state.restores
+            if record["mode"] == "live" and open_at <= parse_iso(record["at"]) < close_at]
+
+
+def unconfirmed_restore(state: State, session_date: str, now: datetime) -> Optional[datetime]:
+    """The last restore made inside the window, by `now`, that the trader has
+    not confirmed against the broker since. A mirror can lack the rows written
+    after its last copy; the digest cannot show what was never copied."""
+    made = [moment for moment in restored_in_window(state, session_date) if moment <= now]
+    if not made:
+        return None
+    last = max(made)
+    # Strictly after: no record an import brings in is dated after the import,
+    # so a confirmation copied in with the rows cannot vouch for them.
+    confirmed = any(record["session_date"] == session_date and last < parse_iso(record["at"]) <= now
+                    for record in state.confirms)
+    return None if confirmed else last
 
 
 def session_date_of(moment: datetime) -> str:

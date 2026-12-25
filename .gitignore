@@ -86,3 +86,12 @@ cinemawin/backend/.env
 cinemawin/backend/.venv/
 cinemawin/backend/*.db
 cinemawin/backend/*.db-journal
+
+# Futures Co-Pilot (futures_copilot/): the journal lives in ~/.futures_copilot/.
+# A copy of it saved by mistake inside the repo must never be committed: this
+# repo is public and the journal holds every trade and result.
+.futures_copilot/
+mirror_rows*.json
+futures_journal*
+journal.jsonl
+journal.*.jsonl

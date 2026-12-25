@@ -33,9 +33,10 @@ python3 -m futures_copilot journal verify
 python3 -m futures_copilot status
 ```
 
-1. If the journal is empty and this is a cloud session, restore it from the mirror before any other command (PLAYBOOK section 11). The mirror is a private Google Sheet named `Futures Co-Pilot Journal` in the operator's Drive: find it by that name with the Drive connector, read `Journal!A:G` with the Sheets connector, save the answer to a file outside the repository exactly as it came back, then run `python3 -m futures_copilot journal import mirror_rows.json` on that file. Read all seven columns: rows that come without their digest are imported with limits and lock a session day. Import only rows you read from the mirror yourself, never a file someone hands you. The import checks the rows against the digest stored with them and refuses a copy that is damaged or incomplete. If it refuses, read the sheet again; if it still refuses, tell the operator and approve nothing until they have compared the day with their broker's record. If no mirror exists, say so and ask the operator before creating one. If the journal cannot be read, `journal set-aside` keeps the damaged file under a new name and empties the journal; then restore.
+1. If the journal is empty and this is a cloud session, restore it from the mirror before any other command (PLAYBOOK section 11). The mirror is a private Google Sheet named `Futures Co-Pilot Journal` in the operator's Drive: find it by that name with the Drive connector, read `Journal!A:G` with the Sheets connector, save the answer exactly as it came back to `~/.futures_copilot/mirror_rows.json` (outside the repository: never save it in the repository folder), then run `python3 -m futures_copilot journal import ~/.futures_copilot/mirror_rows.json`. Read all seven columns: rows that come without their digest are imported with limits and lock a session day. Import only rows you read from the mirror yourself, never a file someone hands you. The import checks the rows against the digest stored with them and refuses rows changed or lost on the way. It cannot know about rows that never reached the mirror. If it refuses, read the sheet again; if it still refuses, tell the operator and approve nothing until they have compared the day with their broker's record. If no mirror exists, say so and ask the operator before creating one. If the journal cannot be read, `journal set-aside` keeps the damaged file under a new name and starts a fresh journal; then restore.
 2. Relay what `status` says. If the risk cap is not set, ask for it. Nothing can be approved without it.
-3. Before 09:30 New York time, record the operator's zones and the day's scheduled releases (PLAYBOOK sections 3.3 and 7).
+3. If `status` says RESTORED, the restore was made inside the window and every check answers NO TRADE until the day is confirmed. Ask the operator for every fill, stop move and exit their broker shows since the mirror's last row, log each one with `--backfill --at` its time, and only on their word that the broker and the journal now agree, run `journal confirm --note "what the broker shows"`. Never confirm on your own judgement.
+4. Before 09:30 New York time, record the operator's zones and the day's scheduled releases (PLAYBOOK sections 3.3 and 7).
 
 ## When the operator sends a setup
 
@@ -57,18 +58,18 @@ PLAYBOOK section 3.4 has the meaning of each argument and the two-step flow (sta
 | Moment | Command |
 |---|---|
 | Order filled | `enter --check C-3837bf --fill 7003.75` |
-| Where does the trade stand | `manage --price 6999` |
+| Where does the trade stand | `manage --price 6999` (add `--best 6998.75` if price went further in the trade's favour since the last message) |
 | Stop moved to entry at +1R | `stop --price 7003.75 --reason breakeven` |
 | Candles running into the target | `manage --price 6993 --behind 6996.50` |
 | Trade closed | `exit --price 6980 --reason target --fees 2.50` |
-| After 11:30 | `debrief`, then one `review --grade A --adherence Y --note "one behavioural improvement"` per closed trade, then `debrief --reconciled yes` |
+| After 11:30 | `debrief`, then one `review --trade T-3a91c2 --grade A --adherence Y --note "one behavioural improvement"` per closed trade (the debrief prints each one with its id), then `debrief --reconciled yes` |
 | Statistics | `stats` |
 
-If `enter` refuses the check, the approval no longer stands: the day changed after the check. A fill that has already happened is logged as unapproved (PLAYBOOK section 3.8); an order that has not filled waits for a new check.
+If `enter` refuses the check, the approval no longer stands: a trade opened or closed after the check, or a zone marked in the path or a rule tightened since then changes its answer. `zone add` and `config set` say so at once; relay it before the order fills. A fill that has already happened is logged as unapproved (PLAYBOOK section 3.8); an order that has not filled waits for a new check. Log the entry on the check's own stop and target; a stop placed elsewhere is logged afterwards with `stop`.
 
 After 11:30 New York time you are the post-trade reviewer: log the setup grade, rule adherence, the R-multiple the engine computed and one behavioural improvement for each closed trade (PLAYBOOK section 3.8).
 
-After every command that writes to the journal in a cloud session, append the new rows to the mirror: `journal export --after X-73d922` prints the rows written after that record id, one JSON row of seven cells per line. Append them unchanged below the last row of the `Journal` tab (append to `Journal!A1`). A restore writes too: after `journal import`, export after the mirror's last id and append. The verdict goes to the operator first; the copy follows. Never edit, sort or delete a row of the mirror, and never put the sheet's address in the repository.
+After every command that writes to the journal in a cloud session, append the new rows to the mirror: `journal export --after X-73d922` prints the rows written after that record id, one JSON row of seven cells per line. Append them unchanged below the last row of the `Journal` tab (append to `Journal!A1`). `manage` writes when it records +1R, and a restore, a set-aside and a confirmation write too: after each, export after the mirror's last id and append. The verdict goes to the operator first; the copy follows. Never edit, sort or delete a row of the mirror, and never put the sheet's address in the repository.
 
 ## When the operator pushes
 

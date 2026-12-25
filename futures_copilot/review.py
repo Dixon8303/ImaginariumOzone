@@ -55,6 +55,7 @@ class Stats:
     expectancy_non_adherent: Optional[Fraction] = None
     by_grade: Dict[str, Tuple[int, Fraction]] = field(default_factory=dict)
     violations: Dict[str, int] = field(default_factory=dict)
+    voided_broken: int = 0  # voided trades that had broken a rule; counted as not adherent
     weeks: int = 0
     busy_weeks: int = 0  # weeks with more trades than the plan expects
     # Measured friction, in ticks lost (a negative number is a better fill).
@@ -103,7 +104,9 @@ def lower_bound(values: List[Fraction]) -> Optional[float]:
     return means[int(0.05 * BOOTSTRAP_RESAMPLES)]
 
 
-def compute_stats(trades: List[Trade], label: str) -> Stats:
+def compute_stats(trades: List[Trade], label: str, voided: Optional[List] = None) -> Stats:
+    """`voided` are trades whose entry was voided after they broke a rule:
+    each counts as one trade that did not follow the plan, with no result."""
     stats = Stats(label=label)
     ordered = sorted(trades, key=lambda trade: trade.order)
     measured: List[Tuple[Trade, Fraction]] = []
@@ -115,7 +118,9 @@ def compute_stats(trades: List[Trade], label: str) -> Stats:
         stats.net_cents += trade.realized_cents()
         for flag in trade.violations:
             stats.violations[flag] = stats.violations.get(flag, 0) + 1
-        if trade.approved and trade.planned_entry is not None:
+        # A fill before the trigger broke is an early entry, not slippage: it
+        # would teach the cost settings a price no order at the break can get.
+        if trade.approved and trade.planned_entry is not None and "entry_before_break" not in trade.violations:
             stats.entry_slip.append(
                 favour(trade.direction, trade.entry) - favour(trade.direction, trade.planned_entry))
         for fill in trade.exits:
@@ -170,6 +175,11 @@ def compute_stats(trades: List[Trade], label: str) -> Stats:
     followed = [m for trade, m in measured if trade.adherent is True]
     broken = [m for trade, m in measured if trade.adherent is False]
     stats.adherent, stats.non_adherent = len(followed), len(broken)
+    for gone in voided or []:
+        stats.voided_broken += 1
+        stats.non_adherent += 1
+        for flag in gone.violations:
+            stats.violations[flag] = stats.violations.get(flag, 0) + 1
     stats.unreviewed = len(measured) - len(followed) - len(broken)
     stats.expectancy_adherent, stats.expectancy_non_adherent = _mean(followed), _mean(broken)
 
@@ -197,7 +207,7 @@ def _r(value: Optional[Fraction]) -> str:
 
 def render_stats(stats: Stats) -> str:
     lines = [f"{stats.label}: {stats.verdict}"]
-    if stats.closed == 0 and not stats.still_open and not stats.unmeasured:
+    if stats.closed == 0 and not stats.still_open and not stats.unmeasured and not stats.voided_broken:
         return lines[0]
     lines.append(
         f"  Trades {stats.closed} closed ({stats.wins} win, {stats.scratches} scratch, {stats.losses} loss)"
@@ -223,6 +233,9 @@ def render_stats(stats: Stats) -> str:
     if stats.violations:
         found = ", ".join(f"{name} x{count}" for name, count in sorted(stats.violations.items()))
         lines.append(f"  Recorded violations: {found}")
+    if stats.voided_broken:
+        lines.append(f"  Voided trades that had broken a rule: {stats.voided_broken}. Each counts as not adherent: "
+                     "a void does not clear a broken rule.")
     measured = []
     if stats.entry_slip:
         mean = sum(stats.entry_slip) / len(stats.entry_slip)

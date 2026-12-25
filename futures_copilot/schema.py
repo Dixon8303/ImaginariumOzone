@@ -36,11 +36,14 @@ DIGEST_LENGTH = 12  # hexadecimal characters of the SHA-256
 # One record must fit a spreadsheet cell of the mirror (50,000 characters)
 # with room to spare, so free text that would not fit is refused when written.
 MAX_RECORD_CHARS = 20000
+# An import record lists the settings and zones it brought in without a
+# digest; a restored journal of many years can hold tens of thousands.
+MAX_IMPORT_RECORD_CHARS = 2_000_000
 
 # What a `void` record may cancel. Zones and settings are left out on purpose:
 # they have their own commands, which only ever tighten during a session. An
 # import record is the trace of a restore and cannot be cancelled either.
-VOIDABLE = ("entry", "exit", "stop_move", "review", "note", "check", "event", "reconcile")
+VOIDABLE = ("entry", "exit", "stop_move", "review", "note", "check", "event", "reconcile", "mark")
 
 # The prices a check can be given.
 PRICE_INPUTS = ("entry", "stop", "target", "impulse_from", "impulse_to", "swing", "trigger",
@@ -50,6 +53,9 @@ IMPORT_CHECKS = ("verified", "partial", "none", "failed")
 # Records that change what the engine allows. Brought in by an import that no
 # digest vouches for, they take effect when the import is made.
 CONTROL_TYPES = ("config", "zone", "zone_remove", "event_remove", "void")
+# What an import that no digest vouches for holds back until the moment it is
+# made: the controls, and the checks, which can approve a fill only from then.
+LATE_TYPES = CONTROL_TYPES + ("check",)
 
 # Number settings and the largest value each accepts.
 COUNT_SETTINGS = {"slippage_ticks": 20, "last_entry_minutes": 119, "weekly_trade_cap": 50,
@@ -60,6 +66,7 @@ SWITCH_SETTINGS = ("require_premarked_zone", "one_position", "size_includes_cost
 ID = re.compile(r"[A-Za-z0-9_-]{1,40}")
 ZONE_ID = re.compile(r"[A-Za-z0-9_-]{1,12}")
 CLOCK = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
+FLAG = re.compile(r"[a-z][a-z_]{0,39}")
 CONTRACT = re.compile(r"(\d{4})-(\d{2})")
 DIGEST = re.compile(f"[0-9a-f]{{{DIGEST_LENGTH}}}")
 GRID = INSTRUMENTS["MES"]  # MES and ES share one price grid
@@ -238,7 +245,10 @@ def _rules_check() -> Dict:
             return False
         expected = {"entry", "stop", "target", "stop_ticks", "reward_ticks", "risk_per_contract",
                     "contracts", "total_risk", "worst_fill"}
-        if set(value) != expected:
+        # The estimated costs per contract the size made room for, when it did.
+        if not expected <= set(value) <= expected | {"cost_in_risk"}:
+            return False
+        if "cost_in_risk" in value and not _cents(value["cost_in_risk"]):
             return False
         inst = INSTRUMENTS.get(record.get("instrument"), GRID)
         return (_price(value["entry"], inst) and _price(value["stop"], inst)
@@ -319,6 +329,8 @@ RULES: Dict[str, Dict[str, Tuple[bool, Callable]]] = {
         "fill_notes": (True, lambda v, r: _texts(v)),
         "backfilled": (True, lambda v, r: _bool(v)),
         "note": (True, lambda v, r: _text(v)),
+        # The voided trade this entry logs again, its numbers corrected.
+        "relogs": (False, lambda v, r: _record_id(v)),
     },
     "stop_move": {
         "trade_id": (True, lambda v, r: _record_id(v)),
@@ -346,6 +358,12 @@ RULES: Dict[str, Dict[str, Tuple[bool, Callable]]] = {
     "note": {
         "text": (True, lambda v, r: _words(v)),
     },
+    # A price an open trade reached, as given to manage: once +1R has been
+    # reached the break-even rule stays due, whatever price comes next.
+    "mark": {
+        "trade_id": (True, lambda v, r: _record_id(v)),
+        "price": (True, lambda v, r: _price(v)),
+    },
     "reconcile": {
         "date": (True, lambda v, r: strict_date(v) is not None),
         "matches": (True, lambda v, r: _bool(v)),
@@ -356,6 +374,8 @@ RULES: Dict[str, Dict[str, Tuple[bool, Callable]]] = {
         "target": (True, lambda v, r: _record_id(v) and v != r.get("id")),
         "target_type": (True, lambda v, r: v in VOIDABLE),
         "reason": (True, lambda v, r: _words(v)),
+        # The rule breaks the target's trade showed when the void was written.
+        "violations": (False, lambda v, r: _texts(v) and all(FLAG.fullmatch(x) for x in v)),
     },
     "import": {
         "added": (True, lambda v, r: _int(v) and v >= 1),
@@ -365,6 +385,27 @@ RULES: Dict[str, Dict[str, Tuple[bool, Callable]]] = {
         # Settings, zones and removals that came without a digest to vouch for
         # them: they count from the moment of the import, not from their own time.
         "late": (False, lambda v, r: isinstance(v, list) and all(isinstance(x, str) and ID.fullmatch(x) for x in v)),
+        # Entries that came without a digest: judged on the settings of the
+        # journal they were copied from.
+        "unvouched_entries": (False, lambda v, r: isinstance(v, list)
+                              and all(isinstance(x, str) and ID.fullmatch(x) for x in v)),
+        # Records this journal already held that the imported rows lacked: a
+        # mirror restored from those rows needs them copied to it.
+        "kept": (False, lambda v, r: isinstance(v, list) and all(isinstance(x, str) and ID.fullmatch(x) for x in v)),
+    },
+    # A journal moved out of the way. The fresh journal starts with this record,
+    # so the day knows its count was rebuilt.
+    "set_aside": {
+        "file": (True, lambda v, r: _words(v)),
+        "readable": (True, lambda v, r: _bool(v)),
+        # Trades the moved journal showed opened that day (read line by line,
+        # so a damaged file still counts the lines it can show).
+        "day_trades": (False, lambda v, r: _int(v) and v >= 0),
+    },
+    # The trader's word, after a restore inside the window, that the broker's
+    # fills for the day (the record's own session date) match the journal.
+    "confirm": {
+        "note": (True, lambda v, r: _text(v)),
     },
 }
 
@@ -435,8 +476,9 @@ def validate(record, where: str) -> Dict:
     problem = _consistent(record)
     if problem:
         raise RecordError(f"{where} ({rtype}) {problem}")
-    if len(canonical(record)) > MAX_RECORD_CHARS:
-        raise RecordError(f"{where} is longer than {MAX_RECORD_CHARS} characters")
+    limit = MAX_IMPORT_RECORD_CHARS if record.get("type") == "import" else MAX_RECORD_CHARS
+    if len(canonical(record)) > limit:
+        raise RecordError(f"{where} is longer than {limit} characters")
     return record
 
 
@@ -487,8 +529,8 @@ def validate_together(records: Iterable[Dict], where: Callable[[int], str]) -> N
         if target["mode"] != record["mode"]:
             raise RecordError(f"{where(index)} voids a record of the other clock")
 
-    # An import can hold back only settings, zones and removals, and only
-    # ones that were in the journal when it was made.
+    # An import can hold back only settings, zones, removals and checks, and
+    # only ones that were in the journal when it was made.
     for index, record in enumerate(listed):
         if record["type"] != "import":
             continue
@@ -496,9 +538,14 @@ def validate_together(records: Iterable[Dict], where: Callable[[int], str]) -> N
             target = by_id.get(target_id)
             if target is None:
                 continue
-            if target["type"] not in CONTROL_TYPES:
+            if target["type"] not in LATE_TYPES:
                 raise RecordError(f"{where(index)} holds back {target_id}, a record of type {target['type']}: "
-                                  "an import holds back only settings, zones and removals")
+                                  "an import holds back only settings, zones, removals and checks")
+        for target_id in record.get("unvouched_entries", []):
+            target = by_id.get(target_id)
+            if target is not None and target["type"] != "entry":
+                raise RecordError(f"{where(index)} names {target_id}, a record of type {target['type']}, as an "
+                                  "entry that came without a digest")
             if parse_iso(target["wall"]) > parse_iso(record["at"]):
                 raise RecordError(f"{where(index)} holds back {target_id}, which was written after the import")
 
@@ -511,14 +558,14 @@ def validate_together(records: Iterable[Dict], where: Callable[[int], str]) -> N
                 raise RecordError(f"{where(index)} names {record['check_id']}, which is not a check on its clock")
             if record["approved"] and check["verdict"] != "TRADE":
                 raise RecordError(f"{where(index)} is approved by a check that said NO TRADE")
-        if rtype not in ("stop_move", "exit", "review"):
+        if rtype not in ("stop_move", "exit", "review", "mark"):
             continue
         entry = entries.get(record["trade_id"])
         if entry is None:
             continue
         if entry["mode"] != record["mode"]:
             raise RecordError(f"{where(index)} points at trade {record['trade_id']} of the other clock")
-        if rtype in ("stop_move", "exit") and parse_iso(record["at"]) < parse_iso(entry["at"]):
+        if rtype in ("stop_move", "exit", "mark") and parse_iso(record["at"]) < parse_iso(entry["at"]):
             raise RecordError(f"{where(index)} is dated before the entry of {record['trade_id']}")
         if rtype == "exit" and record["id"] not in voided and entry["id"] not in voided:
             exited[record["trade_id"]] = exited.get(record["trade_id"], 0) + record["contracts"]

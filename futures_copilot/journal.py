@@ -11,10 +11,12 @@ repository is public) in FUTURES_COPILOT_HOME, by default ~/.futures_copilot.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
 import secrets
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set
@@ -35,12 +37,23 @@ from .schema import (  # noqa: F401  (re-exported: the rest of the package reads
     validate_together,
 )
 
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - Windows; the target is macOS
+    fcntl = None
+
 HOME_ENV = "FUTURES_COPILOT_HOME"
 FILE_NAME = "journal.jsonl"
+LOCK_NAME = ".journal.lock"
+LOCK_WAIT_SECONDS = 30
 
 
 class JournalError(Exception):
     """The journal cannot be trusted. Every caller must fail closed."""
+
+
+class JournalBusy(Exception):
+    """Another command holds the journal. Nothing was read or written."""
 
 
 def default_home() -> Path:
@@ -69,6 +82,9 @@ ID_PREFIX = {
     "reconcile": "RC",
     "void": "V",
     "import": "IM",
+    "mark": "MK",
+    "set_aside": "SA",
+    "confirm": "CF",
 }
 
 
@@ -151,20 +167,67 @@ class Journal:
             raise JournalError(str(error)) from None
         return records
 
-    def append(self, record: Dict) -> Dict:
-        _validate(record, "new record")
-        self.home.mkdir(parents=True, exist_ok=True)
-        line = canonical(record)
-        flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT
-        descriptor = os.open(self.path, flags, 0o600)
+    @contextlib.contextmanager
+    def lock(self):
+        """Hold the journal for one whole command, from the read that decides
+        to the append that records it. Commands started together then run one
+        after the other, so two of them cannot hand out the same zone id or log
+        two entries on one approval. Where the file system has no locks the
+        command runs unlocked rather than not at all."""
+        if fcntl is None:  # pragma: no cover
+            yield
+            return
         try:
+            self.home.mkdir(parents=True, exist_ok=True)
+            descriptor = os.open(self.home / LOCK_NAME, os.O_RDWR | os.O_CREAT, 0o600)
+        except OSError as error:
+            raise JournalError(f"the journal folder cannot be used: {error}") from None
+        try:
+            waited_until = time.monotonic() + LOCK_WAIT_SECONDS
+            while True:
+                try:
+                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() > waited_until:
+                        raise JournalBusy(f"another command has held the journal for {LOCK_WAIT_SECONDS} seconds. "
+                                          "Nothing was read or written. Run the command again") from None
+                    time.sleep(0.02)
+                except OSError:  # no locks on this file system
+                    break
+            yield
+        finally:
+            os.close(descriptor)  # closing releases the lock
+
+    def append(self, record: Dict) -> Dict:
+        self.append_all([record])
+        return record
+
+    def append_all(self, records: List[Dict]) -> None:
+        """Append records in one write, made durable once at the end."""
+        for record in records:
+            _validate(record, "new record")
+        if not records:
+            return
+        self.home.mkdir(parents=True, exist_ok=True)
+        line = "\n".join(canonical(record) for record in records)
+        try:
+            # A file saved without its last line break would glue this record
+            # onto the previous one and make both unreadable.
+            lead = ""
+            if self.path.exists() and self.path.stat().st_size:
+                with open(self.path, "rb") as handle:
+                    handle.seek(-1, os.SEEK_END)
+                    if handle.read(1) != b"\n":
+                        lead = "\n"
+            flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT
+            descriptor = os.open(self.path, flags, 0o600)
             with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
-                handle.write(line + "\n")
+                handle.write(lead + line + "\n")
                 handle.flush()
                 os.fsync(handle.fileno())
         except OSError as error:
             raise JournalError(f"journal cannot be written: {error}") from None
-        return record
 
     def merge(self, incoming: Iterable[Dict]) -> List[Dict]:
         """Append records whose ids are not already present. Used to restore
@@ -195,6 +258,5 @@ class Journal:
                 else f"imported record {fresh[index - len(current)]['id']}"))
         except RecordError as error:
             raise JournalError(str(error)) from None
-        for record in fresh:
-            self.append(record)
+        self.append_all(fresh)
         return fresh

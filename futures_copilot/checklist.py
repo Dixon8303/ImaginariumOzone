@@ -182,6 +182,11 @@ def standing_blocks(settings: Settings, session: Session, day: DayState, events:
                       "the window closed at 11:30 ET. Stop trading"))
     if day.locked:
         found.append(("day_locked", "DAY LOCKED", "; ".join(day.lock_reasons) + ". Done for the day"))
+    if day.unconfirmed_restore is not None:
+        found.append(("restored", "RESTORED: CONFIRM TODAY WITH THE BROKER",
+                      f"the journal was restored at {day.unconfirmed_restore.astimezone(ET):%H:%M} ET, inside the "
+                      "window. Log every fill, stop move and exit the broker shows since the mirror's last row, "
+                      "then journal confirm"))
     if settings.one_position and day.open_trades:
         ids = ", ".join(trade.trade_id for trade in day.open_trades)
         found.append(("position_already_open", "POSITION ALREADY OPEN", f"{ids} is still open"))
@@ -201,8 +206,9 @@ def standing_blocks(settings: Settings, session: Session, day: DayState, events:
         if settings.news_blackout:
             for event in active_releases(events, session):
                 start, end = release_window(event)
+                # The window first: a long release name is what a short brief cuts.
                 found.append(("news_blackout", "NEWS BLACKOUT",
-                              f"{event.name} at {event.clock} ET: no new entry from {hhmm(start)} to {hhmm(end)} ET"))
+                              f"no new entry from {hhmm(start)} to {hhmm(end)} ET: {event.name} at {event.clock} ET"))
         left = session.minutes_left
         if settings.last_entry_minutes and left is not None and left < settings.last_entry_minutes:
             found.append(("entry_cutoff", "ENTRY CUT-OFF",
@@ -235,6 +241,7 @@ class _Gate:
         self.too_wide = ""  # "cap", "daily" or ""
         self.budget: Optional[int] = day.risk_budget(settings.max_risk_cents, settings.size_to_daily_limit)
         self.cost_in_risk = 0
+        self.daily_reserve = False
 
     # helpers -----------------------------------------------------------
 
@@ -559,7 +566,11 @@ class _Gate:
                     target = s.target
                     self.target_from = f"stated target, inside {where}"
 
-        if settings.size_includes_costs:
+        # When what is left of the daily limit, not the cap, sets the size, the
+        # estimated costs of a loss come out of it too: a stop filled at its
+        # price must leave the day inside the limit once the fees are booked.
+        self.daily_reserve = bool(cap and budget is not None and budget < cap)
+        if settings.size_includes_costs or self.daily_reserve:
             probe = compute(inst, s.direction, s.entry, s.stop, None, None)
             self.cost_in_risk = estimate_costs(
                 inst, probe, settings.commission_side_cents(inst.symbol), settings.slippage_ticks
@@ -579,19 +590,23 @@ class _Gate:
             failures.append(f"1:{ratio_floor(ratio)} to {self.target_from} (the plan needs 1:{MIN_REWARD_TO_RISK})")
 
         per = sizing.risk_per_contract_cents + self.cost_in_risk
+        # The cap alone counts costs only when size_includes_costs says so.
+        per_cap = sizing.risk_per_contract_cents + (self.cost_in_risk if settings.size_includes_costs else 0)
         if not cap:
             unclear.append("the risk cap is not set")
         elif sizing.contracts < 1:
-            if cap // per >= 1:
+            if cap // per_cap >= 1:
                 self.too_wide = "daily"
+                with_costs = " with estimated costs" if self.cost_in_risk else ""
                 failures.append(
                     f"STOP TOO WIDE FOR WHAT IS LEFT OF THE DAILY LIMIT: {self.pts(sizing.stop_ticks)} pts is "
-                    f"{usd_str(per)} per contract against {usd_str(budget)} left today (cap {usd_str(cap)})")
+                    f"{usd_str(per)} per contract{with_costs} against {usd_str(budget)} left today "
+                    f"(cap {usd_str(cap)})")
             else:
                 self.too_wide = "cap"
                 failures.append(
-                    f"STOP TOO WIDE FOR RISK CAP: {self.pts(sizing.stop_ticks)} pts is {usd_str(per)} per contract "
-                    f"against a {usd_str(cap)} cap")
+                    f"STOP TOO WIDE FOR RISK CAP: {self.pts(sizing.stop_ticks)} pts is {usd_str(per_cap)} per "
+                    f"contract against a {usd_str(cap)} cap")
 
         if failures:
             return FAIL, "; ".join(failures)
@@ -604,6 +619,8 @@ class _Gate:
                   f"{usd_str(sizing.total_risk_cents)} of {room}")
         if held:
             detail += f"; size held to {settings.max_contracts} by max_contracts"
+        if self.cost_in_risk:
+            detail += f"; {usd_str(self.cost_in_risk)} per contract kept back for estimated costs"
         return PASS, detail
 
     def worst_fill(self) -> Optional[int]:
@@ -850,6 +867,13 @@ def render_brief(decision: Decision, footer: str = "") -> str:
     while over() > 0 and len(blocks) > 1:
         blocks.pop()
         dropped_blocks += 1
+    if over() > 0 and blocks:
+        # The block that stays can quote typed text (a release's name): cut it
+        # to the words left, the way the reasons are cut.
+        words = blocks[0].split()
+        keep = max(6, len(words) - over() - 1)
+        if keep + 1 < len(words):
+            blocks[0] = " ".join(words[:keep]) + " ..."
     return "\n".join(lines())
 
 
@@ -903,4 +927,6 @@ def decision_payload(decision: Decision, setup: Setup) -> Dict:
             "total_risk": sizing.total_risk_cents,
             "worst_fill": price(decision.worst_fill),
         }
+        if sizing.cost_in_risk_cents:
+            payload["sizing"]["cost_in_risk"] = sizing.cost_in_risk_cents
     return payload

@@ -68,7 +68,8 @@ def test_a_fill_that_makes_no_sense_is_refused(ready):
 
 
 @pytest.mark.parametrize("fill, risk, flags", [
-    ("7004.00", "$45.00", []),                    # a better fill
+    ("7004.25", "$42.50", ["entry_before_break"]),  # above the trigger candle's low: it had not broken
+    ("7004.00", "$45.00", []),                    # at the low itself: one tick of slippage in the trade's favour
     ("7003.50", "$50.00", []),                    # the worst acceptable fill: exactly the cap
     ("7003.25", "$52.50", ["over_risk_cap"]),     # slipped past it
 ])
@@ -78,7 +79,7 @@ def test_a_fill_past_the_worst_acceptable_fill_is_a_violation(ready, fill, risk,
     _, entered = ready.take("10:14", fill=fill)
     assert f"Risk at this fill: {risk} (limit $50.00)" in entered.text
     assert entered.record["flags"] == flags and entered.record["fill_notes"] == []
-    assert ("RULE VIOLATIONS RECORDED: over_risk_cap" in entered.text) == bool(flags)
+    assert ("RULE VIOLATIONS RECORDED: " + ", ".join(flags) in entered.text) == bool(flags)
 
 
 def test_a_fill_far_past_the_worst_fill_is_a_violation_not_a_note(ready):

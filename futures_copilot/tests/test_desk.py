@@ -1,5 +1,7 @@
 """The everyday commands: status, zones, releases, the calculator, notes."""
 
+import re
+
 import pytest
 
 from .conftest import SHORT
@@ -72,17 +74,26 @@ def test_config_show_lists_every_setting(ready):
 # --- zones ------------------------------------------------------------------------
 
 
+AUTO_ZONE_ID = re.compile(r"Z-[0-9a-f]{6}")
+
+
 def test_marking_zones(desk):
     desk.at("08:00")
     first = desk.run("zone add 7010 7013")
-    assert first.text == "Z1 7010.00-7013.00 marked at 08:00 ET: pre-marked for today's session."
+    # A zone given no id gets a random one, like every record: a zone marked
+    # before a restore cannot take the id of one the restored rows hold.
+    one = first.record["zone_id"]
+    assert AUTO_ZONE_ID.fullmatch(one)
+    assert first.text == f"{one} 7010.00-7013.00 marked at 08:00 ET: pre-marked for today's session."
     assert first.record["low"] == "7010.00" and first.record["contract"] is None
-    wide = desk.run("zone add 6990 6976 --label wide").text.splitlines()  # edges in either order
-    assert wide[0] == "Z2 6976.00-6990.00 marked at 08:00 ET: pre-marked for today's session."
-    assert wide[1] == "Note: this zone is 14.00 pts tall. A zone that wide is hard to call a level."
+    wide = desk.run("zone add 6990 6976 --label wide")  # edges in either order
+    two = wide.record["zone_id"]
+    assert AUTO_ZONE_ID.fullmatch(two) and two != one
+    assert wide.text.splitlines()[0] == f"{two} 6976.00-6990.00 marked at 08:00 ET: pre-marked for today's session."
+    assert wide.text.splitlines()[1] == "Note: this zone is 14.00 pts tall. A zone that wide is hard to call a level."
     assert desk.run("zone list").text.splitlines() == [
-        "Z1 7010.00-7013.00 (pre-marked, marked Dec 21 08:00 ET)",
-        "Z2 6976.00-6990.00 wide (pre-marked, marked Dec 21 08:00 ET)",
+        f"{one} 7010.00-7013.00 (pre-marked, marked Dec 21 08:00 ET)",
+        f"{two} 6976.00-6990.00 wide (pre-marked, marked Dec 21 08:00 ET)",
     ]
 
 
@@ -99,11 +110,11 @@ def test_zone_ids_are_never_reused(desk):
 
 
 def test_a_zone_marked_after_the_close_is_for_the_next_session(desk):
-    marked = desk.at("15:00").run("zone add 7010 7013").text
-    assert marked == "Z1 7010.00-7013.00 marked at 15:00 ET, after the open. It counts as a level in the path " \
+    marked = desk.at("15:00").run("zone add 7010 7013 --id R1").text
+    assert marked == "R1 7010.00-7013.00 marked at 15:00 ET, after the open. It counts as a level in the path " \
                      "today and becomes usable as an entry zone from the next session."
-    weekend = desk.at("10:00", day="2026-12-26").run("zone add 6976 6980").text
-    assert weekend == "Z2 6976.00-6980.00 marked at 10:00 ET: pre-marked for the next session."
+    weekend = desk.at("10:00", day="2026-12-26").run("zone add 6976 6980 --id S1").text
+    assert weekend == "S1 6976.00-6980.00 marked at 10:00 ET: pre-marked for the next session."
     monday = desk.at("09:00", day="2026-12-28").run("zone list").text
     assert monday.count("pre-marked") == 2
 

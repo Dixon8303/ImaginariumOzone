@@ -101,7 +101,8 @@ def test_too_wide_for_what_is_left_of_the_daily_limit(desk):
     desk.lose("10:14", "10:20", price="7009.00", fees="2.50")   # -$28.75; $21.25 is left
     result = desk.at("10:40").check()
     assert result.headline == "NO TRADE — STOP TOO WIDE FOR WHAT IS LEFT OF THE DAILY LIMIT"
-    assert "$23.75 per contract against $21.25 left today (cap $25.00)" in result.detail(5)
+    # What is left of the daily limit pays for the estimated costs of a loss too.
+    assert "$28.75 per contract with estimated costs against $21.25 left today (cap $25.00)" in result.detail(5)
 
 
 def test_sizing_to_the_daily_limit_can_be_switched_off(desk):

@@ -79,11 +79,11 @@ You can send it in two parts. Send everything except the trigger candle as soon 
 The answer comes back in one of two shapes.
 
 ```text
-**TRADE VALID — SHORT 2 MES**
+**TRADE VALID — SHORT 1 MES**
 - Checklist: 5 of 5 PASS, 1:5.00 to the target
 - Entry 7003.75 | Stop 7008.50 (4.75 pts) | Target 6980.00
-- Size 2 MES: $47.50 at risk, limit $50.00
-- Skip any fill past 7003.50
+- Size 1 MES: $23.75 at risk, limit $40.00
+- Skip any fill past 7001.50
 - Place the hard stop with the entry order. No stop, no trade.
 - At +1R (6999.00): move the stop to entry
 - Note: estimated costs on a losing trade are $5.00 per contract, 21% of 1R; after costs the ratio is about 1:4.00.
@@ -92,13 +92,13 @@ The answer comes back in one of two shapes.
 
 ```text
 **NO TRADE — STOP TOO WIDE FOR RISK CAP**
-- 5. 1:3 R:R and size: FAIL - 1:1.93 to first zone in the way: S1 at 6980.00 (the plan needs 1:3); STOP TOO WIDE FOR RISK CAP: 12.25 pts is $61.25 per contract against a $50.00 cap
+- 5. 1:3 R:R and size: FAIL - 1:1.93 to first zone in the way: S1 at 6980.00 (the plan needs 1:3); STOP TOO WIDE FOR RISK CAP: 12.25 pts is $61.25 per contract against a $40.00 cap
 - PASS: 1, 2, 3, 4
 - Do not take this trade.
 - Check C-c4aa63 | 0 of 2 trades taken today
 ```
 
-The second answer is the same setup with the stop moved up to 7016.
+Both answers were made with the $40 cap from the first step. The second is the same setup with the stop moved up to 7016.
 
 NO TRADE is final for that setup. Changing a number to get a yes is the thing this tool exists to stop.
 
@@ -112,7 +112,9 @@ python3 -m futures_copilot enter --check C-3837bf --fill 7003.75
 
 It will ask whether your stop order is in the market. Make sure it is before you do anything else.
 
-If the day changed after the check (another trade, a new zone, a changed setting), the check no longer stands and the fill is refused. A fill that has already happened is then logged as unapproved (see below).
+If the day changed after the check, the check no longer stands and the fill is refused. That happens when a trade opened or closed after it, or when a zone marked in the trade's path or a rule tightened since then would change its answer, its size or its target. The command that made the change says so at once. A fill that has already happened is then logged as unapproved (see below).
+
+The entry is logged on the check's own stop and target. If your stop went in somewhere else, log the entry on the check, then log the stop where it really is with `stop --price 7009 --reason "placed late"`. A stop further away than the check's is recorded as widened.
 
 ### While the trade is open
 
@@ -134,6 +136,14 @@ If the candles are running fast toward your target, give it the high of the last
 python3 -m futures_copilot manage --price 6993 --behind 6996.50
 python3 -m futures_copilot stop --price 6996.75 --reason trail
 ```
+
+If price reached +1R and came back before you asked, give the best price it reached as well:
+
+```bash
+python3 -m futures_copilot manage --price 7001 --best 6999
+```
+
+The +1R is then recorded, and every answer after it tells you to move the stop to entry until you have.
 
 A stop only ever moves toward profit. If you move it the other way, log it anyway. It is recorded as a rule violation, and that is better than a journal that lies.
 
@@ -157,12 +167,12 @@ Stop. No new trades. Cancel any entry order that has not filled. A trade that is
 
 ```bash
 python3 -m futures_copilot debrief
-python3 -m futures_copilot review --grade A --adherence Y --note "Sent the check before the trigger candle had closed. Wait for the close."
+python3 -m futures_copilot review --trade T-3a91c2 --grade A --adherence Y --note "Sent the check before the trigger candle had closed. Wait for the close."
 python3 -m futures_copilot debrief --reconciled yes
 ```
 
-- `debrief` shows the day: checks run, trades taken, rules broken, reviews you still owe.
-- `review` grades each closed trade: setup grade A, B or C, whether you followed the rules (Y or N), and one thing to do better. The R-multiple is worked out for you.
+- `debrief` shows the day: checks run, trades taken, rules broken, reviews you still owe. Each review owed is printed as the command to type, with the trade's id.
+- `review` grades each closed trade: setup grade A, B or C, whether you followed the rules (Y or N), and one thing to do better. The R-multiple is worked out for you. A second review of the same trade replaces the first for the grade and the note, and says so. An N, once given, stays N.
 - `debrief --reconciled yes` records that the trades in the journal match your broker's statement for the day. If they do not match, log the missing trade first (below), then reconcile.
 
 A day with no trades is a good day. The debrief says so.
@@ -174,11 +184,14 @@ A day with no trades is a good day. The debrief says so.
 | OUTSIDE THE TRADING WINDOW | It is before 9:30 or after 11:30 New York time |
 | NO SESSION TODAY | Weekend or market holiday |
 | DAY LOCKED | Two trades taken, two losses in a row, the daily loss limit reached, or the journal restored today from a copy that could not be checked |
+| RESTORED: CONFIRM TODAY WITH THE BROKER | The journal was restored between 9:30 and 11:30 today. Nothing is approved until you have checked the day against your broker (below). |
 | POSITION ALREADY OPEN | You already have a trade on |
 | REVERSALS ONLY | The idea is a breakout or a continuation |
 | RISK CAP NOT SET | `max_risk` has not been set |
 | STOP TOO WIDE FOR RISK CAP | One contract with that stop risks more than your cap |
+| STOP TOO WIDE FOR WHAT IS LEFT OF THE DAILY LIMIT | After a loss, one contract with that stop, plus its estimated costs, would take the day past the loss limit |
 | ES LOCKED | ES is only allowed in phase `LIVE_EMINI` |
+| CONTRACT EXPIRED | The contract month on record has stopped trading. Record the next one. |
 | JOURNAL UNREADABLE | The journal file is damaged. Nothing is approved until it is restored. |
 | ENGINE ERROR | The engine met a case it was not written for. Nothing is approved on that answer. |
 
@@ -214,7 +227,15 @@ python3 -m futures_copilot journal tail -n 5
 python3 -m futures_copilot void X-73d922 --reason "typed the wrong exit price"
 ```
 
-A wrong entry or exit can be voided only after 11:30 that day. Voiding does not hide a broken rule: a stop moved the wrong way stays a violation, and the debrief lists every void with its reason.
+A wrong entry or exit can be voided only after 11:30 that day. Voiding does not hide a broken rule. A stop moved the wrong way stays a violation. A voided entry that had broken a rule still counts as a trade that did not follow the plan, in the debrief and in `stats`. The debrief lists every void with its reason.
+
+To put a voided trade back with the right numbers, log it again and name it, so it keeps what the first entry broke:
+
+```bash
+python3 -m futures_copilot enter --unapproved --backfill --at "2026-12-21 10:40" --direction long --fill 6990.25 --contracts 1 --stop 6985 --relogs T-3a91c2
+```
+
+An entry voided and logged again on the same check is linked to it without `--relogs`.
 
 ## Practising on old charts
 
@@ -239,22 +260,32 @@ python3 -m futures_copilot journal verify
 python3 -m futures_copilot journal export --out ~/Desktop/futures_journal_backup.txt
 ```
 
-Back that file up. If you lose it, the trade history and the statistics go with it. To put a backup back:
+Back that file up, somewhere outside this repository folder. If you lose it, the trade history and the statistics go with it. To put a backup back:
 
 ```bash
 python3 -m futures_copilot journal import ~/Desktop/futures_journal_backup.txt
 ```
 
-If the journal file is damaged, set it aside first. It is kept under a new name in the same folder, never deleted:
+If the journal file is damaged, set it aside first. It is kept under a new name in the same folder, never deleted, and the fresh journal records the move:
 
 ```bash
 python3 -m futures_copilot journal set-aside
 python3 -m futures_copilot journal import ~/Desktop/futures_journal_backup.txt
 ```
 
-A backup made with `journal export` carries its digest, so the restore is checked. A copy without one is restored too, but if that happens before 11:30 on a trading day, the day is locked.
+`journal set-aside` moves only a damaged journal. To move one that still reads, because a backup clashes with it, add `--readable`.
 
-When Claude runs in the cloud instead of on your Mac, the disk is wiped between sessions, so Claude keeps a copy of the journal in a private Google Sheet named `Futures Co-Pilot Journal` in your Drive and restores it at the start of each session. Leave that sheet alone: do not edit, sort or delete its rows. Every copy carries a fingerprint of the whole journal, and a restore is refused when the rows no longer match it. PLAYBOOK.md section 11 has the steps.
+A backup made with `journal export` carries its digest, so the restore is checked: a row changed or lost on the way is caught and nothing is imported. A copy without one is restored too, but if that happens before 11:30 on a trading day, the day is locked.
+
+The digest cannot know about anything written after the backup was made. So a restore made between 9:30 and 11:30 holds every approval until you have checked the day against your broker. Compare the broker's fills with `debrief`, log anything missing (see "Logging a trade you took without asking"), then:
+
+```bash
+python3 -m futures_copilot journal confirm --note "broker shows one MES short, stopped"
+```
+
+If the journal that was set aside showed more trades for today than the restored one holds, the confirmation is refused until they are logged.
+
+When Claude runs in the cloud instead of on your Mac, the disk is wiped between sessions, so Claude keeps a copy of the journal in a private Google Sheet named `Futures Co-Pilot Journal` in your Drive and restores it at the start of each session. Leave that sheet alone: do not edit, sort or delete its rows. Every copy carries a fingerprint of the whole journal, and a restore is refused when the rows no longer match it. A row Claude wrote but never copied to the sheet (a conversation cut off mid-trade, for example) is not in it, which is why a restore during the window asks for your word. PLAYBOOK.md section 11 has the steps.
 
 ## If something looks wrong
 
@@ -262,7 +293,9 @@ When Claude runs in the cloud instead of on your Mac, the disk is wiped between 
 |---|---|
 | `Cannot do that: ...` | The command was refused and nothing was written. The message says why. |
 | The time looks wrong | The clock is your computer's. Fix the computer's date and time. |
-| A price was refused | Prices move in steps of 0.25. 7003.80 is not a price MES trades at. |
+| A price was refused | Prices move in steps of 0.25. 7003.80 is not a price MES trades at. A comma is read only between thousands (7,003.75); 7003,75 is refused. |
+| `another command has held the journal` | Two commands ran at the same moment and one waited too long. Nothing was written. Run it again. |
+| `NO TRADE — RESTORED: CONFIRM TODAY WITH THE BROKER` | The journal was restored inside the window. Check the day against your broker, log anything missing, then `journal confirm --note "what the broker shows"`. |
 | `NO TRADE — JOURNAL UNREADABLE` | Run `python3 -m futures_copilot journal set-aside`, then import your backup (above). Do not trade until it reads. |
 | `the rows do not match the digest written with them` | The copy of the journal is damaged or incomplete, so it was not restored. Have Claude read the sheet again. If it still fails, check your broker's record of the day before any trade. |
 | `DAY LOCKED: the journal took in rows no digest vouches for` | The journal was restored from a copy that could not be checked. No more trades that day. The next session starts as normal. |

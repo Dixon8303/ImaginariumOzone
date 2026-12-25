@@ -402,7 +402,10 @@ operator's guide and `PLAYBOOK.md` the operating protocol.
   refuses rows that do not match it or that contradict a record already held. Rows no digest vouches
   for still import, but their settings, zones and removals count from the moment of the import, such
   an import locks a session day before the close, and every import leaves an `import` record that
-  cannot be voided. Do not weaken that check, and never commit the sheet's address.
+  cannot be voided. A digest cannot vouch for rows that never reached the mirror, so a restore made
+  inside the window holds every approval until the trader confirms the day against the broker
+  (`journal confirm`). Do not weaken that check, and never commit the sheet's address. The rows are
+  saved outside the repository (`~/.futures_copilot/`), never in the working tree.
 - **Exact arithmetic.** Prices are whole ticks and money is whole cents. No floats decide a verdict.
 - **Controls freeze at the open.** A change that loosens a rule waits for the next session; one
   that tightens applies at once. Do not add a path around this.

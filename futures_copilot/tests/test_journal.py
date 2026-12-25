@@ -654,7 +654,10 @@ def test_a_damaged_journal_is_set_aside_and_restored_from_its_mirror(ready, tmp_
     assert "The damaged journal is kept as" in moved.text
     kept = [path for path in ready.home.iterdir() if path.name.startswith("journal.damaged-")]
     assert len(kept) == 1 and stat.S_IMODE(os.stat(kept[0]).st_mode) == 0o600
-    assert not (ready.home / "journal.jsonl").exists()
+    # The fresh journal starts with the record of the move, so the day knows
+    # its count was rebuilt.
+    fresh = [json.loads(line) for line in (ready.home / "journal.jsonl").read_text().splitlines()]
+    assert [record["type"] for record in fresh] == ["set_aside"] and fresh[0]["file"] == kept[0].name
 
     restored = ready.run(f"journal import {backup}")
     assert "record(s) added" in restored.text
@@ -737,7 +740,12 @@ def test_a_restore_that_its_digest_vouches_for_keeps_every_time(desk, tmp_path):
     assert "DAY LOCKED" not in restored.text and "late" not in restored.record
     status = fresh.run("status").text
     assert "Zones (2)" in status and "pre-marked" in status and "DAY LOCKED" not in status
-    assert fresh.at("10:14", "2026-12-22").check().record["verdict"] == "TRADE"
+    # Restored inside the window: the rows cannot show what was never copied
+    # to the mirror, so approvals wait for the trader's word.
+    assert "RESTORED AT 09:40 ET, INSIDE THE WINDOW" in status
+    assert fresh.at("10:14", "2026-12-22").check().headline == "NO TRADE — RESTORED: CONFIRM TODAY WITH THE BROKER"
+    fresh.at("10:15", "2026-12-22").run("journal confirm --note 'broker shows no fills today'")
+    assert fresh.at("10:16", "2026-12-22").check().record["verdict"] == "TRADE"
 
 
 def test_the_record_of_an_import_cannot_be_voided(ready, tmp_path):

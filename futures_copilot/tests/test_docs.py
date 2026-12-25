@@ -132,7 +132,7 @@ def lines_without_ids(block: str):
 
 def test_the_readme_shows_the_engines_real_answers(tmp_path):
     valid, refused = sample_blocks()
-    desk = Desk(tmp_path).prepare().at("10:14")
+    desk = Desk(tmp_path).prepare("40").at("10:14")  # the cap the README's first step sets
     assert lines_without_ids(desk.check().brief) == lines_without_ids(valid)
     assert lines_without_ids(desk.check(stop="7016").brief) == lines_without_ids(refused)
 
