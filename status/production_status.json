@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-25T00:35:16Z",
+  "last_synced": "2026-12-25T01:35:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5378,7 +5378,7 @@
       "id": "EP102",
       "number": 102,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "approved",
       "stages": [
         {
           "name": "batch_primer",
@@ -5438,11 +5438,11 @@
         },
         {
           "name": "upload",
-          "status": "halted"
+          "status": "done"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-24T23:35:11Z"
+      "updated_at": "2026-12-25T01:35:09Z"
     },
     {
       "id": "EP103",
@@ -7963,7 +7963,7 @@
         },
         {
           "name": "shorts",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -7971,7 +7971,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-25T00:35:16Z"
+      "updated_at": "2026-12-25T01:35:10Z"
     },
     {
       "id": "EP140",
