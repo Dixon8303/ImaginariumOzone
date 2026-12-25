@@ -68,7 +68,7 @@ EP93,93,Unreleased episode,failed,generation,10,15,,,2026-12-17T05:35:10Z
 EP94,94,Unreleased episode,failed,storyboard,8,15,,,2026-12-19T01:05:20Z
 EP95,95,Unreleased episode,approved,audio_prod,10,15,,,2026-12-17T16:35:09Z
 EP96,96,Unreleased episode,failed,storyboard,8,15,,,2026-12-19T02:05:10Z
-EP97,97,Unreleased episode,review,upload,14,15,,,2026-12-25T12:05:11Z
+EP97,97,Unreleased episode,running,assembly,11,15,,,2026-12-25T19:06:34Z
 EP98,98,Unreleased episode,running,generation,10,15,,,2026-12-12T21:05:09Z
 EP99,99,Unreleased episode,approved,generation,10,15,,,2026-12-12T04:05:17Z
 EP100,100,Unreleased episode,running,generation,10,15,,,2026-12-13T04:05:10Z
@@ -116,4 +116,4 @@ EP142,142,Unreleased episode,running,generation,10,15,,,2026-12-25T15:35:10Z
 EP143,143,Unreleased episode,draft,batch_primer,0,15,,,2026-12-07T15:35:09Z
 EP144,144,Unreleased episode,running,generation,10,15,,,2026-12-12T23:35:11Z
 EP145,145,Unreleased episode,draft,batch_primer,0,15,,,2026-12-11T17:36:35Z
-_last_synced,,2026-12-25T15:35:10Z,,,,,,,
+_last_synced,,2026-12-25T19:06:37Z,,,,,,,
