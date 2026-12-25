@@ -35,9 +35,12 @@ REQUIRED_KEYS = ("v", "id", "type", "mode", "at", "wall", "session_date")
 DIGEST_LENGTH = 12  # hexadecimal characters of the SHA-256
 # One record must fit a spreadsheet cell of the mirror (50,000 characters)
 # with room to spare, so free text that would not fit is refused when written.
+MIRROR_CELL_CHARS = 50000
 MAX_RECORD_CHARS = 20000
-# An import record lists the settings and zones it brought in without a
-# digest; a restored journal of many years can hold tens of thousands.
+# Every record written now fits MAX_RECORD_CHARS: an import that brought in
+# thousands of records without a digest is written as several parts. An
+# earlier version wrote one import record up to this size, so a journal that
+# holds one still reads.
 MAX_IMPORT_RECORD_CHARS = 2_000_000
 
 # What a `void` record may cancel. Zones and settings are left out on purpose:
@@ -369,6 +372,10 @@ RULES: Dict[str, Dict[str, Tuple[bool, Callable]]] = {
         "matches": (True, lambda v, r: _bool(v)),
         "trades": (True, lambda v, r: _int(v) and v >= 0),
         "note": (True, lambda v, r: _text(v)),
+        # The ids of the day's records the broker check covered: a record of
+        # that day the journal takes in later, by any route, makes it stale.
+        "covered": (False, lambda v, r: isinstance(v, list) and all(isinstance(x, str) and ID.fullmatch(x)
+                                                                      for x in v)),
     },
     "void": {
         "target": (True, lambda v, r: _record_id(v) and v != r.get("id")),
@@ -376,6 +383,11 @@ RULES: Dict[str, Dict[str, Tuple[bool, Callable]]] = {
         "reason": (True, lambda v, r: _words(v)),
         # The rule breaks the target's trade showed when the void was written.
         "violations": (False, lambda v, r: _texts(v) and all(FLAG.fullmatch(x) for x in v)),
+        # The rule breaks other trades showed that the void takes away from
+        # them (a third trade of a day that becomes the second): they stay.
+        "cleared": (False, lambda v, r: isinstance(v, dict) and all(
+            _record_id(key) and _texts(flags) and all(FLAG.fullmatch(x) for x in flags)
+            for key, flags in v.items())),
     },
     "import": {
         "added": (True, lambda v, r: _int(v) and v >= 1),
@@ -392,6 +404,10 @@ RULES: Dict[str, Dict[str, Tuple[bool, Callable]]] = {
         # Records this journal already held that the imported rows lacked: a
         # mirror restored from those rows needs them copied to it.
         "kept": (False, lambda v, r: isinstance(v, list) and all(isinstance(x, str) and ID.fullmatch(x) for x in v)),
+        # One import written as several records, each small enough for a
+        # mirror cell: this record's place among them.
+        "part": (False, lambda v, r: isinstance(v, list) and len(v) == 2 and all(_int(x) for x in v)
+                 and 1 <= v[0] <= v[1]),
     },
     # A journal moved out of the way. The fresh journal starts with this record,
     # so the day knows its count was rebuilt.
@@ -541,13 +557,17 @@ def validate_together(records: Iterable[Dict], where: Callable[[int], str]) -> N
             if target["type"] not in LATE_TYPES:
                 raise RecordError(f"{where(index)} holds back {target_id}, a record of type {target['type']}: "
                                   "an import holds back only settings, zones, removals and checks")
+            if parse_iso(target["wall"]) > parse_iso(record["at"]):
+                raise RecordError(f"{where(index)} holds back {target_id}, which was written after the import")
         for target_id in record.get("unvouched_entries", []):
             target = by_id.get(target_id)
-            if target is not None and target["type"] != "entry":
+            if target is None:
+                continue
+            if target["type"] != "entry":
                 raise RecordError(f"{where(index)} names {target_id}, a record of type {target['type']}, as an "
                                   "entry that came without a digest")
             if parse_iso(target["wall"]) > parse_iso(record["at"]):
-                raise RecordError(f"{where(index)} holds back {target_id}, which was written after the import")
+                raise RecordError(f"{where(index)} names {target_id}, which was written after the import")
 
     exited: Dict[str, int] = {}
     for index, record in enumerate(listed):

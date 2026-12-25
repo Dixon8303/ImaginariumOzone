@@ -247,7 +247,7 @@ def test_a_trade_on_a_holiday_is_debriefed_and_can_be_reconciled(desk):
     desk.run(f"debrief --date {holiday} --reconciled yes")
     assert "reconciled against the broker: 1 of 1" in desk.run("stats").text
     refused = desk.at("12:00", "2027-01-16").run("debrief --date 2027-01-16 --reconciled yes", code=2)
-    assert "there was no session that day, and no trade is logged for it" in refused.text
+    assert "there was no session that day, and no fill or stop move is logged for it" in refused.text
 
 
 def test_the_countdown_to_the_next_open_is_right_across_a_change_of_clocks(desk):

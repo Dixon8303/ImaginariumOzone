@@ -465,13 +465,13 @@ def test_reconciling_the_journal_with_the_broker(ready):
     mismatch = ready.run('debrief --reconciled no --note "broker shows two fills"')
     assert mismatch.record["matches"] is False and mismatch.record["trades"] == 1
     assert "Reconciled with the broker: MISMATCH REPORTED" in mismatch.text
-    assert "Sessions with trades reconciled against the broker: 0 of 1" in ready.run("stats").text
+    assert "Days with fills reconciled against the broker: 0 of 1" in ready.run("stats").text
 
     ready.at("11:50").run("debrief --reconciled yes")
     text = ready.run("debrief").text
     assert "Reconciled with the broker: matches (recorded Mon 2026-12-21 11:50 ET" in text
     assert "Reconcile: compare" not in text
-    assert "Sessions with trades reconciled against the broker: 1 of 1" in ready.run("stats").text
+    assert "Days with fills reconciled against the broker: 1 of 1" in ready.run("stats").text
     assert "there was no session that day" in ready.at("08:00", day="2026-12-28").run(
         "debrief --date 2026-12-25 --reconciled yes", code=2).text
 
@@ -546,7 +546,9 @@ def test_replay_and_real_trading_never_mix(ready):
 
     assert "Trades: 0." in ready.run("debrief").text
     rehearsal = ready.run("debrief" + replay("12:00")).text
-    assert rehearsal.startswith("DEBRIEF Mon 2026-12-21  [REPLAY]") and "Trades: 2 | realized -$95.00" in rehearsal
+    # The first loss leaves $52.50 of the $100 limit: a second loss of 2 MES
+    # with its costs would not fit, so the second trade is sized at 1 MES.
+    assert rehearsal.startswith("DEBRIEF Mon 2026-12-21  [REPLAY]") and "Trades: 2 | realized -$71.25" in rehearsal
     assert "Reconcile" not in rehearsal
 
     stats = ready.run("stats").text
@@ -557,7 +559,8 @@ def test_replay_and_real_trading_never_mix(ready):
 
 def test_replay_cannot_change_settings_or_reconcile(ready):
     assert "real clock only" in ready.run("config set max_risk 20" + replay("10:00"), code=2).text
-    assert "real clock only" in ready.run("debrief --reconciled yes" + replay("12:00"), code=2).text
+    past = ' --replay --at "2026-12-18 12:00"'  # a replay time cannot be in the future
+    assert "real clock only" in ready.run("debrief --reconciled yes" + past, code=2).text
 
 
 def test_replay_reads_the_settings_as_they_stand_now(ready):

@@ -24,7 +24,7 @@ If your copy of the repository is in a different folder, use that folder in the 
 
 ## The first time
 
-Three things have to be set before it can approve anything. Each is one line.
+Set all three. Each is one line. Nothing is sized until `max_risk` is set.
 
 ```bash
 python3 -m futures_copilot config set phase DEMO
@@ -34,7 +34,7 @@ python3 -m futures_copilot config set contract MESH7
 
 - `phase` is `DEMO`, `LIVE_MICRO` or `LIVE_EMINI`.
 - `max_risk` is the most you will lose on one trade, in dollars. The plan says $20 to $50. Pick the number.
-- `contract` is the contract month you are trading. `status` tells you the current one.
+- `contract` is the contract month you are trading. `status` tells you the current one. Without it, a zone is taken to be on the front month of the day you marked it, so zones marked before a roll stop counting after it. With it, the engine also counts the days to expiry and warns in the roll week.
 
 Through Claude, say: "Phase demo, max risk 40 dollars, contract MESH7."
 
@@ -112,7 +112,7 @@ python3 -m futures_copilot enter --check C-3837bf --fill 7003.75
 
 It will ask whether your stop order is in the market. Make sure it is before you do anything else.
 
-If the day changed after the check, the check no longer stands and the fill is refused. That happens when a trade opened or closed after it, or when a zone marked in the trade's path or a rule tightened since then would change its answer, its size or its target. The command that made the change says so at once. A fill that has already happened is then logged as unapproved (see below).
+If the day changed after the check, the check no longer stands and the fill is refused. That happens when a trade opened or closed after it, or when a zone marked in the trade's path or a rule tightened since then would change its answer, its size or its target. The command that made the change says so at once, whatever the age of the check: `zone add`, `config set`, and the `enter` or `exit` of another trade. After a restore made during the window, a fill on a check also waits until you have confirmed the day with your broker (see "Where the journal lives"). A fill that has already happened is then logged as unapproved (see below).
 
 The entry is logged on the check's own stop and target. If your stop went in somewhere else, log the entry on the check, then log the stop where it really is with `stop --price 7009 --reason "placed late"`. A stop further away than the check's is recorded as widened.
 
@@ -239,7 +239,7 @@ An entry voided and logged again on the same check is linked to it without `--re
 
 ## Practising on old charts
 
-Bar replay in your charting platform, with the same rules and a clock you set yourself. Practice trades are kept apart from real ones.
+Bar replay in your charting platform, with the same rules and a clock you set yourself. Practice trades are kept apart from real ones. A practice time must be in the past.
 
 ```bash
 python3 -m futures_copilot zone add 7010 7013 --id R1 --replay --at "2026-11-10 08:00"
@@ -266,7 +266,7 @@ Back that file up, somewhere outside this repository folder. If you lose it, the
 python3 -m futures_copilot journal import ~/Desktop/futures_journal_backup.txt
 ```
 
-If the journal file is damaged, set it aside first. It is kept under a new name in the same folder, never deleted, and the fresh journal records the move:
+If the journal file is damaged, set it aside first. It is kept under a new name in the same folder, never deleted, and the fresh journal records the move and how many of the day's trades the old file showed:
 
 ```bash
 python3 -m futures_copilot journal set-aside
@@ -275,7 +275,11 @@ python3 -m futures_copilot journal import ~/Desktop/futures_journal_backup.txt
 
 `journal set-aside` moves only a damaged journal. To move one that still reads, because a backup clashes with it, add `--readable`.
 
+If the old file showed more trades for that day than the restored journal holds, the day is locked and `status` and `debrief` say how many are missing, at any hour. Log each one as it happened, from your broker's fills (see "Logging a trade you took without asking"). On the cloud the set-aside file does not outlast the session, so the broker's record is the one to use.
+
 A backup made with `journal export` carries its digest, so the restore is checked: a row changed or lost on the way is caught and nothing is imported. A copy without one is restored too, but if that happens before 11:30 on a trading day, the day is locked.
+
+A copy that lost its newest rows is not caught: it looks exactly like an older backup. After every restore, look at what `status`, `config show` and `zone list` show (your cap, phase, contract and zones) and at the time of the newest row restored, and put back anything you changed or traded after it.
 
 The digest cannot know about anything written after the backup was made. So a restore made between 9:30 and 11:30 holds every approval until you have checked the day against your broker. Compare the broker's fills with `debrief`, log anything missing (see "Logging a trade you took without asking"), then:
 
@@ -283,7 +287,7 @@ The digest cannot know about anything written after the backup was made. So a re
 python3 -m futures_copilot journal confirm --note "broker shows one MES short, stopped"
 ```
 
-If the journal that was set aside showed more trades for today than the restored one holds, the confirmation is refused until they are logged.
+If the journal that was set aside showed more trades for today than the restored one holds, the confirmation is refused until they are logged. A confirmation typed in the same second as the restore is refused too: type it again.
 
 When Claude runs in the cloud instead of on your Mac, the disk is wiped between sessions, so Claude keeps a copy of the journal in a private Google Sheet named `Futures Co-Pilot Journal` in your Drive and restores it at the start of each session. Leave that sheet alone: do not edit, sort or delete its rows. Every copy carries a fingerprint of the whole journal, and a restore is refused when the rows no longer match it. A row Claude wrote but never copied to the sheet (a conversation cut off mid-trade, for example) is not in it, which is why a restore during the window asks for your word. PLAYBOOK.md section 11 has the steps.
 

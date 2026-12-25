@@ -128,11 +128,28 @@ def digest(records: Iterable[Dict]) -> str:
     return hashlib.sha256("\n".join(lines).encode("ascii")).hexdigest()[:DIGEST_LENGTH]
 
 
+# A record that breaks a check in a way the checks did not foresee is as
+# untrustworthy as one they name: the journal answers unreadable, never with a
+# traceback, so `journal set-aside` can still move it.
+UNFORESEEN = (TypeError, KeyError, ValueError, AttributeError, IndexError, OverflowError, RecursionError)
+
+
 def _validate(record, where: str) -> Dict:
     try:
         return validate(record, where)
     except RecordError as error:
         raise JournalError(str(error)) from None
+    except UNFORESEEN as error:
+        raise JournalError(f"{where} cannot be checked ({type(error).__name__})") from None
+
+
+def _validate_together(records: List[Dict], where) -> None:
+    try:
+        validate_together(records, where)
+    except RecordError as error:
+        raise JournalError(str(error)) from None
+    except UNFORESEEN as error:
+        raise JournalError(f"the journal's records cannot be checked together ({type(error).__name__})") from None
 
 
 class Journal:
@@ -161,10 +178,7 @@ class Journal:
             raise JournalError(f"journal cannot be read: {error}") from None
         except UnicodeDecodeError:
             raise JournalError("the journal holds bytes that are not text") from None
-        try:
-            validate_together(records, lambda index: f"journal line {index + 1}")
-        except RecordError as error:
-            raise JournalError(str(error)) from None
+        _validate_together(records, lambda index: f"journal line {index + 1}")
         return records
 
     @contextlib.contextmanager
@@ -252,11 +266,8 @@ class Journal:
             elif known != line:
                 raise JournalError(f"{where} carries the id {record['id']} of a record that says something else")
         together = current + fresh
-        try:
-            validate_together(together, lambda index: (
-                f"journal line {index + 1}" if index < len(current)
-                else f"imported record {fresh[index - len(current)]['id']}"))
-        except RecordError as error:
-            raise JournalError(str(error)) from None
+        _validate_together(together, lambda index: (
+            f"journal line {index + 1}" if index < len(current)
+            else f"imported record {fresh[index - len(current)]['id']}"))
         self.append_all(fresh)
         return fresh

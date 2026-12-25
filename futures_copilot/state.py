@@ -30,10 +30,11 @@ from .config import (
     PHASE_INSTRUMENTS,
     STOP_ANCHORS,
 )
+from . import contracts
 from .journal import iso, parse_iso
 from .market_calendar import ET, is_session_day, session_at, window_bounds
 from .schema import CONTROL_TYPES, VOIDABLE  # noqa: F401  (VOIDABLE is re-exported)
-from .sizing import favour
+from .sizing import favour, round_trip_cost_cents
 from .ticks import to_ticks, usd_str
 
 # MES and ES share one price grid, so prices that belong to no instrument
@@ -177,11 +178,20 @@ class Zone:
     registered_at: datetime
     removed_at: Optional[datetime] = None
     contract: Optional[str] = None  # the contract month it was marked on
+    # Marked while no contract month was on record: the front month of the
+    # day it was marked, the contract its chart most likely showed.
+    assumed_contract: Optional[str] = None
 
     def on_contract(self, contract: Optional[str]) -> bool:
         """False only when both sides are known and differ: a zone marked on
-        another contract month is a level at the wrong price."""
-        return self.contract is None or contract is None or self.contract == contract
+        another contract month is a level at the wrong price. `contract` is
+        None on the replay clock, which says nothing about contract months."""
+        mine = self.contract or self.assumed_contract
+        return mine is None or contract is None or mine == contract
+
+    @property
+    def marked_on(self) -> Optional[str]:
+        return self.contract or self.assumed_contract
 
     def registered(self, now: datetime) -> bool:
         return self.registered_at <= now
@@ -609,6 +619,8 @@ def build_state(records: List[Dict], *, carry: bool = True) -> State:
                 mode=mode,
                 registered_at=at,
                 contract=record.get("contract"),
+                assumed_contract=(None if record.get("contract") or mode != "live"
+                                  else contracts.front(parse_iso(record["at"]).astimezone(ET).date())),
             ))
             zone_index.setdefault((mode, record["zone_id"].lower()), []).append(zones[-1])
 
@@ -766,6 +778,10 @@ def _carry_voided_violations(state: State, voids: Dict[str, Dict], admitted: Set
             recorded = shown.violations if shown is not None else []
         # The voided record's own flags stay too, whatever the void says.
         carried.setdefault(target["trade_id"], set()).update(list(recorded) + list(target.get("flags", [])))
+        # So do the rule breaks the other trades of those days showed when the
+        # void was written: a void cannot make a third trade the second.
+        for other, flags in void.get("cleared", {}).items():
+            carried.setdefault(other, set()).update(flags)
 
     entries = {record["trade_id"]: record for record in state.records if record["type"] == "entry"}
     for trade_id, flags in list(carried.items()):
@@ -774,21 +790,39 @@ def _carry_voided_violations(state: State, voids: Dict[str, Dict], admitted: Set
             trade.carried_flags = sorted(set(trade.carried_flags) | flags)
 
     # Voided entries, oldest first, so a chain (void, relog, void, relog) ends
-    # on the trade that stands.
+    # on the trade that stands: what a voided entry carried passes to the
+    # entry that logs it again, and on from there while that one is voided too.
     voided_entries = sorted((entries[trade_id] for trade_id in entries
                              if entries[trade_id]["id"] in voids and trade_id not in state.trades),
                             key=_by_wall)
+    by_relogs: Dict[str, List[Dict]] = {}
+    by_check: Dict[str, List[Dict]] = {}
+    for record in entries.values():
+        if record.get("relogs"):
+            by_relogs.setdefault(record["relogs"], []).append(record)
+        if record.get("check_id"):
+            by_check.setdefault(record["check_id"], []).append(record)
+    passed: Dict[str, Set[str]] = {}  # a voided entry's trade id -> what its predecessors carried
+    passed_n: Set[str] = set()
     for entry in voided_entries:
         trade_id = entry["trade_id"]
-        flags = set(carried.get(trade_id, set())) | set(entry.get("flags", []))
-        owned = trade_id in admitted
-        heir = next((trade for trade in state.trades.values()
-                     if trade.mode == entry["mode"] and (
-                         trade.relogs == trade_id
-                         or (entry.get("check_id") and trade.check_id == entry.get("check_id")))), None)
-        if heir is not None:
+        flags = set(carried.get(trade_id, set())) | set(entry.get("flags", [])) | passed.get(trade_id, set())
+        owned = trade_id in admitted or trade_id in passed_n
+        links = by_relogs.get(trade_id, []) + (by_check.get(entry["check_id"], []) if entry.get("check_id") else [])
+        links = [record for record in links if record["mode"] == entry["mode"] and record["id"] != entry["id"]]
+        standing = sorted((state.trades[record["trade_id"]] for record in links if record["trade_id"] in state.trades),
+                          key=lambda trade: trade.order)
+        if standing:
+            heir = standing[0]
             heir.carried_flags = sorted(set(heir.carried_flags) | flags)
             heir.admitted_n = heir.admitted_n or owned
+            continue
+        later = sorted((record for record in links
+                        if record["id"] in voids and _by_wall(record) > _by_wall(entry)), key=_by_wall)
+        if later:
+            passed.setdefault(later[0]["trade_id"], set()).update(flags)
+            if owned:
+                passed_n.add(later[0]["trade_id"])
             continue
         if flags or owned:
             void = voids[entry["id"]]
@@ -1013,10 +1047,18 @@ class DayState:
     consecutive_losses: int
     week_trades: int
     lock_reasons: List[str]
-    budget_cents: Optional[int] = None  # what is left of the daily loss limit
+    budget_cents: Optional[int] = None  # what is left of the daily loss limit, net of open risk
     # A restore made inside today's window, not yet confirmed against the
     # broker: until it is, the journal may lack the day's newest records.
     unconfirmed_restore: Optional[datetime] = None
+    # What the open trades would lose, with costs, if each were stopped now.
+    open_risk_cents: int = 0
+    # Open trades whose stop is not recorded: their risk is not known.
+    open_without_stop: List["Trade"] = field(default_factory=list)
+    # Trades a journal set aside today showed opened today that this journal
+    # does not hold, and the file that showed them.
+    missing_trades: int = 0
+    missing_from: Optional[str] = None
 
     def risk_budget(self, cap: Optional[int], size_to_daily_limit: bool) -> Optional[int]:
         """The most the next trade may risk: the cap, or less when the daily
@@ -1036,9 +1078,52 @@ class DayState:
         return bool(self.lock_reasons)
 
 
+def open_risk(trades: List[Trade], now: datetime, settings: Optional[Settings]) -> Tuple[int, List[Trade]]:
+    """What the open trades would lose if each were stopped now at the stop in
+    force: the distance from the entry to the stop on the losing side, on the
+    contracts still open, and, with the settings, both commissions and one
+    tick of slippage per contract (the entry's slippage is in its fill). A
+    stop past the entry adds nothing. Trades with no stop recorded are
+    returned apart: their risk is not known."""
+    total, unknown = 0, []
+    for trade in trades:
+        stop, left = trade.stop_at(now), trade.remaining(now)
+        if stop is None:
+            unknown.append(trade)
+            continue
+        loss_ticks = max(0, favour(trade.direction, trade.entry) - favour(trade.direction, stop))
+        total += loss_ticks * left * trade.inst.tick_value_cents
+        if settings is not None:
+            total += left * round_trip_cost_cents(trade.inst, settings.commission_side_cents(trade.instrument),
+                                                  settings.slippage_ticks, 1)
+    return total, unknown
+
+
+def missing_trades(state: State, mode: str, session_date: str, now: datetime) -> Tuple[int, Optional[str]]:
+    """How many more trades opened on a day a journal set aside that day
+    showed than this journal accounts for, and the file that showed the most.
+    An entry of that day counts whether it stands or was voided: logging a
+    trade the old file held and voiding it, with its reason, accounts for it
+    on the record, and an entry can be voided only after its session."""
+    if mode != "live":
+        return 0, None
+    shown, name = 0, None
+    for record in state.restores:
+        if (record["type"] == "set_aside" and record["session_date"] == session_date
+                and parse_iso(record["at"]) <= now and record.get("day_trades", 0) > shown):
+            shown, name = record["day_trades"], record["file"]
+    if not shown:
+        return 0, None
+    held = sum(1 for record in state.records
+               if record["type"] == "entry" and record["mode"] == mode and record["session_date"] == session_date)
+    return max(0, shown - held), (name if shown > held else None)
+
+
 def day_state(state: State, *, mode: str, session_date: str, now: datetime,
-              max_risk_cents: Optional[int]) -> DayState:
-    """The day's counters as they stood at `now`."""
+              max_risk_cents: Optional[int], settings: Optional[Settings] = None) -> DayState:
+    """The day's counters as they stood at `now`. With the settings, the
+    estimated costs of stopping the open trades come off what is left of the
+    daily limit too."""
     mine = state.trades_in(mode)
     # Trades count on the day they were opened; profit and loss on the day the
     # exit was filled, so a trade held overnight and stopped out in the morning
@@ -1058,7 +1143,11 @@ def day_state(state: State, *, mode: str, session_date: str, now: datetime,
     budget = None
     if len(todays) >= MAX_TRADES_PER_DAY:
         reasons.append(f"{len(todays)} of {MAX_TRADES_PER_DAY} trades taken")
-    if mode == "live":
+    missing, missing_from = missing_trades(state, mode, session_date, now)
+    if missing:
+        reasons.append(f"the journal set aside today ({missing_from}) showed {missing} more trade(s) opened today "
+                       "than this one holds: log each as it happened")
+    if mode == "live" and is_session_day(date.fromisoformat(session_date)):
         close = window_bounds(date.fromisoformat(session_date))[1]
         for record in state.imports:
             made = parse_iso(record["at"])
@@ -1069,9 +1158,13 @@ def day_state(state: State, *, mode: str, session_date: str, now: datetime,
                 break
     if run >= MAX_CONSECUTIVE_LOSSES:
         reasons.append(f"{run} consecutive losses")
+    still_open = state.open_trades(mode, now)
+    at_risk, no_stop = open_risk(still_open, now, settings)
     if max_risk_cents:
         limit = DAILY_LOSS_MULTIPLE * max_risk_cents
-        budget = limit + realized
+        # An open trade's loss to its stop is booked the day it is stopped:
+        # the next trade is sized as if it already had been.
+        budget = limit + realized - at_risk
         if realized <= -limit:
             reasons.append(f"daily loss limit hit ({usd_str(realized)} against -{usd_str(limit)})")
 
@@ -1079,13 +1172,17 @@ def day_state(state: State, *, mode: str, session_date: str, now: datetime,
         mode=mode,
         session_date=session_date,
         trades=todays,
-        open_trades=state.open_trades(mode, now),
+        open_trades=still_open,
         realized_cents=realized,
         consecutive_losses=run,
         week_trades=week_trades,
         lock_reasons=reasons,
         budget_cents=budget,
         unconfirmed_restore=unconfirmed_restore(state, session_date, now) if mode == "live" else None,
+        open_risk_cents=at_risk,
+        open_without_stop=no_stop,
+        missing_trades=missing,
+        missing_from=missing_from,
     )
 
 

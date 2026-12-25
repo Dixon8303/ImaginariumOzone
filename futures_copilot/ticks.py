@@ -22,7 +22,7 @@ class PriceError(ValueError):
 # Commas are read only as thousands separators: 7,003.75. A decimal comma
 # (7003,75) or a comma struck for the point would otherwise make a number a
 # hundred times too large, so anything else with a comma in it is refused.
-THOUSANDS = re.compile(r"[+-]?\d{1,3}(?:,\d{3})+(?:\.\d*)?")
+THOUSANDS = re.compile(r"[+-]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?")  # no group of thousands starts with 0
 LONGEST_NUMBER = 40  # characters; far more than any price or amount needs
 
 

@@ -219,6 +219,20 @@ def standing_blocks(settings: Settings, session: Session, day: DayState, events:
     return found
 
 
+def contract_in_force(settings: Settings, day) -> str:
+    """The contract month zones are measured against: the one on record, or
+    else the front month of the day."""
+    return settings.contract or contracts.front(day)
+
+
+def zone_contract_text(zone: Zone, symbol: str) -> str:
+    """Where a zone was marked, for a zone that is on another contract month."""
+    if zone.contract:
+        return f"was marked on {contracts.code(symbol, zone.contract)}"
+    return (f"was marked while {contracts.code(symbol, zone.marked_on)} was the front month and no contract "
+            "month was on record")
+
+
 class _Gate:
     """One evaluation. Holds the pieces the five criteria share."""
 
@@ -242,6 +256,9 @@ class _Gate:
         self.budget: Optional[int] = day.risk_budget(settings.max_risk_cents, settings.size_to_daily_limit)
         self.cost_in_risk = 0
         self.daily_reserve = False
+        # The contract month the zones are measured against: the one on
+        # record, or else the front month of the session.
+        self.contract = contract_in_force(settings, session.session_date)
 
     # helpers -----------------------------------------------------------
 
@@ -332,9 +349,9 @@ class _Gate:
             return FAIL, (f"{band} is {side} the entry {self.p(s.entry)}, in the trade's path: a level "
                           "the trade has still to cross, not the zone it turned at")
         self.entry_zone = zone
-        if not zone.on_contract(self.settings.contract):
-            return FAIL, (f"{band} was marked on {contracts.code(s.instrument, zone.contract)}, not the current "
-                          f"{contracts.code(s.instrument, self.settings.contract)}: mark it again on this contract")
+        if not zone.on_contract(self.contract):
+            return FAIL, (f"{band} {zone_contract_text(zone, s.instrument)}, not the current "
+                          f"{contracts.code(s.instrument, self.contract)}: mark it again on this contract")
         marked = zone.registered_at.astimezone(ET)
         when = f"marked {marked:%b %d %H:%M} ET"
         if not zone.premarked(self.session.open_at):
@@ -485,7 +502,7 @@ class _Gate:
         for zone in self.zones:
             if zone is self.entry_zone or not zone.is_obstacle(now, open_at):
                 continue
-            if not zone.on_contract(self.settings.contract):
+            if not zone.on_contract(self.contract):
                 continue  # reported separately: a level at the wrong price
             near, far = sorted((self.f(zone.low), self.f(zone.high)))
             if far <= here:
@@ -502,7 +519,7 @@ class _Gate:
         now, open_at = self.session.now, self.session.open_at
         return [zone for zone in self.zones
                 if zone is not self.entry_zone and zone.is_obstacle(now, open_at)
-                and not zone.on_contract(self.settings.contract)]
+                and not zone.on_contract(self.contract)]
 
     def anchor_field(self) -> str:
         """The input the stop_anchor setting measures the stop against."""
@@ -566,15 +583,24 @@ class _Gate:
                     target = s.target
                     self.target_from = f"stated target, inside {where}"
 
-        # When what is left of the daily limit, not the cap, sets the size, the
-        # estimated costs of a loss come out of it too: a stop filled at its
-        # price must leave the day inside the limit once the fees are booked.
-        self.daily_reserve = bool(cap and budget is not None and budget < cap)
+        # Once the day has booked a loss or holds an open trade, a trade whose
+        # loss at the size the cap allows would not fit in what is left of the
+        # daily limit with its estimated costs has the costs taken out of its
+        # size: a stop filled at its price must leave the day inside the limit
+        # once the fees are booked. That is so whenever less than the cap is
+        # left, and also when a little more is. The day's first trade is sized
+        # by the plan's formula alone.
+        probe = compute(inst, s.direction, s.entry, s.stop, None, None)
+        loss_cost = estimate_costs(
+            inst, probe, settings.commission_side_cents(inst.symbol), settings.slippage_ticks).loss_cents
+        left = self.day.budget_cents if settings.size_to_daily_limit else None
+        per_at_cap = probe.risk_per_contract_cents + (loss_cost if settings.size_includes_costs else 0)
+        at_cap = budget // per_at_cap if budget and per_at_cap > 0 else 0
+        spent = cap is not None and left is not None and left < DAILY_LOSS_MULTIPLE * cap
+        self.daily_reserve = bool(cap and budget is not None and left is not None and (
+            budget < cap or (spent and at_cap * (probe.risk_per_contract_cents + loss_cost) > left)))
         if settings.size_includes_costs or self.daily_reserve:
-            probe = compute(inst, s.direction, s.entry, s.stop, None, None)
-            self.cost_in_risk = estimate_costs(
-                inst, probe, settings.commission_side_cents(inst.symbol), settings.slippage_ticks
-            ).loss_cents
+            self.cost_in_risk = loss_cost
         sizing = compute(inst, s.direction, s.entry, s.stop, target, budget, cost_in_risk_cents=self.cost_in_risk)
         held = False
         if settings.max_contracts and sizing.contracts > settings.max_contracts:
@@ -598,9 +624,10 @@ class _Gate:
             if cap // per_cap >= 1:
                 self.too_wide = "daily"
                 with_costs = " with estimated costs" if self.cost_in_risk else ""
+                shown = max(0, left) if left is not None else budget
                 failures.append(
                     f"STOP TOO WIDE FOR WHAT IS LEFT OF THE DAILY LIMIT: {self.pts(sizing.stop_ticks)} pts is "
-                    f"{usd_str(per)} per contract{with_costs} against {usd_str(budget)} left today "
+                    f"{usd_str(per)} per contract{with_costs} against {usd_str(shown)} left today "
                     f"(cap {usd_str(cap)})")
             else:
                 self.too_wide = "cap"
@@ -689,7 +716,7 @@ class _Gate:
             if share > RISK_OF_BALANCE_WARN:
                 self.advisories.append(
                     f"the risk cap is {float(share) * 100:.1f}% of the stated balance")
-        tracked = settings.contract or contracts.front(session.session_date)
+        tracked = contract_in_force(settings, session.session_date)
         if (session.now < contracts.expiry_moment(tracked)
                 and contracts.in_roll_window(tracked, session.session_date)):
             symbol = self.s.instrument

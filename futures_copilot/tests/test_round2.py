@@ -27,7 +27,7 @@ def test_a_comma_or_underscore_typed_for_the_point_is_not_a_price(typed):
         to_ticks(typed, MES)
 
 
-@pytest.mark.parametrize("typed", ["37,50", "2,50", "1_000"])
+@pytest.mark.parametrize("typed", ["37,50", "2,50", "1_000", "0,500", "00,500", "0,125"])
 def test_a_comma_typed_for_the_point_is_not_an_amount(typed):
     with pytest.raises(PriceError):
         usd_to_cents(typed, "max_risk")
@@ -37,6 +37,7 @@ def test_thousands_separators_still_read():
     assert to_ticks("7,003.75", MES) == 28015
     assert to_ticks("$7,003.75", MES) == 28015
     assert usd_to_cents("1,250.00") == 125000
+    assert usd_to_cents("12,345") == 1234500 and usd_to_cents("100,000") == 10000000
 
 
 def test_a_stray_digit_far_past_the_point_is_never_rounded_away():
@@ -167,9 +168,12 @@ def test_a_large_copy_of_the_journal_restores(desk, tmp_path):
     desk.at("12:00", "2026-12-26")
     result = desk.run(f"journal import {copy}")
     assert "2000 record(s) added" in result.text
-    assert result.written[-1]["type"] == "import"
-    assert len(result.written[-1]["late"]) == 2000
-    assert "Journal: 2001 records" in desk.run("journal verify").text
+    # The record of the import is written in parts, each small enough for one
+    # cell of the mirror (RESTORE3-5).
+    traces = [record for record in result.written if record["type"] == "import"]
+    assert len(traces) == 2 and [trace["part"] for trace in traces] == [[1, 2], [2, 2]]
+    assert sum(len(trace["late"]) for trace in traces) == 2000
+    assert "Journal: 2002 records" in desk.run("journal verify").text
 
 
 # --- the command line (JIO2-7, event --id) ----------------------------------
@@ -792,7 +796,12 @@ def test_setting_a_journal_aside_inside_the_window_counts_as_a_restore(ready, tm
     moved = ready.at("10:25").run("journal set-aside --readable")
     assert "RESTORED AT 10:25 ET, INSIDE THE WINDOW" in moved.text
     ready.run(f"journal import {backup}")
-    assert ready.at("10:30").check().headline == "NO TRADE — RESTORED: CONFIRM TODAY WITH THE BROKER"
+    answer = ready.at("10:30").check()
+    # The loss went with the file set aside: the day stays locked until it is
+    # logged again, and the restore waits for the trader's word.
+    assert answer.headline == "NO TRADE — DAY LOCKED"
+    assert "showed 1 more trade(s) opened today than this one holds" in answer.text
+    assert "RESTORED AT 10:25 ET, INSIDE THE WINDOW" in ready.run("status").text
 
 
 def test_a_restore_before_the_open_says_how_old_its_newest_row_is(desk, tmp_path):

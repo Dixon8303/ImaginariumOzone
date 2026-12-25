@@ -404,7 +404,8 @@ operator's guide and `PLAYBOOK.md` the operating protocol.
   an import locks a session day before the close, and every import leaves an `import` record that
   cannot be voided. A digest cannot vouch for rows that never reached the mirror, so a restore made
   inside the window holds every approval until the trader confirms the day against the broker
-  (`journal confirm`). Do not weaken that check, and never commit the sheet's address. The rows are
+  (`journal confirm`). Nor can it tell a copy that lost its newest rows from an older one, so
+  every restore ends with the co-pilot reading the settings and zones back to the trader. Do not weaken that check, and never commit the sheet's address. The rows are
   saved outside the repository (`~/.futures_copilot/`), never in the working tree.
 - **Exact arithmetic.** Prices are whole ticks and money is whole cents. No floats decide a verdict.
 - **Controls freeze at the open.** A change that loosens a rule waits for the next session; one
