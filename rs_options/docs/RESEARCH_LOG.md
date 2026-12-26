@@ -2787,3 +2787,44 @@ exactly this mechanism, and the forward record's split at
 registered minutes after the audit landed, still calls it uncommitted;
 a dated note under that entry records the correction without rewriting
 it.
+
+## 2026-12-20 — H-30 survives (not distinguishable from zero); H-31 and H-32 fail
+
+The realism study ran on Actions (run 50186807282, 2026-12-17, 13
+minutes; report committed by the bot as d3068a8, byte-identical to
+`docs/reports/realism_study.txt` on main). Verdicts are recorded under
+each entry in PREREGISTERED.md. In short:
+
+- **H-30, the doctrine with stops live from the entry day: SURVIVES,
+  not distinguishable from zero.** +0.090R net per trade at n = 2,483,
+  t = 1.87, positive in 12 of 18 years. That is now the planning number,
+  replacing the +0.12R gross baseline. On a typical 4-6% stop it is
+  roughly +0.4% to +0.5% per trade before slippage beyond 5 bp. An edge
+  may be there, but this sample cannot separate it from zero.
+- **H-24 alone: SURVIVES, not distinguishable from zero** (+0.114R,
+  t = 1.65). Its activation block is lifted; activating it is the
+  operator's call.
+- **H-31, the trailing "let winners run" exit: FAILED.** It looked
+  better raw (+0.147R against +0.099R), but once its longer holds are
+  charged at the control's own daily rate the difference is -0.018R
+  (t = -0.64). The extra came from holding the market longer, not from
+  the exit. 10%-plus winners: 9.3% of runner trades against 8.3%.
+- **H-32, a stop at least 2 ATR away: FAILED.** Stopped out a little
+  less often (36% against 40% of trades), earned no more per trade
+  (+0.720% against +0.701%; time-adjusted -0.034%, t = -0.82).
+
+Answers to the operator's two questions, on 18 years of out-of-sample
+history: neither a wider stop nor a trailing exit improves this
+doctrine; the stops are not the problem, and 10-15% trades happen about
+one time in twelve under either exit.
+
+**Main's history was overwritten on 2026-12-19.** At 05:05 UTC a push
+replaced main's tip 7eeb58d8 (2,690 commits) with 8ebdfb78, a parentless
+commit holding the same files, labelled "sync: production status from
+studio". `backend/services/status_sync.py` cannot do this (it commits
+through the Contents API, always on top of the branch), so the writer is
+another process on the studio Mac. Nothing in the files was lost, and the
+old history is still on GitHub. A no-change merge commit that re-attaches
+it to main is proposed alongside this entry. Until it lands, the
+registration-before-implementation evidence for every entry (e.g.
+8f372327 before b6b10def for H-30 to H-32) lives only outside main.

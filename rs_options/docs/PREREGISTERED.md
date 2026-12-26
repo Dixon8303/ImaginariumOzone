@@ -496,6 +496,22 @@ stop legs ended unfilled on the day the entry filled. The other two
 (AAPL 2026-10-01, UNH 2026-11-17) were real stop-outs. The frozen text
 above is not rewritten.
 
+**Verdict (2026-12-20). FAILED by the registered criterion.** One
+continuous run, fixed test years 2009-2026, net at 5 bp (Actions run 50186807282 (2026-12-17 23:50 to 2026-12-18 00:03 UTC), report committed by the bot as d3068a8, `docs/reports/realism_study.txt`):
+
+    variant (2-ATR floor)    n=2,489  +0.720%/trade  total +1,791.9%  win rate 49%
+    control (doctrine stop)  n=2,575  +0.701%/trade  total +1,804.3%  win rate 47%
+
+Clause 1 missed: +0.720% against the required control +0.20pp (+0.901%).
+Clause 2 missed: total +1,791.9% against +1,804.3%. Clause 3 missed: per
+position-day +0.0570% against +0.0589%. Clause 4 missed: time-adjusted
+paired difference -0.034% on 2,460 pairs, t = -0.82. Clause 5 met
+(positive in 9 of 18 judged windows). Clause 6 met. No trade was
+quarantined and no pair removed. The wider stop was hit a little less
+often (36% of trades against 40%) and earned no more per trade. Stop
+placement stays as it is (context, never criteria: average stop
+distance 6.42% against 5.99%; worst trade -23.6% in both arms).
+
 ---
 
 ## H-31 — Letting winners run: a 10-bar-low trailing exit
@@ -719,6 +735,24 @@ they are.
 **Run.** As H-30 states it.
 
 **Status:** OPEN — registered, implementation and study to follow.
+
+**Verdict (2026-12-20). FAILED by the registered criterion.** One
+continuous run, fixed test years 2009-2026, net at 5 bp (Actions run 50186807282 (2026-12-17 23:50 to 2026-12-18 00:03 UTC), report committed by the bot as d3068a8, `docs/reports/realism_study.txt`):
+
+    runner (10-bar trail)     n=2,247  +0.147R  total +330.6R  per position-day +0.0089R
+    control (+3R / 15 bars)   n=2,575  +0.099R  total +254.3R  per position-day +0.0083R
+
+Clause 1 missed: +0.147R against the required control +0.05R (+0.149R).
+Clauses 2 and 3 met. Clause 4 missed: time-adjusted paired difference
+-0.018R on 2,142 pairs, t = -0.64. Clause 5 missed: positive in 7 of 18
+judged windows; pooled 2009-2020 -0.066R. Clause 6 met. No trade was
+quarantined. The raw paired difference was +0.037R (t = +1.37): what the
+runner gained over the control is what its longer holds earned from the
+market's drift, the case the time adjustment exists for. The exit
+doctrine stays +3R / 15 bars. Context, never criteria: trades ending at
+or above +10% were 9.3% of the runner's and 8.3% of the control's; the
+runner's win rate was 40% against 47%, and it held 8.2 positions open on
+average against the live book's 8.
 
 ---
 
@@ -976,6 +1010,33 @@ assembled from partial output, and no registered figure is dropped to
 fit a timer.
 
 **Status:** OPEN — registered, implementation and study to follow.
+
+**Verdict (2026-12-20). PRIMARY: SURVIVES — not distinguishable from
+zero. SECONDARY (H-24): SURVIVES — not distinguishable from zero.**
+House per-year windows, fixed test years 2009-2026, net at 5 bp (Actions run 50186807282 (2026-12-17 23:50 to 2026-12-18 00:03 UTC), report committed by the bot as d3068a8, `docs/reports/realism_study.txt`):
+
+    primary, entry day managed   n=2,483  +0.090R net  SE 0.048  t=+1.87  positive 12/18
+    primary, control             n=2,476  +0.075R net  SE 0.050  t=+1.52
+    H-24, entry day managed      n=  625  +0.114R net  SE 0.069  t=+1.65  positive 11/18
+    H-24, control                n=  623  +0.080R net  SE 0.073  t=+1.09
+
+Both populations clear >= 0R at n >= 50 and are positive in at least half
+of the judged windows, so both SURVIVE; with |t| < 2.0 both read "not
+distinguishable from zero". Managing the entry day RAISED expectancy
+(managed - control +0.015R on 2,473 pairs): 2.9% of trades now end on the
+entry day at -0.81R on average, but day-one targets count too, and a
+day-one stop frees the ticker for a later signal.
+
+What this means under the registration: the earlier verdicts are not
+overturned. From today the doctrine's planning number is **+0.090R net
+per trade, t = 1.87**, not the earlier +0.12R gross. Because t < 2.0, no
+earlier gross figure may be quoted as evidence of an edge without this
+line beside it. H-24's block is lifted (whether to activate it remains
+the operator's decision). The H-26 cohort stays blocked until its own
+registration. Context, never criteria: with the window whose removal
+lowers the figure most (2013) taken out, +0.070R; losing windows 2011,
+2014-2016, 2022 and 2026; unfiltered pool control gross +0.114R at
+n=3,005 beside the committed +0.123R at n=2,968 (+37 trades, -0.009R).
 
 ---
 
