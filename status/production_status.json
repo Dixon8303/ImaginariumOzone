@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-26T05:05:10Z",
+  "last_synced": "2026-12-26T07:05:11Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -7935,7 +7935,7 @@
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -7971,7 +7971,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-25T23:35:49Z"
+      "updated_at": "2026-12-26T07:05:11Z"
     },
     {
       "id": "EP140",
