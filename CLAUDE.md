@@ -16,6 +16,7 @@ git history and a Pages deploy, nothing else. Never wire one into another.
 | 9 | **DEOS: Emergence** | `deos/` | Deterministic Emergence Operating Specification: the engineering spec for the game *Emergence: The Digital Rise*. Documentation-only subtree, self-contained so it can be extracted into its own repository. `python3 deos/tools/spec_lint.py` must pass before any change under `deos/` merges. |
 | 10 | **CinemaWin** | `cinemawin/` | Film development SaaS: guided story intake → 100-point Greenlight Scorecard → finance package (capital stack, 12-slide deck). Vite/React frontend + its **own** FastAPI backend (port 8002), provider-agnostic (Gemini/Groq/Ollama/Anthropic/OpenAI), driven by the five CinemaWin doctrine docs. Also builds as a static browser-only site deployed to Pages at `/cinemawin/`. Self-contained and extractable. See `cinemawin/README.md` and `cinemawin/COOPERATION.md`. |
 | 11 | **LaunchAI** | `LaunchAI/` | One-click launcher app for the operator's Mac: starts Ollama, ComfyUI and the BGF Production OS (through its own `start.sh`), opens Claude and Chrome. It only runs each tool's normal start command — it never imports, edits or reconfigures another component. See `LaunchAI/README.md`. |
+| 12 | **Futures Co-Pilot** | `futures_copilot/` | Rule engine and playbook for the operator's MES/ES reversal day-trading plan: grades a setup against the 5-point checklist, sizes it, keeps the day's guardrails and a journal. **Decision support only** — it never routes an order. The co-pilot role loads from `.claude/skills/futures-copilot/`. See `futures_copilot/PLAYBOOK.md`. |
 
 **Target platform:** macOS (Apple Silicon). `start.sh` uses BSD `sed -i ''`, narration
 falls back to the macOS `say` command, and ComfyUI is tuned for MPS. Linux/CI runs of
@@ -37,6 +38,15 @@ the backend work for tests but not the full media pipeline.
 | Max daily loss: 2% of equity | Hard stop in `risk_manager.py` — no further trades that session |
 | All trades logged | `trade_logger.py` records every execution including result |
 | Execution playbook | See `honeydrip_bot/robinhood_mcp_guide.md` |
+
+### Trading — Futures Co-Pilot
+
+| Rule | Enforcement |
+|------|-------------|
+| Decision support only | The package holds no broker or market-data client. Never add a code path that places, changes or cancels an order |
+| The operator's plan is canon | The block in `futures_copilot/PLAYBOOK.md` §1 is fingerprinted by `tests/test_docs.py`; it changes only when the operator changes the plan |
+| The journal never enters the repo | It lives in `~/.futures_copilot/` (or `FUTURES_COPILOT_HOME`). No journal, export, balance or P&L figure is ever committed |
+| A NO TRADE is final | The engine and the co-pilot each hold a veto; neither turns the other's refusal into an approval |
 
 ### Secrets — all components
 
@@ -368,6 +378,44 @@ copy of `launchai.sh`, which also answers `stop` and `diagnose`.
 - **Verify before you claim:** `bash LaunchAI/tests/run_tests.sh` and
   `shellcheck LaunchAI/*.sh LaunchAI/tests/run_tests.sh`. The icon is drawn by `LaunchAI/make_icon.py`
   and committed; the Mac never runs it.
+
+---
+
+## 12. Futures Co-Pilot
+
+Deterministic rule engine for one discretionary plan: 1-minute reversals on MES/ES at pre-marked
+15-minute zones, 09:30–11:30 New York time. The model reads the chart and grades criteria 1–4; the
+engine checks those grades against the prices, the clock and the journal, does all arithmetic, and
+keeps the day's counters. `python3 -m futures_copilot status` is the entry point; `README.md` is the
+operator's guide and `PLAYBOOK.md` the operating protocol.
+
+- **The plan is canon; everything else is labelled.** Every enforced number lives in `config.py`
+  as PLAN (the operator's words), RESOLUTION (the engine's reading where the plan is silent),
+  OPTION (a rule the plan does not contain, off by default) or ASSUMPTION (costs). Never write one
+  inline. A new rule the plan does not state goes in as an OPTION and a row in `PLAYBOOK.md` §6.
+- **State is the journal.** Nothing is stored but an append-only JSONL file; settings, zones,
+  trades and the day's counters are rebuilt from it on every run, in any line order. Violations are
+  derived from the whole journal on every run, so a record logged late is judged against everything
+  around it. Records are never deleted (`void` cancels one). An unreadable journal answers NO TRADE.
+- **The mirror is checked.** In a cloud session the journal is copied to a private Google Sheet and
+  restored from it. Every export ends with a digest of the whole journal, and `journal import`
+  refuses rows that do not match it or that contradict a record already held. Rows no digest vouches
+  for still import, but their settings, zones and removals count from the moment of the import, such
+  an import locks a session day before the close, and every import leaves an `import` record that
+  cannot be voided. A digest cannot vouch for rows that never reached the mirror, so a restore made
+  inside the window holds every approval until the trader confirms the day against the broker
+  (`journal confirm`). Nor can it tell a copy that lost its newest rows from an older one, so
+  every restore ends with the co-pilot reading the settings and zones back to the trader. Do not weaken that check, and never commit the sheet's address. The rows are
+  saved outside the repository (`~/.futures_copilot/`), never in the working tree.
+- **Exact arithmetic.** Prices are whole ticks and money is whole cents. No floats decide a verdict.
+- **Controls freeze at the open.** A change that loosens a rule waits for the next session; one
+  that tightens applies at once. Do not add a path around this.
+- **Market hours are terse.** `check` prints the verdict twice: the bullets-only brief the co-pilot
+  relays (inside the plan's 150 words), then the full detail. Keep both.
+- **Documents are tested.** Every command shown in `README.md`, `PLAYBOOK.md` and the skill file
+  must parse, and the sample answers must be the engine's real output (`tests/test_docs.py`).
+- **Self-contained.** Standard library only, Python 3.9+, no import from or into another component.
+- **Verify before you claim:** `python3 -m pytest futures_copilot/tests -q`.
 
 ---
 
