@@ -420,7 +420,7 @@ def test_a_zone_marked_in_the_path_after_the_check_ends_its_approval(ready):
     assert f"Check {checked.record['id']} no longer approves its trade" in marked.text
     assert "first zone in the way: MID at 6992.00" in marked.text
     refused = ready.at("10:16").run(f"enter --check {checked.record['id']} --fill 7003.75", code=2)
-    assert "a zone marked or a rule tightened since the check makes it NO TRADE" in refused.text
+    assert "a zone marked, a rule tightened or a stop moved since the check makes it NO TRADE" in refused.text
     assert refused.written == []
 
 
@@ -800,7 +800,8 @@ def test_setting_a_journal_aside_inside_the_window_counts_as_a_restore(ready, tm
     # The loss went with the file set aside: the day stays locked until it is
     # logged again, and the restore waits for the trader's word.
     assert answer.headline == "NO TRADE — DAY LOCKED"
-    assert "showed 1 more trade(s) opened today than this one holds" in answer.text
+    assert ("showed 1 trade(s), opened before it was moved, that this one does not account for"
+            in answer.text)
     assert "RESTORED AT 10:25 ET, INSIDE THE WINDOW" in ready.run("status").text
 
 
@@ -908,7 +909,7 @@ def test_a_confirmation_is_refused_while_trades_the_moved_journal_showed_are_mis
     assert moved.record["day_trades"] == 1
     ready.run(f"journal import {backup}")
     refused = ready.at("10:26").run("journal confirm", code=2).text
-    assert "showed 1 trade(s) opened today; this journal holds 0" in refused
+    assert "showed 1 trade(s) opened by 10:25 ET, when it was moved; this journal accounts for 0 of them" in refused
     ready.run(f'enter --unapproved --direction short --fill 7003.75 --contracts 2 --stop 7008.50 '
               f'--backfill --at "{ready.DAY} 10:14"')
     ready.run(f'exit --price 7008.50 --reason stop --backfill --at "{ready.DAY} 10:20"')

@@ -34,7 +34,7 @@ python3 -m futures_copilot config set contract MESH7
 
 - `phase` is `DEMO`, `LIVE_MICRO` or `LIVE_EMINI`.
 - `max_risk` is the most you will lose on one trade, in dollars. The plan says $20 to $50. Pick the number.
-- `contract` is the contract month you are trading. `status` tells you the current one. Without it, a zone is taken to be on the front month of the day you marked it, so zones marked before a roll stop counting after it. With it, the engine also counts the days to expiry and warns in the roll week.
+- `contract` is the contract month you are trading. `status` tells you the current one. Without it, a zone is taken to be on the front month of the day you marked it: after a roll, a zone marked before it is on the old month and cannot be used, and every check is UNCLEAR until you remove it before an open. With it, the engine also counts the days to expiry and warns in the roll week.
 
 Through Claude, say: "Phase demo, max risk 40 dollars, contract MESH7."
 
@@ -112,7 +112,9 @@ python3 -m futures_copilot enter --check C-3837bf --fill 7003.75
 
 It will ask whether your stop order is in the market. Make sure it is before you do anything else.
 
-If the day changed after the check, the check no longer stands and the fill is refused. That happens when a trade opened or closed after it, or when a zone marked in the trade's path or a rule tightened since then would change its answer, its size or its target. The command that made the change says so at once, whatever the age of the check: `zone add`, `config set`, and the `enter` or `exit` of another trade. After a restore made during the window, a fill on a check also waits until you have confirmed the day with your broker (see "Where the journal lives"). A fill that has already happened is then logged as unapproved (see below).
+If the day changed after the check, the check no longer stands and the fill is refused. That happens when a trade opened or closed after it, or when a zone marked in the trade's path, a rule tightened or an open trade's stop moved away from its entry since then would change its answer, its size or its target. The command that made the change says so at once, whatever the age of the check: `zone add`, `config set`, a `stop` that widens or is logged late, and the `enter` or `exit` of another trade. A fill that has already happened on a check that no longer stands is logged as unapproved (see below). A fill logged late with `--at` to the minute is judged against the whole of that minute; if the refusal names a change made later in that minute, give the fill's time with seconds (`--at "2026-12-21 10:15:20"`).
+
+After a restore made during the window, the order is: log the fills made before the restore, on their checks with `--backfill --at` their time; confirm the day with your broker (see "Where the journal lives"); then log each fill made after the restore on its check, before you ask for a new check. A fill made after the restore cannot be logged on its check until the day is confirmed, and the confirmation can only be given that same day, before midnight New York time. After that it is logged as unapproved.
 
 The entry is logged on the check's own stop and target. If your stop went in somewhere else, log the entry on the check, then log the stop where it really is with `stop --price 7009 --reason "placed late"`. A stop further away than the check's is recorded as widened.
 
@@ -173,9 +175,9 @@ python3 -m futures_copilot debrief --reconciled yes
 
 - `debrief` shows the day: checks run, trades taken, rules broken, reviews you still owe. Each review owed is printed as the command to type, with the trade's id.
 - `review` grades each closed trade: setup grade A, B or C, whether you followed the rules (Y or N), and one thing to do better. The R-multiple is worked out for you. A second review of the same trade replaces the first for the grade and the note, and says so. An N, once given, stays N.
-- `debrief --reconciled yes` records that the trades in the journal match your broker's statement for the day. If they do not match, log the missing trade first (below), then reconcile.
+- `debrief --reconciled yes` records that the trades in the journal match your broker's statement for the day. If they do not match, log the missing trade first, as it happened: on its check when the journal holds the check (`enter --check C-3837bf --fill 7003.75 --backfill --at "2026-12-21 10:15"`), otherwise as unapproved (below). Then reconcile.
 
-A day with no trades is a good day. The debrief says so.
+A day with no trades, and no trade held through it, is a good day. The debrief says so.
 
 ## What stops you
 
@@ -275,19 +277,21 @@ python3 -m futures_copilot journal import ~/Desktop/futures_journal_backup.txt
 
 `journal set-aside` moves only a damaged journal. To move one that still reads, because a backup clashes with it, add `--readable`.
 
-If the old file showed more trades for that day than the restored journal holds, the day is locked and `status` and `debrief` say how many are missing, at any hour. Log each one as it happened, from your broker's fills (see "Logging a trade you took without asking"). On the cloud the set-aside file does not outlast the session, so the broker's record is the one to use.
+If the old file showed more trades for that day than the restored journal holds, the day is locked and `status` and `debrief` say how many are missing, at any hour. Log each one as it happened, from your broker's fills: on its check with `--backfill --at` its time when the restored journal holds the check, otherwise as unapproved (see "Logging a trade you took without asking"). On the cloud the set-aside file does not outlast the session, so the broker's record is the one to use.
 
 A backup made with `journal export` carries its digest, so the restore is checked: a row changed or lost on the way is caught and nothing is imported. A copy without one is restored too, but if that happens before 11:30 on a trading day, the day is locked.
 
 A copy that lost its newest rows is not caught: it looks exactly like an older backup. After every restore, look at what `status`, `config show` and `zone list` show (your cap, phase, contract and zones) and at the time of the newest row restored, and put back anything you changed or traded after it.
 
-The digest cannot know about anything written after the backup was made. So a restore made between 9:30 and 11:30 holds every approval until you have checked the day against your broker. Compare the broker's fills with `debrief`, log anything missing (see "Logging a trade you took without asking"), then:
+The digest cannot know about anything written after the backup was made. So a restore made between 9:30 and 11:30 holds every approval until you have checked the day against your broker. Compare the broker's fills with `debrief` and log every fill made before the restore that is missing: on its check with `--backfill --at` its time when this journal holds the check, otherwise as unapproved (see "Logging a trade you took without asking"). Then, once the broker and the journal agree up to the restore, confirm, and name in the note any fill made after it:
 
 ```bash
 python3 -m futures_copilot journal confirm --note "broker shows one MES short, stopped"
 ```
 
-If the journal that was set aside showed more trades for today than the restored one holds, the confirmation is refused until they are logged. A confirmation typed in the same second as the restore is refused too: type it again.
+Then log each fill made after the restore on its check, before any new check. The confirmation is given on the restore's own day; a day left unconfirmed past midnight New York time can no longer be confirmed, and a fill made after its restore is logged as unapproved.
+
+If the journal that was set aside showed trades opened today, before it was moved, that the restored one does not account for, the confirmation is refused until they are logged. That count cannot tell one trade from another, so log every fill your broker shows since the mirror's last row, not only enough to make the count. A file that did not read when it was set aside cannot be imported: the broker's fills are the record. A confirmation typed in the same second as the restore is refused too: type it again.
 
 When Claude runs in the cloud instead of on your Mac, the disk is wiped between sessions, so Claude keeps a copy of the journal in a private Google Sheet named `Futures Co-Pilot Journal` in your Drive and restores it at the start of each session. Leave that sheet alone: do not edit, sort or delete its rows. Every copy carries a fingerprint of the whole journal, and a restore is refused when the rows no longer match it. A row Claude wrote but never copied to the sheet (a conversation cut off mid-trade, for example) is not in it, which is why a restore during the window asks for your word. PLAYBOOK.md section 11 has the steps.
 
@@ -299,7 +303,7 @@ When Claude runs in the cloud instead of on your Mac, the disk is wiped between 
 | The time looks wrong | The clock is your computer's. Fix the computer's date and time. |
 | A price was refused | Prices move in steps of 0.25. 7003.80 is not a price MES trades at. A comma is read only between thousands (7,003.75); 7003,75 is refused. |
 | `another command has held the journal` | Two commands ran at the same moment and one waited too long. Nothing was written. Run it again. |
-| `NO TRADE — RESTORED: CONFIRM TODAY WITH THE BROKER` | The journal was restored inside the window. Check the day against your broker, log anything missing, then `journal confirm --note "what the broker shows"`. |
+| `NO TRADE — RESTORED: CONFIRM TODAY WITH THE BROKER` | The journal was restored inside the window. Check the day against your broker, log the fills made before the restore, then `journal confirm --note "what the broker shows"`, then log each fill made after the restore on its check. |
 | `NO TRADE — JOURNAL UNREADABLE` | Run `python3 -m futures_copilot journal set-aside`, then import your backup (above). Do not trade until it reads. |
 | `the rows do not match the digest written with them` | The copy of the journal is damaged or incomplete, so it was not restored. Have Claude read the sheet again. If it still fails, check your broker's record of the day before any trade. |
 | `DAY LOCKED: the journal took in rows no digest vouches for` | The journal was restored from a copy that could not be checked. No more trades that day. The next session starts as normal. |

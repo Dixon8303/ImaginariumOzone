@@ -127,6 +127,16 @@ def _int(value) -> bool:
     return type(value) is int  # a bool is an int to Python, never to the journal
 
 
+def _moment_before(value, record) -> bool:
+    """A time written as the journal writes one, of the record's own day and
+    no later than the record."""
+    try:
+        moment, at = parse_iso(value), parse_iso(record["at"])
+    except (TypeError, ValueError):
+        return False
+    return moment <= at and moment.astimezone(ET).date().isoformat() == record["session_date"]
+
+
 def _text(value) -> bool:
     return isinstance(value, str)
 
@@ -248,10 +258,14 @@ def _rules_check() -> Dict:
             return False
         expected = {"entry", "stop", "target", "stop_ticks", "reward_ticks", "risk_per_contract",
                     "contracts", "total_risk", "worst_fill"}
-        # The estimated costs per contract the size made room for, when it did.
-        if not expected <= set(value) <= expected | {"cost_in_risk"}:
+        # The estimated costs per contract the size made room for, when it did;
+        # what was left of the daily limit, when a stop-out with them was
+        # measured against it apart from the cap; and the part of the costs the
+        # cap counted, when not all of them.
+        optional = {"cost_in_risk", "day_left", "cost_in_cap"}
+        if not expected <= set(value) <= expected | optional:
             return False
-        if "cost_in_risk" in value and not _cents(value["cost_in_risk"]):
+        if any(key in value and not _cents(value[key]) for key in optional):
             return False
         inst = INSTRUMENTS.get(record.get("instrument"), GRID)
         return (_price(value["entry"], inst) and _price(value["stop"], inst)
@@ -417,6 +431,10 @@ RULES: Dict[str, Dict[str, Tuple[bool, Callable]]] = {
         # Trades the moved journal showed opened that day (read line by line,
         # so a damaged file still counts the lines it can show).
         "day_trades": (False, lambda v, r: _int(v) and v >= 0),
+        # When the moved journal showed the trader confirming that day with
+        # the broker: a confirmation is not lost with a damaged file.
+        "confirmed": (False, lambda v, r: isinstance(v, list) and len(v) <= 20
+                      and all(_moment_before(x, r) for x in v)),
     },
     # The trader's word, after a restore inside the window, that the broker's
     # fills for the day (the record's own session date) match the journal.

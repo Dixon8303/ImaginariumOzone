@@ -548,6 +548,15 @@ def _chain_moves(moves: List[Tuple[datetime, int, Optional[int], Dict]], start: 
     return ordered
 
 
+def import_group(record: Dict) -> str:
+    """One import, however many records it was written as. The parts of one
+    import are written together: they share their time, their wall clock and
+    the digest of the rows they took in."""
+    if not record.get("part"):
+        return record["id"]
+    return "|".join(str(record.get(key)) for key in ("at", "wall", "digest", "added", "checked"))
+
+
 def build_state(records: List[Dict], *, carry: bool = True) -> State:
     """The state the journal describes. `carry` keeps, for every voided part
     of a trade, the rules the trade had broken before the void."""
@@ -575,12 +584,12 @@ def build_state(records: List[Dict], *, carry: bool = True) -> State:
     late_import: Dict[str, str] = {}
     unvouched: Dict[str, str] = {}
     for record in imports:  # oldest first: the first import to bring a record in decides
-        made = parse_iso(record["at"])
+        made, group = parse_iso(record["at"]), import_group(record)
         for target in record.get("late", []):
             if target not in late or made < late[target]:
-                late[target], late_import[target] = made, record["id"]
+                late[target], late_import[target] = made, group
         for target in record.get("unvouched_entries", []):
-            unvouched.setdefault(target, record["id"])
+            unvouched.setdefault(target, group)
 
     def effective(record: Dict) -> datetime:
         at = parse_iso(record["at"])
@@ -789,46 +798,37 @@ def _carry_voided_violations(state: State, voids: Dict[str, Dict], admitted: Set
         if trade is not None:
             trade.carried_flags = sorted(set(trade.carried_flags) | flags)
 
-    # Voided entries, oldest first, so a chain (void, relog, void, relog) ends
-    # on the trade that stands: what a voided entry carried passes to the
-    # entry that logs it again, and on from there while that one is voided too.
-    voided_entries = sorted((entries[trade_id] for trade_id in entries
-                             if entries[trade_id]["id"] in voids and trade_id not in state.trades),
-                            key=_by_wall)
-    by_relogs: Dict[str, List[Dict]] = {}
-    by_check: Dict[str, List[Dict]] = {}
+    # What a voided entry carried passes to the trade that stands in its chain
+    # of voids and relogs: the entry that logs it again, on the same check or
+    # naming it with --relogs, and on through every void, however the chain
+    # was built. A chain with no trade standing stays on the day as one voided
+    # trade that did not follow the rules.
+    chain = entry_chains(list(entries.values()))
+    groups: Dict[str, List[Dict]] = {}
     for record in entries.values():
-        if record.get("relogs"):
-            by_relogs.setdefault(record["relogs"], []).append(record)
-        if record.get("check_id"):
-            by_check.setdefault(record["check_id"], []).append(record)
-    passed: Dict[str, Set[str]] = {}  # a voided entry's trade id -> what its predecessors carried
-    passed_n: Set[str] = set()
-    for entry in voided_entries:
-        trade_id = entry["trade_id"]
-        flags = set(carried.get(trade_id, set())) | set(entry.get("flags", [])) | passed.get(trade_id, set())
-        owned = trade_id in admitted or trade_id in passed_n
-        links = by_relogs.get(trade_id, []) + (by_check.get(entry["check_id"], []) if entry.get("check_id") else [])
-        links = [record for record in links if record["mode"] == entry["mode"] and record["id"] != entry["id"]]
-        standing = sorted((state.trades[record["trade_id"]] for record in links if record["trade_id"] in state.trades),
+        groups.setdefault(chain[record["trade_id"]], []).append(record)
+    for group in groups.values():
+        voided = sorted((record for record in group
+                         if record["id"] in voids and record["trade_id"] not in state.trades), key=_by_wall)
+        if not voided:
+            continue
+        flags: Set[str] = set()
+        for entry in voided:
+            flags |= set(carried.get(entry["trade_id"], set())) | set(entry.get("flags", []))
+        owned = any(entry["trade_id"] in admitted for entry in voided)
+        standing = sorted((state.trades[record["trade_id"]] for record in group if record["trade_id"] in state.trades),
                           key=lambda trade: trade.order)
         if standing:
             heir = standing[0]
             heir.carried_flags = sorted(set(heir.carried_flags) | flags)
             heir.admitted_n = heir.admitted_n or owned
             continue
-        later = sorted((record for record in links
-                        if record["id"] in voids and _by_wall(record) > _by_wall(entry)), key=_by_wall)
-        if later:
-            passed.setdefault(later[0]["trade_id"], set()).update(flags)
-            if owned:
-                passed_n.add(later[0]["trade_id"])
-            continue
         if flags or owned:
-            void = voids[entry["id"]]
+            last = voided[-1]
+            void = voids[last["id"]]
             state.voided_trades.append(VoidedTrade(
-                trade_id=trade_id, mode=entry["mode"], phase=entry.get("phase", DEFAULT_PHASE),
-                session_date=entry["session_date"], opened_at=parse_iso(entry["at"]),
+                trade_id=last["trade_id"], mode=last["mode"], phase=last.get("phase", DEFAULT_PHASE),
+                session_date=last["session_date"], opened_at=parse_iso(last["at"]),
                 violations=sorted(flags), admitted_n=owned, void_id=void["id"], reason=void.get("reason", "")))
     state.voided_trades.sort(key=lambda voided: (voided.opened_at, voided.trade_id))
 
@@ -1099,24 +1099,83 @@ def open_risk(trades: List[Trade], now: datetime, settings: Optional[Settings]) 
     return total, unknown
 
 
+def entry_chains(entries: List[Dict]) -> Dict[str, str]:
+    """Each entry's trade id mapped to the first trade of its chain. An entry
+    and the entries that log it again (naming it with --relogs, or on the same
+    check), and so on through every void, are one trade. Entries of different
+    clocks are never one trade."""
+    parent = {record["trade_id"]: record["trade_id"] for record in entries}
+    mode_of = {record["trade_id"]: record["mode"] for record in entries}
+
+    def root(trade_id: str) -> str:
+        while parent[trade_id] != trade_id:
+            parent[trade_id] = parent[parent[trade_id]]
+            trade_id = parent[trade_id]
+        return trade_id
+
+    first_on_check: Dict[Tuple[str, str], str] = {}
+    for record in sorted(entries, key=_by_wall):
+        links = [record.get("relogs")]
+        if record.get("check_id"):
+            links.append(first_on_check.setdefault((record["mode"], record["check_id"]), record["trade_id"]))
+        for other in links:
+            if other in parent and mode_of[other] == record["mode"]:
+                parent[root(record["trade_id"])] = root(other)
+    return {trade_id: root(trade_id) for trade_id in parent}
+
+
+def set_aside_gap(state: State, mode: str, session_date: str, now: datetime) -> Optional[Tuple[int, int, Dict]]:
+    """The journal set aside on a day, by `now`, that showed the most trades
+    opened that day which this journal does not account for: how many it
+    showed, how many of those this journal accounts for, and its record. None
+    when every one is accounted for.
+
+    A trade the old file showed is accounted for by an entry of that day
+    opened no later than the move, counted once through a chain of voids and
+    relogs. The entry stands, or was voided after the move: logging a trade
+    the old file held and voiding it, with its reason, accounts for it on the
+    record, and an entry can be voided only after its session. An entry
+    already voided when the file was moved was never in its count, and a
+    trade opened after the move is not one the old file held."""
+    if mode != "live":
+        return None
+    moves = [record for record in state.restores
+             if record["type"] == "set_aside" and record["session_date"] == session_date
+             and parse_iso(record["at"]) <= now and record.get("day_trades", 0)]
+    if not moves:
+        return None
+    entries = [record for record in state.records if record["type"] == "entry" and record["mode"] == mode]
+    chain = entry_chains(entries)
+    voided_at: Dict[str, datetime] = {}  # an entry's id -> when its first void was written
+    for record in state.records:
+        if record["type"] == "void":
+            written = parse_iso(record["wall"])
+            voided_at[record["target"]] = min(voided_at.get(record["target"], written), written)
+
+    def stood(record: Dict, moved: datetime) -> bool:
+        voided = voided_at.get(record["id"])
+        return voided is None or voided > moved
+
+    worst = None
+    for move in moves:
+        moment, moved = parse_iso(move["at"]), parse_iso(move["wall"])
+        held = len({chain[record["trade_id"]] for record in entries
+                    if record["session_date"] == session_date and parse_iso(record["at"]) <= moment
+                    and stood(record, moved)})
+        gap = move["day_trades"] - held
+        if gap > 0 and (worst is None or gap > worst[0] - worst[1]):
+            worst = (move["day_trades"], held, move)
+    return worst
+
+
 def missing_trades(state: State, mode: str, session_date: str, now: datetime) -> Tuple[int, Optional[str]]:
     """How many more trades opened on a day a journal set aside that day
-    showed than this journal accounts for, and the file that showed the most.
-    An entry of that day counts whether it stands or was voided: logging a
-    trade the old file held and voiding it, with its reason, accounts for it
-    on the record, and an entry can be voided only after its session."""
-    if mode != "live":
+    showed than this journal accounts for, and that file's name."""
+    gap = set_aside_gap(state, mode, session_date, now)
+    if gap is None:
         return 0, None
-    shown, name = 0, None
-    for record in state.restores:
-        if (record["type"] == "set_aside" and record["session_date"] == session_date
-                and parse_iso(record["at"]) <= now and record.get("day_trades", 0) > shown):
-            shown, name = record["day_trades"], record["file"]
-    if not shown:
-        return 0, None
-    held = sum(1 for record in state.records
-               if record["type"] == "entry" and record["mode"] == mode and record["session_date"] == session_date)
-    return max(0, shown - held), (name if shown > held else None)
+    shown, held, move = gap
+    return shown - held, move["file"]
 
 
 def day_state(state: State, *, mode: str, session_date: str, now: datetime,
@@ -1145,8 +1204,8 @@ def day_state(state: State, *, mode: str, session_date: str, now: datetime,
         reasons.append(f"{len(todays)} of {MAX_TRADES_PER_DAY} trades taken")
     missing, missing_from = missing_trades(state, mode, session_date, now)
     if missing:
-        reasons.append(f"the journal set aside today ({missing_from}) showed {missing} more trade(s) opened today "
-                       "than this one holds: log each as it happened")
+        reasons.append(f"the journal set aside today ({missing_from}) showed {missing} trade(s), opened before it "
+                       "was moved, that this one does not account for: log each as it happened")
     if mode == "live" and is_session_day(date.fromisoformat(session_date)):
         close = window_bounds(date.fromisoformat(session_date))[1]
         for record in state.imports:
@@ -1197,19 +1256,35 @@ def restored_in_window(state: State, session_date: str) -> List[datetime]:
             if record["mode"] == "live" and open_at <= parse_iso(record["at"]) < close_at]
 
 
-def unconfirmed_restore(state: State, session_date: str, now: datetime) -> Optional[datetime]:
+def unconfirmed_restore(state: State, session_date: str, now: datetime,
+                        confirmed_by: Optional[datetime] = None) -> Optional[datetime]:
     """The last restore made inside the window, by `now`, that the trader has
     not confirmed against the broker since. A mirror can lack the rows written
-    after its last copy; the digest cannot show what was never copied."""
+    after its last copy; the digest cannot show what was never copied.
+
+    `confirmed_by` counts confirmations made up to that later moment too: a
+    fill made between a restore and its confirmation is judged on the journal
+    the trader has since vouched for."""
     made = [moment for moment in restored_in_window(state, session_date) if moment <= now]
     if not made:
         return None
     last = max(made)
+    until = max(now, confirmed_by) if confirmed_by is not None else now
     # Strictly after: no record an import brings in is dated after the import,
     # so a confirmation copied in with the rows cannot vouch for them.
-    confirmed = any(record["session_date"] == session_date and last < parse_iso(record["at"]) <= now
-                    for record in state.confirms)
-    return None if confirmed else last
+    return None if any(last < moment <= until for moment in confirmations(state, session_date)) else last
+
+
+def confirmations(state: State, session_date: str) -> List[datetime]:
+    """When the trader confirmed a day with the broker: the confirmations this
+    journal holds, and those a journal set aside that day showed. A
+    confirmation lost with a damaged file still vouches for the restores made
+    before it."""
+    moments = [parse_iso(record["at"]) for record in state.confirms if record["session_date"] == session_date]
+    for record in state.restores:
+        if record["type"] == "set_aside" and record["session_date"] == session_date:
+            moments.extend(parse_iso(moment) for moment in record.get("confirmed", []))
+    return moments
 
 
 def session_date_of(moment: datetime) -> str:

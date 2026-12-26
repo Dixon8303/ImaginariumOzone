@@ -42,7 +42,7 @@ def test_a_fill_on_a_check_made_before_an_in_window_restore_waits_for_the_trader
     two = Desk(tmp_path / "two").at("10:15")
     two.run(f"journal import {mirror}")
     refused = two.at("10:16").run(f"enter --check {check_id} --fill 7003.75", code=2)
-    assert "inside the window, and today has not been confirmed with the broker since" in refused.text
+    assert "inside the window, and that day has not been confirmed with the broker since" in refused.text
     assert "--backfill --at its time" in refused.text and refused.written == []
     two.at("10:17").run("journal confirm --note 'broker shows no fill today'")
     assert two.at("10:18").run(f"enter --check {check_id} --fill 7003.75").record["approved"] is True
@@ -98,7 +98,8 @@ def test_a_second_set_aside_keeps_the_trades_the_first_one_counted(desk, tmp_pat
     assert desk.at("10:41").run("journal set-aside --readable").record["day_trades"] == 2
     desk.run(f"journal import {backup}")
     refused = desk.at("10:42").run("journal confirm --note 'broker checked'", code=2)
-    assert "showed 2 trade(s) opened today; this journal holds 0" in refused.text
+    assert "when it was moved; this journal accounts for 0 of them" in refused.text
+    assert "showed 2 trade(s) opened by 10:4" in refused.text
     assert desk.at("10:43").check().headline.startswith("NO TRADE")
 
 
@@ -390,9 +391,11 @@ def test_a_set_aside_after_the_close_names_the_trades_the_journal_lost(desk, tmp
     assert desk.run("journal set-aside").record["day_trades"] == 1
     desk.run(f"journal import {backup}")
     debrief = desk.run("debrief").text
-    assert "MISSING TRADES" in debrief and "1 more trade(s) opened that day" in debrief
+    assert "MISSING TRADES" in debrief
+    assert "showed 1 trade(s), opened before it was moved, that this one does not account for" in debrief
     assert "successful session" not in debrief
-    assert "showed 1 more trade(s) opened today than this one holds" in desk.run("status").text
+    assert ("showed 1 trade(s), opened before it was moved, that this one does not account for"
+            in desk.run("status").text)
     # Logging the trade as it happened clears it.
     desk.run('enter --unapproved --backfill --at "2026-12-21 10:15" --direction short --fill 7003.75 --contracts 1 '
              '--stop 7008.50')
@@ -411,7 +414,7 @@ def test_a_missing_trade_logged_and_voided_after_the_close_is_accounted_for(desk
         handle.write('{"v":1,"id":"NT-trunc')
     desk.at("10:30").run("journal set-aside")
     desk.run(f"journal import {backup}")
-    assert "1 more trade(s) opened today" in desk.at("10:31").run("status").text
+    assert "that this one does not account for" in desk.at("10:31").run("status").text
     entered = desk.run('enter --unapproved --backfill --at "2026-12-21 10:14" --direction short --fill 7003.75 '
                        '--contracts 1 --stop 7008.50')
     refused = desk.run(f"void {entered.record['id']} --reason 'logged on the wrong account'", code=2)

@@ -37,9 +37,10 @@ from .config import (
     TRIGGER_BREAK_TICKS,
     WEEKLY_SETUPS_EXPECTED,
     WINDOW_ENDING_MINUTES,
+    Instrument,
 )
 from .market_calendar import CLOSED, ET, NO_SESSION, PRE_OPEN, Session
-from .sizing import CostEstimate, Sizing, compute, estimate_costs, favour
+from .sizing import CostEstimate, Sizing, compute, estimate_costs, favour, round_trip_cost_cents
 from .state import DayState, Event, Settings, Zone
 from .ticks import points_str, price_str, r_str, ratio_floor, usd_str
 
@@ -110,6 +111,11 @@ class Decision:
     phase: str
     budget_cents: Optional[int] = None  # what this trade was sized against
     worst_fill: Optional[int] = None  # last fill price that keeps 1:3 and the risk limit
+    # What was left of the daily limit, when a stop-out with its estimated
+    # costs was measured against it apart from the cap, and the costs per
+    # contract the cap itself counted when that is not the same.
+    day_left_cents: Optional[int] = None
+    cost_in_cap_cents: Optional[int] = None
     setup_rejected: bool = False  # a breakout or continuation: refused before any grading matters
 
     @property
@@ -233,6 +239,35 @@ def zone_contract_text(zone: Zone, symbol: str) -> str:
             "month was on record")
 
 
+
+@dataclass(frozen=True)
+class RiskMeasure:
+    """How a trade is measured on a set of rules and a day (section 5,
+    reading 4): the most it may risk and the estimated costs per contract
+    counted against that, and, once the day has lost or holds open risk while
+    the cap or more is left, what a stop-out with its costs must fit in."""
+    budget: Optional[int]  # the most the trade may risk: the cap, or what is left when less
+    cost_in_cap: int  # estimated costs per contract counted against the budget
+    day_left: Optional[int]  # what a stop-out must fit in, when measured apart from the cap
+    cost_in_risk: int  # estimated costs per contract of a stop-out the size makes room for
+    reserve: bool  # the day has lost or holds open risk: costs are kept back
+
+
+def risk_measure(settings: Settings, day: DayState, inst: Instrument) -> RiskMeasure:
+    """The measure the size gate sizes a trade on, and a fill is held to."""
+    cap = settings.max_risk_cents
+    budget = day.risk_budget(cap, settings.size_to_daily_limit)
+    left = day.budget_cents if settings.size_to_daily_limit else None
+    loss_cost = round_trip_cost_cents(inst, settings.commission_side_cents(inst.symbol), settings.slippage_ticks, 2)
+    cap_cost = loss_cost if settings.size_includes_costs else 0
+    spent = bool(cap) and left is not None and left < DAILY_LOSS_MULTIPLE * cap
+    reserve = bool(cap and budget is not None and left is not None and (budget < cap or spent))
+    in_risk = loss_cost if settings.size_includes_costs or reserve else 0
+    if reserve and budget >= cap:
+        return RiskMeasure(budget, cap_cost, max(0, left), in_risk, reserve)
+    return RiskMeasure(budget, in_risk, None, in_risk, reserve)
+
+
 class _Gate:
     """One evaluation. Holds the pieces the five criteria share."""
 
@@ -254,7 +289,9 @@ class _Gate:
         self.entry_zone: Optional[Zone] = None
         self.too_wide = ""  # "cap", "daily" or ""
         self.budget: Optional[int] = day.risk_budget(settings.max_risk_cents, settings.size_to_daily_limit)
-        self.cost_in_risk = 0
+        self.cost_in_risk = 0  # estimated costs per contract the size made room for
+        self.cost_in_cap: Optional[int] = None  # the part of them the cap counts, when not all
+        self.day_left: Optional[int] = None  # what is left of the daily limit, when measured apart
         self.daily_reserve = False
         # The contract month the zones are measured against: the one on
         # record, or else the front month of the session.
@@ -351,7 +388,8 @@ class _Gate:
         self.entry_zone = zone
         if not zone.on_contract(self.contract):
             return FAIL, (f"{band} {zone_contract_text(zone, s.instrument)}, not the current "
-                          f"{contracts.code(s.instrument, self.contract)}: mark it again on this contract")
+                          f"{contracts.code(s.instrument, self.contract)}: remove it before an open and mark the "
+                          "level again on this contract")
         marked = zone.registered_at.astimezone(ET)
         when = f"marked {marked:%b %d %H:%M} ET"
         if not zone.premarked(self.session.open_at):
@@ -560,12 +598,19 @@ class _Gate:
         if settings.min_stop_ticks and stop_ticks < settings.min_stop_ticks:
             failures.append(f"the stop is {stop_ticks} ticks; the minimum set is {settings.min_stop_ticks}")
 
+        if self.day.open_without_stop and settings.size_to_daily_limit:
+            # Its risk is not known, so neither is what is left of the daily
+            # limit the next trade is sized against.
+            ids = ", ".join(trade.trade_id for trade in self.day.open_without_stop)
+            unclear.append(f"{ids} is open with no stop recorded, so what is left of the daily limit is not known: "
+                           "log its stop first (stop --trade ID --price PRICE)")
+
         target = None
         stale = self.stale_zones()
         if stale:
             ids = ", ".join(zone.zone_id for zone in stale)
-            unclear.append(f"{ids} marked on another contract month: remove or re-mark before the open, "
-                           "or nothing can be measured against the zones")
+            unclear.append(f"{ids} marked on another contract month: remove each before the open (and mark its "
+                           "level again on this contract), or nothing can be measured against the zones")
         path = self.first_zone_in_path()
         if path is None:
             unclear.append("no zone is marked beyond the entry, so there is no opposing zone to measure 1:3 against")
@@ -583,25 +628,26 @@ class _Gate:
                     target = s.target
                     self.target_from = f"stated target, inside {where}"
 
-        # Once the day has booked a loss or holds an open trade, a trade whose
-        # loss at the size the cap allows would not fit in what is left of the
-        # daily limit with its estimated costs has the costs taken out of its
-        # size: a stop filled at its price must leave the day inside the limit
-        # once the fees are booked. That is so whenever less than the cap is
-        # left, and also when a little more is. The day's first trade is sized
-        # by the plan's formula alone.
-        probe = compute(inst, s.direction, s.entry, s.stop, None, None)
-        loss_cost = estimate_costs(
-            inst, probe, settings.commission_side_cents(inst.symbol), settings.slippage_ticks).loss_cents
+        # Once the day has booked a loss or holds an open trade, a stop filled
+        # at its price must leave the day inside the daily limit once the
+        # estimated costs are booked. When less than the cap is left, what is
+        # left sizes the trade and the costs come out of it. When the cap or
+        # more is left, the cap measures the trade as the plan's formula does
+        # (with costs only when size_includes_costs says so) and what is left
+        # measures a stop-out with its costs: the size is the smaller of the
+        # two. The day's first trade is sized by the plan's formula alone.
+        risk = compute(inst, s.direction, s.entry, s.stop, None, None).risk_per_contract_cents
         left = self.day.budget_cents if settings.size_to_daily_limit else None
-        per_at_cap = probe.risk_per_contract_cents + (loss_cost if settings.size_includes_costs else 0)
-        at_cap = budget // per_at_cap if budget and per_at_cap > 0 else 0
-        spent = cap is not None and left is not None and left < DAILY_LOSS_MULTIPLE * cap
-        self.daily_reserve = bool(cap and budget is not None and left is not None and (
-            budget < cap or (spent and at_cap * (probe.risk_per_contract_cents + loss_cost) > left)))
-        if settings.size_includes_costs or self.daily_reserve:
-            self.cost_in_risk = loss_cost
+        measure = risk_measure(settings, self.day, inst)
+        self.daily_reserve = measure.reserve
+        self.cost_in_risk = measure.cost_in_risk
         sizing = compute(inst, s.direction, s.entry, s.stop, target, budget, cost_in_risk_cents=self.cost_in_risk)
+        if measure.day_left is not None:
+            self.day_left = measure.day_left
+            if measure.cost_in_cap != self.cost_in_risk:
+                self.cost_in_cap = measure.cost_in_cap
+            fits = min(budget // (risk + measure.cost_in_cap), self.day_left // (risk + self.cost_in_risk))
+            sizing = replace(sizing, contracts=fits, total_risk_cents=fits * risk)
         held = False
         if settings.max_contracts and sizing.contracts > settings.max_contracts:
             held = True
@@ -646,8 +692,12 @@ class _Gate:
                   f"{usd_str(sizing.total_risk_cents)} of {room}")
         if held:
             detail += f"; size held to {settings.max_contracts} by max_contracts"
-        if self.cost_in_risk:
-            detail += f"; {usd_str(self.cost_in_risk)} per contract kept back for estimated costs"
+        kept = self.cost_in_cap if self.cost_in_cap is not None else self.cost_in_risk
+        if kept:
+            detail += f"; {usd_str(kept)} per contract kept back for estimated costs"
+        if self.day_left is not None:
+            detail += (f"; stopped out with estimated costs it loses {usd_str(sizing.contracts * per)} of the "
+                       f"{usd_str(self.day_left)} left under the daily limit")
         return PASS, detail
 
     def worst_fill(self) -> Optional[int]:
@@ -658,7 +708,11 @@ class _Gate:
             return None
         f_target, f_stop = self.f(sizing.target), self.f(sizing.stop)
         by_ratio = (f_target + MIN_REWARD_TO_RISK * f_stop) // (MIN_REWARD_TO_RISK + 1)
-        room = self.budget // sizing.contracts - self.cost_in_risk
+        in_cap = self.cost_in_cap if self.cost_in_cap is not None else self.cost_in_risk
+        room = self.budget // sizing.contracts - in_cap
+        if self.day_left is not None:
+            # A stop-out at the fill, with its costs, stays inside what is left.
+            room = min(room, self.day_left // sizing.contracts - self.cost_in_risk)
         by_risk = f_stop + room // self.inst.tick_value_cents
         worst = min(by_ratio, by_risk)
         return -worst if self.short else worst
@@ -775,6 +829,8 @@ def evaluate(setup: Setup, *, settings: Settings, session: Session, day: DayStat
         phase=settings.phase,
         budget_cents=gate.budget,
         worst_fill=worst,
+        day_left_cents=gate.day_left,
+        cost_in_cap_cents=gate.cost_in_cap,
         setup_rejected=setup.setup != ALLOWED_SETUP,
     )
 
@@ -956,4 +1012,8 @@ def decision_payload(decision: Decision, setup: Setup) -> Dict:
         }
         if sizing.cost_in_risk_cents:
             payload["sizing"]["cost_in_risk"] = sizing.cost_in_risk_cents
+        if decision.day_left_cents is not None:
+            payload["sizing"]["day_left"] = decision.day_left_cents
+        if decision.cost_in_cap_cents is not None:
+            payload["sizing"]["cost_in_cap"] = decision.cost_in_cap_cents
     return payload

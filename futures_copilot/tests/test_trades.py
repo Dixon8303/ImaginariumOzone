@@ -465,13 +465,13 @@ def test_reconciling_the_journal_with_the_broker(ready):
     mismatch = ready.run('debrief --reconciled no --note "broker shows two fills"')
     assert mismatch.record["matches"] is False and mismatch.record["trades"] == 1
     assert "Reconciled with the broker: MISMATCH REPORTED" in mismatch.text
-    assert "Days with fills reconciled against the broker: 0 of 1" in ready.run("stats").text
+    assert "Days with fills or stop moves reconciled against the broker: 0 of 1" in ready.run("stats").text
 
     ready.at("11:50").run("debrief --reconciled yes")
     text = ready.run("debrief").text
     assert "Reconciled with the broker: matches (recorded Mon 2026-12-21 11:50 ET" in text
     assert "Reconcile: compare" not in text
-    assert "Days with fills reconciled against the broker: 1 of 1" in ready.run("stats").text
+    assert "Days with fills or stop moves reconciled against the broker: 1 of 1" in ready.run("stats").text
     assert "there was no session that day" in ready.at("08:00", day="2026-12-28").run(
         "debrief --date 2026-12-25 --reconciled yes", code=2).text
 
