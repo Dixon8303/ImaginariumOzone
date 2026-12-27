@@ -112,7 +112,7 @@ def test_an_import_cannot_log_a_trade_the_journal_holds(tmp_path):
     assert "nothing was imported" in refused and f"would stand in one chain with {again['trade_id']}" in refused
     assert "journal set-aside --readable" in refused
     assert "Day: 1 of 2 trades" in desk.at("10:37").run("status").text
-    # The same fill on no check is a twin all the same.
+    # The same trade put back on no check is a pair all the same.
     twin = Desk(tmp_path / "twin").prepare("50")
     older = export_file(twin.at("09:00"), tmp_path, "older.jsonl")
     twin.at("10:05").run(f"enter --unapproved --fill 7003.75 {UNAPPROVED}")
@@ -121,7 +121,7 @@ def test_an_import_cannot_log_a_trade_the_journal_holds(tmp_path):
     twin.at("10:30").run("journal set-aside")
     twin.at("10:31").run(f"journal import {older}")
     twin.at("10:32").run(f"enter --unapproved --fill 7003.75 {UNAPPROVED} {BACK.format('10:05:00')}")
-    assert "is the same fill as" in twin.at("10:36").run(f"journal import {newer}", code=2).text
+    assert "may be one trade logged twice" in twin.at("10:36").run(f"journal import {newer}", code=2).text
     # The way out it names: keep one copy.
     desk.at("10:40").run("journal set-aside --readable")
     desk.at("10:41").run(f"journal import {mirror}")
@@ -197,7 +197,8 @@ def test_a_held_fill_on_a_gap_day_is_told_what_the_missing_trades_change(tmp_pat
     desk.at("10:31").run(f"journal import {copy}")
     refused = desk.at("10:37").run(f"enter --check {check} --fill 7003.75 {BACK.format('10:35:00')}", code=2).text
     assert "If this fill is one of them, log it with --unapproved" in refused
-    assert f"If one of them opened after check {check}, the check no longer approves this fill" in refused
+    assert ("Logged, they turn the check if one of them opened or closed after it, or they lock the day: the fill "
+            "then goes in with --unapproved.") in refused
 
 
 # --- the clock-ahead route (R9-JOURNAL-6) -----------------------------------
@@ -450,7 +451,7 @@ def test_a_stop_backfilled_the_next_day_names_that_sessions_checks(tmp_path):
     desk.at("08:30", "2026-12-22")
     said = desk.run(f'stop --trade {t1} --price 7015.00 --reason late --backfill --at "2026-12-21 10:15:00"').text
     assert f"Check {check['id']} no longer approves its trade" in said
-    assert "A fill on it made at 10:15:00 ET or later is refused." in said
+    assert "A fill on it made at Mon 2026-12-21 10:15:00 ET or later is refused." in said  # R10-DOCS-5: dated
     assert fork(desk, "before").run(f'enter --check {check["id"]} --fill 7003.75 {BACK.format("10:14:30")}').record[
         "approved"]
     fork(desk, "after").run(f'enter --check {check["id"]} --fill 7003.75 {BACK.format("10:20:00")}', code=2)
@@ -488,9 +489,10 @@ def test_the_documents_say_what_round_9_changed():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     skill = SKILL.read_text(encoding="utf-8")
     assert "a zone removed during the window is not made usable again" in playbook
-    assert "Nor does it write an entry that logs a trade the journal already holds" in playbook
-    assert "If logging them makes the day's 2 trades, the day locked before the move" in playbook
+    assert "Nor does it write an entry that may log a trade the journal already holds" in playbook
+    assert "If logging them makes the day's 2 trades, the day is done from the moment its second trade opened" in (
+        playbook)
     assert "or the stop move is voided" in playbook and "past the weekly cap" in readme
     assert "The lock clears once each is logged, unless they bring the day to 2 trades" in readme
-    assert "the import refuses it wherever it logs a trade the journal already holds" in readme
+    assert "it may be the same trade, logged twice" in readme
     assert "with `one_position` on once the open position has closed" in skill

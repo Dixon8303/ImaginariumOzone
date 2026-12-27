@@ -173,8 +173,9 @@ def test_a_turned_line_counts_a_restore_that_can_no_longer_be_confirmed(tmp_path
     line = two.run("enter --unapproved --direction long --fill 6990 --contracts 1 --stop 6985 "
                    f"{BACK.format('10:22:00')}").text
     assert f"Check(s) {check} no longer approve their trade" in line
-    assert ("A fill on them made at 10:15:00 ET or later is refused. One made before then is logged on its check "
-            "with --backfill --at its time, with seconds.") in line
+    # R10-DOCS-5: the line is read on another day, so its times carry their date.
+    assert ("A fill on them made at Mon 2026-12-21 10:15:00 ET or later is refused. One made before then is logged on "
+            'its check with --backfill --at "2026-12-21 HH:MM:SS" (its time, with seconds).') in line
     refused = two.run(f"enter --check {check} --fill 7003.75 {BACK.format('10:18:00')}", code=2).text
     assert "can no longer be confirmed" in refused
 

@@ -1088,9 +1088,10 @@ class DayState:
 
     @property
     def gap_fills_day(self) -> bool:
-        """Whether logging the trades a journal set aside today showed, which
-        this one does not yet account for, reaches the day's trade limit: they
-        opened before the move, so the day locked then."""
+        """Whether the trades a journal set aside today showed, which this
+        one does not yet account for, and the trades this one holds by now
+        reach the day's trade limit. They opened before the move: logged, the
+        day is done from the moment its second trade opened."""
         return bool(self.missing_trades) and self.trades_taken + self.missing_trades >= MAX_TRADES_PER_DAY
 
     @property
