@@ -250,10 +250,12 @@ def test_a_release_on_another_day_does_not_block(ready):
 
 def test_last_entry_cut_off(ready):
     ready.at("08:30").run("config set last_entry_minutes 30")
-    assert ready.at("11:00").check().record["verdict"] == "TRADE"   # 30 minutes left
-    late = ready.at("11:01").check()
+    assert ready.at("10:59").check().record["verdict"] == "TRADE"   # 31 minutes left
+    # The last 30 minutes run from 11:00 on the minute, as the window runs
+    # from 09:30 on the minute: 11:00:00 is inside them.
+    late = ready.at("11:00").check()
     assert late.headline == "NO TRADE — ENTRY CUT-OFF"
-    assert "29 min left in the window; no new entry in the last 30 min" in late.text
+    assert "30 min left in the window; no new entry in the last 30 min" in late.text
 
 
 def test_weekly_trade_cap(ready):

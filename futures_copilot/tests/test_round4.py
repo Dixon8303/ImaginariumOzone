@@ -83,7 +83,9 @@ def test_a_fill_between_a_restore_and_its_confirmation_is_logged_on_its_check(tm
     two = Desk(tmp_path / "two").at("10:15")
     two.run(f"journal import {mirror}")
     refused = two.at("10:16").run(f"enter --check {check_id} --fill 7003.75", code=2)
-    assert "then log it on the check" in refused.text
+    # R8-DOCS-1: the route is the engine's order, the confirmation after the
+    # fills made before the restore.
+    assert "then journal confirm, then log this fill on its check" in refused.text
     two.at("10:17").run("journal confirm --note 'broker shows one MES short filled at 10:16'")
     logged = two.at("10:18").run(f'enter --check {check_id} --fill 7003.75 --backfill --at "2026-12-21 10:16"')
     assert logged.record["approved"] is True and logged.record["flags"] == []

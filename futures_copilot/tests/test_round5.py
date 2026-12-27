@@ -158,7 +158,10 @@ def test_the_seconds_hint_comes_only_when_seconds_can_help(tmp_path):
     earlier = desk.at("10:20").run(f'{enter} "2026-12-21 10:18"', code=2)
     assert "does not hold" in earlier.text and "seconds" not in earlier.text
     same = desk.run(f'{enter} "2026-12-21 10:15"', code=2)
-    assert "give its time with seconds" in same.text
+    # R8-MINUTE-2: the refusal names the change inside the minute.
+    assert ("the change logged at 10:15:30 ET (zone M1 6990.00-6992.00 support) makes check "
+            f"{check_id} no longer approve it; before then the check approves it") in same.text
+    assert "Give the fill's time with seconds" in same.text
     assert desk.run(f'{enter} "2026-12-21 10:15:10"').record["approved"] is True
 
     two, check_id = restored(tmp_path / "restore")

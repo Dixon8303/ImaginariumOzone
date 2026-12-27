@@ -191,7 +191,7 @@ def standing_blocks(settings: Settings, session: Session, day: DayState, events:
     if day.unconfirmed_restore is not None:
         # A locked day approves nothing: a fill made after the lock goes in
         # as unapproved, whatever check it was taken on.
-        after = ("on its check, or with --unapproved once made after the day locked" if day.locked
+        after = ("on its check, or with --unapproved once made after the day locked" if day.locked_for_session
                  else "on its check, before any new check")
         found.append(("restored", "RESTORED: CONFIRM TODAY WITH THE BROKER",
                       f"the journal was restored at {day.unconfirmed_restore.astimezone(ET):%H:%M} ET, inside the "
@@ -219,10 +219,10 @@ def standing_blocks(settings: Settings, session: Session, day: DayState, events:
                 # The window first: a long release name is what a short brief cuts.
                 found.append(("news_blackout", "NEWS BLACKOUT",
                               f"no new entry from {hhmm(start)} to {hhmm(end)} ET: {event.name} at {event.clock} ET"))
-        left = session.minutes_left
-        if settings.last_entry_minutes and left is not None and left < settings.last_entry_minutes:
+        if settings.last_entry_minutes and session.in_last_minutes(settings.last_entry_minutes):
             found.append(("entry_cutoff", "ENTRY CUT-OFF",
-                          f"{left} min left in the window; no new entry in the last {settings.last_entry_minutes} min"))
+                          f"{session.minutes_left} min left in the window; no new entry in the last "
+                          f"{settings.last_entry_minutes} min"))
     if settings.weekly_trade_cap and day.week_trades >= settings.weekly_trade_cap:
         found.append(("week_locked", "WEEK LOCKED",
                       f"{day.week_trades} of {settings.weekly_trade_cap} trades taken this week"))

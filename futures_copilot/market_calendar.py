@@ -189,6 +189,14 @@ class Session:
             return None
         return int((to_utc(self.close_at) - to_utc(self.now)).total_seconds() // 60)
 
+    def in_last_minutes(self, minutes: int) -> bool:
+        """Whether the moment is inside the last `minutes` of an open window:
+        from that many whole minutes before the close, as the window itself
+        runs from a whole minute to a whole minute."""
+        if not self.is_open or self.close_at is None:
+            return False
+        return (to_utc(self.close_at) - to_utc(self.now)).total_seconds() <= minutes * 60
+
     @property
     def minutes_to_open(self) -> int:
         seconds = (to_utc(self.next_open) - to_utc(self.now)).total_seconds()

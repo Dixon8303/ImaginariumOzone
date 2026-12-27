@@ -366,7 +366,8 @@ def test_the_documents_say_what_the_engine_now_does():
     good_day = good_day[:good_day.index("\n")]
     for words in ("carried in from an earlier session", "a voided trade that broke a rule",
                   "set aside with trades this one does not account for",
-                  "a restore made inside the window that you have not confirmed"):
+                  "a restore made inside the window that you have neither confirmed with the broker nor "
+                  "reconciled as matching since"):
         assert words in good_day
     assert "whichever way it moves it" in playbook
     assert "After 11:30 an entry order that has not filled is cancelled (section 3.7), so no new limit is given" in (

@@ -244,9 +244,14 @@ def test_a_fill_typed_to_the_minute_is_judged_to_the_end_of_its_minute(desk):
     marked = desk.run("zone add 6990 6992 --id MID")
     assert f"Check {checked.record['id']} no longer approves its trade" in marked.text
     desk.at("10:20")
-    for typed in ("2026-12-21 10:14:55", "2026-12-21 10:14"):
-        refused = desk.run(f'enter --check {checked.record["id"]} --fill 7003.75 --backfill --at "{typed}"', code=2)
-        assert "does not hold on the journal as it stands now" in refused.text and refused.written == []
+    enter = f'enter --check {checked.record["id"]} --fill 7003.75 --backfill --at'
+    refused = desk.run(f'{enter} "2026-12-21 10:14:55"', code=2)
+    assert "does not hold on the journal as it stands now" in refused.text and refused.written == []
+    # Typed to the minute, timed at the check: the zone marked inside the
+    # minute decides, so its second is named and the fill's is asked for.
+    refused = desk.run(f'{enter} "2026-12-21 10:14"', code=2)
+    assert "the change logged at 10:14:50 ET (zone MID" in refused.text and refused.written == []
+    assert "a fill made from then on is refused on its check and goes in with --unapproved" in refused.text
     # Before the zone was marked, the fill stands.
     desk.run(f'enter --check {checked.record["id"]} --fill 7003.75 --backfill --at "2026-12-21 10:14:48"')
 

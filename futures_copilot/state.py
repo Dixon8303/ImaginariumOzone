@@ -1016,8 +1016,7 @@ def audit(state: State) -> None:
                         start, end = event.window()
                         if event.counts(moment, session.open_at) and start <= minute < end:
                             found.append("news_blackout")
-                left = session.minutes_left
-                if settings.last_entry_minutes and left is not None and left < settings.last_entry_minutes:
+                if settings.last_entry_minutes and session.in_last_minutes(settings.last_entry_minutes):
                     found.append("entry_cutoff")
             week = date.fromisoformat(key).isocalendar()[:2]
             if settings.weekly_trade_cap and taken_in_week.get(week, 0) >= settings.weekly_trade_cap:
@@ -1076,6 +1075,13 @@ class DayState:
     @property
     def locked(self) -> bool:
         return bool(self.lock_reasons)
+
+    @property
+    def locked_for_session(self) -> bool:
+        """Locked by a reason that stands for the rest of the session: any
+        but the trades a journal set aside today showed and this one does not
+        yet account for, which logging them clears."""
+        return len(self.lock_reasons) > (1 if self.missing_trades else 0)
 
 
 def open_risk(trades: List[Trade], now: datetime, settings: Optional[Settings]) -> Tuple[int, List[Trade]]:
