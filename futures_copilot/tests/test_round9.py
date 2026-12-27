@@ -197,8 +197,8 @@ def test_a_held_fill_on_a_gap_day_is_told_what_the_missing_trades_change(tmp_pat
     desk.at("10:31").run(f"journal import {copy}")
     refused = desk.at("10:37").run(f"enter --check {check} --fill 7003.75 {BACK.format('10:35:00')}", code=2).text
     assert "If this fill is one of them, log it with --unapproved" in refused
-    assert ("Logged, they turn the check if one of them opened or closed after it, or they lock the day: the fill "
-            "then goes in with --unapproved.") in refused
+    assert ("Logged, they turn the check if one of them opened or closed after it or what they leave of the daily "
+            "limit sizes it otherwise, or they lock the day: the fill then goes in with --unapproved.") in refused
 
 
 # --- the clock-ahead route (R9-JOURNAL-6) -----------------------------------

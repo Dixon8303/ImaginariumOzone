@@ -1061,6 +1061,9 @@ class DayState:
     # The lock reason those trades give, when they are missing: the one lock
     # that logging them clears.
     gap_reason: Optional[str] = None
+    # The lock reasons the day's profit and loss gives (the daily loss limit,
+    # a losing run): a win among trades this journal lacks could lift them.
+    pnl_reasons: List[str] = field(default_factory=list)
 
     def risk_budget(self, cap: Optional[int], size_to_daily_limit: bool) -> Optional[int]:
         """The most the next trade may risk: the cap, or less when the daily
@@ -1274,8 +1277,10 @@ def day_state(state: State, *, mode: str, session_date: str, now: datetime,
                 reasons.append(f"the journal took in rows no digest vouches for at {made.astimezone(ET):%H:%M} ET "
                                "(journal import): today's count may be incomplete")
                 break
+    pnl_reasons: List[str] = []
     if run >= MAX_CONSECUTIVE_LOSSES:
         reasons.append(f"{run} consecutive losses")
+        pnl_reasons.append(reasons[-1])
     still_open = state.open_trades(mode, now)
     at_risk, no_stop = open_risk(still_open, now, settings)
     if max_risk_cents:
@@ -1285,6 +1290,7 @@ def day_state(state: State, *, mode: str, session_date: str, now: datetime,
         budget = limit + realized - at_risk
         if realized <= -limit:
             reasons.append(f"daily loss limit hit ({usd_str(realized)} against -{usd_str(limit)})")
+            pnl_reasons.append(reasons[-1])
 
     return DayState(
         mode=mode,
@@ -1302,6 +1308,7 @@ def day_state(state: State, *, mode: str, session_date: str, now: datetime,
         missing_trades=missing,
         missing_from=missing_from,
         gap_reason=gap_reason,
+        pnl_reasons=pnl_reasons,
     )
 
 
