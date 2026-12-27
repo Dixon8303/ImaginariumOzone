@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-27T01:35:11Z",
+  "last_synced": "2026-12-27T02:35:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -5588,7 +5588,7 @@
       "id": "EP105",
       "number": 105,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "halted",
       "stages": [
         {
           "name": "batch_primer",
@@ -5636,23 +5636,23 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "halted"
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-27T01:35:11Z"
+      "updated_at": "2026-12-27T02:35:10Z"
     },
     {
       "id": "EP106",
