@@ -122,7 +122,9 @@ def test_a_day_left_unconfirmed_says_it_can_no_longer_be_confirmed(tmp_path):
     assert "That day is over and can no longer be confirmed" in refused.text
     assert "confirm today first" not in refused.text and "Log the trade with --unapproved." in refused.text
     later = two.run("debrief --date 2026-12-21").text
-    assert "RESTORED AT 10:15 ET, INSIDE THE WINDOW, and never confirmed with the broker." in later
+    # R6-DOCS-4: the past day's line also says how such a fill is logged.
+    assert ("RESTORED AT 10:15 ET, INSIDE THE WINDOW, and never confirmed with the broker: a fill made after "
+            "10:15 ET, on a check made before it, is logged with --unapproved.") in later
 
 
 def test_the_confirm_refusal_says_why_a_set_aside_file_cannot_be_imported(tmp_path):
@@ -137,7 +139,10 @@ def test_the_confirm_refusal_says_why_a_set_aside_file_cannot_be_imported(tmp_pa
     assert (desk.home / moved.record["file"]).is_file()
     desk.run(f"journal import {backup}")
     refused = desk.at("10:23").run("journal confirm", code=2).text
-    assert "That file did not read when it was set aside, so it cannot be imported" in refused
+    # R6-RESTORE-4: such a file can still import (a blank line does not stop
+    # it), so the refusal says only that it did not read.
+    assert "That file did not read when it was set aside: the broker's fills are the record. Then" in refused
+    assert "cannot be imported" not in refused
     assert "not on this disk" not in refused and refused.endswith(". Then: journal confirm")
 
 

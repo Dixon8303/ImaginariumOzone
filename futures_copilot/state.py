@@ -1099,13 +1099,23 @@ def open_risk(trades: List[Trade], now: datetime, settings: Optional[Settings]) 
     return total, unknown
 
 
-def entry_chains(entries: List[Dict]) -> Dict[str, str]:
-    """Each entry's trade id mapped to the first trade of its chain. An entry
-    and the entries that log it again (naming it with --relogs, or on the same
-    check), and so on through every void, are one trade. Entries of different
-    clocks are never one trade."""
-    parent = {record["trade_id"]: record["trade_id"] for record in entries}
-    mode_of = {record["trade_id"]: record["mode"] for record in entries}
+def chains_of(entries: List[Dict], then: Optional[Dict] = None) -> Tuple[Dict[str, str], Dict[Tuple[str, str], str]]:
+    """The chains of voids and relogs: each entry's trade id mapped to the
+    first trade of its chain, and each check, as (clock, check id), mapped to
+    the chain of the trade it approved. `then` is an entry not yet written,
+    placed after all of them.
+
+    A chain is one trade: an entry, the entries that log it again (naming it
+    with --relogs, or on the same check), and so on through every void, in
+    the order they were written. The trade belongs to the check of the last
+    entry logged for it on a check. An entry named with --relogs by one on
+    another check was logged on the wrong check: its chain moves to that
+    check, and an entry logged later on the check it left is a trade of its
+    own. Entries of different clocks are never one trade."""
+    ordered = sorted(entries, key=_by_wall) + ([then] if then is not None else [])
+    rank = {record["trade_id"]: place for place, record in enumerate(ordered)}
+    parent = {trade_id: trade_id for trade_id in rank}
+    mode_of = {record["trade_id"]: record["mode"] for record in ordered}
 
     def root(trade_id: str) -> str:
         while parent[trade_id] != trade_id:
@@ -1113,15 +1123,33 @@ def entry_chains(entries: List[Dict]) -> Dict[str, str]:
             trade_id = parent[trade_id]
         return trade_id
 
-    first_on_check: Dict[Tuple[str, str], str] = {}
-    for record in sorted(entries, key=_by_wall):
-        links = [record.get("relogs")]
+    def join(one: str, other: str) -> None:
+        one, other = root(one), root(other)
+        if one != other:
+            first, later = (one, other) if rank[one] < rank[other] else (other, one)
+            parent[later] = first
+
+    of_check: Dict[Tuple[str, str], str] = {}  # a check -> a trade of its chain
+    for record in ordered:
+        trade_id, named = record["trade_id"], record.get("relogs")
+        if named in parent and mode_of[named] == record["mode"]:
+            join(trade_id, named)
         if record.get("check_id"):
-            links.append(first_on_check.setdefault((record["mode"], record["check_id"]), record["trade_id"]))
-        for other in links:
-            if other in parent and mode_of[other] == record["mode"]:
-                parent[root(record["trade_id"])] = root(other)
-    return {trade_id: root(trade_id) for trade_id in parent}
+            check = (record["mode"], record["check_id"])
+            if check in of_check:
+                join(trade_id, of_check[check])
+            top = root(trade_id)
+            for other in [other for other, member in of_check.items() if other != check and root(member) == top]:
+                del of_check[other]
+            of_check[check] = trade_id
+    return ({trade_id: root(trade_id) for trade_id in parent},
+            {check: root(member) for check, member in of_check.items()})
+
+
+def entry_chains(entries: List[Dict]) -> Dict[str, str]:
+    """Each entry's trade id mapped to the first trade of its chain (see
+    chains_of)."""
+    return chains_of(entries)[0]
 
 
 def set_aside_gap(state: State, mode: str, session_date: str, now: datetime) -> Optional[Tuple[int, int, Dict]]:
@@ -1131,17 +1159,20 @@ def set_aside_gap(state: State, mode: str, session_date: str, now: datetime) -> 
     when every one is accounted for.
 
     A trade the old file showed is accounted for by an entry of that day
-    opened no later than the move, counted once through a chain of voids and
-    relogs. The entry stands, or was voided after the move: logging a trade
-    the old file held and voiding it, with its reason, accounts for it on the
-    record, and an entry can be voided only after its session. An entry
-    already voided when the file was moved was never in its count, and a
-    trade opened after the move is not one the old file held."""
+    opened before the move, counted once through a chain of voids and
+    relogs. A trade opened after the move, or in its own second, is not one
+    the old file held. The entry stands, or was voided after the first move
+    that counted the day's trades once it had opened: logging a trade the old
+    file held and voiding it, with its reason, accounts for it on the record,
+    and an entry can be voided only after its session. A later move carries
+    that count, so a void made between two moves still accounts for it. An
+    entry already voided when the first file was moved was never counted."""
     if mode != "live":
         return None
-    moves = [record for record in state.restores
-             if record["type"] == "set_aside" and record["session_date"] == session_date
-             and parse_iso(record["at"]) <= now and record.get("day_trades", 0)]
+    moves = sorted((record for record in state.restores
+                    if record["type"] == "set_aside" and record["session_date"] == session_date
+                    and parse_iso(record["at"]) <= now and record.get("day_trades", 0)),
+                   key=lambda record: parse_iso(record["at"]))
     if not moves:
         return None
     entries = [record for record in state.records if record["type"] == "entry" and record["mode"] == mode]
@@ -1152,16 +1183,18 @@ def set_aside_gap(state: State, mode: str, session_date: str, now: datetime) -> 
             written = parse_iso(record["wall"])
             voided_at[record["target"]] = min(voided_at.get(record["target"], written), written)
 
-    def stood(record: Dict, moved: datetime) -> bool:
+    def stood(record: Dict) -> bool:
+        opened = parse_iso(record["at"])
+        first = next(parse_iso(move["wall"]) for move in moves if parse_iso(move["at"]) > opened)
         voided = voided_at.get(record["id"])
-        return voided is None or voided > moved
+        return voided is None or voided > first
 
     worst = None
     for move in moves:
-        moment, moved = parse_iso(move["at"]), parse_iso(move["wall"])
+        moment = parse_iso(move["at"])
         held = len({chain[record["trade_id"]] for record in entries
-                    if record["session_date"] == session_date and parse_iso(record["at"]) <= moment
-                    and stood(record, moved)})
+                    if record["session_date"] == session_date and parse_iso(record["at"]) < moment
+                    and stood(record)})
         gap = move["day_trades"] - held
         if gap > 0 and (worst is None or gap > worst[0] - worst[1]):
             worst = (move["day_trades"], held, move)
@@ -1258,32 +1291,35 @@ def restored_in_window(state: State, session_date: str) -> List[datetime]:
 
 def unconfirmed_restore(state: State, session_date: str, now: datetime,
                         confirmed_by: Optional[datetime] = None) -> Optional[datetime]:
-    """The last restore made inside the window, by `now`, that the trader has
-    not confirmed against the broker since. A mirror can lack the rows written
-    after its last copy; the digest cannot show what was never copied.
+    """When the restores made inside the window, by `now`, that the trader has
+    not confirmed against the broker since began: the first of them, or None
+    when the last one is confirmed. A mirror can lack the rows written after
+    its last copy; the digest cannot show what was never copied. A fill made
+    after that first restore is held until the day is confirmed.
 
     `confirmed_by` counts confirmations made up to that later moment too: a
     fill made between a restore and its confirmation is judged on the journal
     the trader has since vouched for."""
-    made = [moment for moment in restored_in_window(state, session_date) if moment <= now]
-    if not made:
-        return None
-    last = max(made)
+    made = sorted(moment for moment in restored_in_window(state, session_date) if moment <= now)
     until = max(now, confirmed_by) if confirmed_by is not None else now
-    # Strictly after: no record an import brings in is dated after the import,
-    # so a confirmation copied in with the rows cannot vouch for them.
-    return None if any(last < moment <= until for moment in confirmations(state, session_date)) else last
+    vouched = max((moment for moment in confirmations(state, session_date) if moment <= until), default=None)
+    # A confirmation covers the restores made strictly before it: no record an
+    # import brings in is dated after the import, so a confirmation copied in
+    # with the rows cannot vouch for that import.
+    pending = [moment for moment in made if vouched is None or moment >= vouched]
+    return pending[0] if pending else None
 
 
 def confirmations(state: State, session_date: str) -> List[datetime]:
     """When the trader confirmed a day with the broker: the confirmations this
-    journal holds, and those a journal set aside that day showed. A
+    journal holds, and those a journal set aside since showed for that day. A
     confirmation lost with a damaged file still vouches for the restores made
     before it."""
     moments = [parse_iso(record["at"]) for record in state.confirms if record["session_date"] == session_date]
     for record in state.restores:
-        if record["type"] == "set_aside" and record["session_date"] == session_date:
-            moments.extend(parse_iso(moment) for moment in record.get("confirmed", []))
+        if record["type"] == "set_aside":
+            carried = (parse_iso(moment) for moment in record.get("confirmed", []))
+            moments.extend(moment for moment in carried if session_date_of(moment) == session_date)
     return moments
 
 

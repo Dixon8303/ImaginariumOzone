@@ -290,7 +290,8 @@ def test_a_widened_stop_names_the_checks_it_turns(ready):
 def test_zones_on_an_old_month_say_what_they_block(desk):
     """R4-RECORDS-2: status and the docs said such zones 'stop counting'; they
     make every check UNCLEAR until they are removed before an open, and a
-    month recorded inside the window ends that session's trading."""
+    month recorded inside the window ends that session's trading. R6-DOCS-6:
+    only while that month is on record; setting the month back restores them."""
     desk.at("08:00", "2027-03-15")
     desk.run("config set max_risk 50")
     desk.run("zone add 7010 7013 --id R1 --label resistance")
@@ -298,8 +299,10 @@ def test_zones_on_an_old_month_say_what_they_block(desk):
     status = desk.run("status").text
     assert "every check is UNCLEAR until it is removed before an open" in status and "stop counting" not in status
     inside = desk.at("10:05", "2027-03-15").run("config set contract MESM7").text
-    assert "Every check is UNCLEAR for the rest of this session" in inside
-    assert "Before the next open, remove them and mark the levels again on this contract." in inside
+    assert "Every check is UNCLEAR while this month is on record" in inside
+    assert "Setting the month back (config set contract MESH7) makes them usable again." in inside
+    assert "Otherwise, before the next open, remove them and mark the levels again on this contract." in inside
+    assert "rest of this session" not in inside
     before = Desk(desk.home.parent / "before").at("08:00", "2027-03-15")
     before.run("zone add 7010 7013 --id R1 --label resistance")
     assert "Remove them and mark the levels again on this contract before the open." in before.run(

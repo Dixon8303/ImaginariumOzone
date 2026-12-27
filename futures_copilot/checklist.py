@@ -191,8 +191,8 @@ def standing_blocks(settings: Settings, session: Session, day: DayState, events:
     if day.unconfirmed_restore is not None:
         found.append(("restored", "RESTORED: CONFIRM TODAY WITH THE BROKER",
                       f"the journal was restored at {day.unconfirmed_restore.astimezone(ET):%H:%M} ET, inside the "
-                      "window. Log every fill, stop move and exit the broker shows since the mirror's last row, "
-                      "then journal confirm"))
+                      "window. Log each fill, stop move and exit made before it (--backfill --at its time), then "
+                      "journal confirm, then each fill made after it on its check, before any new check"))
     if settings.one_position and day.open_trades:
         ids = ", ".join(trade.trade_id for trade in day.open_trades)
         found.append(("position_already_open", "POSITION ALREADY OPEN", f"{ids} is still open"))

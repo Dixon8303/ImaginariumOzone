@@ -127,14 +127,24 @@ def _int(value) -> bool:
     return type(value) is int  # a bool is an int to Python, never to the journal
 
 
+def usable_moment(value, latest: datetime) -> bool:
+    """A time written as the journal writes one, inside the clock's years and
+    no later than `latest`."""
+    try:
+        moment = parse_iso(value)
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return CLOCK_YEARS[0] <= moment.year <= CLOCK_YEARS[1] and moment <= latest
+
+
 def _moment_before(value, record) -> bool:
-    """A time written as the journal writes one, of the record's own day and
+    """A time written as the journal writes one, inside the clock's years and
     no later than the record."""
     try:
-        moment, at = parse_iso(value), parse_iso(record["at"])
-    except (TypeError, ValueError):
+        at = parse_iso(record["at"])
+    except (TypeError, ValueError, OverflowError):
         return False
-    return moment <= at and moment.astimezone(ET).date().isoformat() == record["session_date"]
+    return usable_moment(value, at)
 
 
 def _text(value) -> bool:
@@ -431,8 +441,9 @@ RULES: Dict[str, Dict[str, Tuple[bool, Callable]]] = {
         # Trades the moved journal showed opened that day (read line by line,
         # so a damaged file still counts the lines it can show).
         "day_trades": (False, lambda v, r: _int(v) and v >= 0),
-        # When the moved journal showed the trader confirming that day with
-        # the broker: a confirmation is not lost with a damaged file.
+        # When the moved journal showed the trader confirming a day with the
+        # broker, that day or an earlier one: a confirmation is not lost with
+        # a damaged file. Each time counts for its own New York day.
         "confirmed": (False, lambda v, r: isinstance(v, list) and len(v) <= 20
                       and all(_moment_before(x, r) for x in v)),
     },
