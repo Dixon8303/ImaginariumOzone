@@ -44,6 +44,7 @@ from .checklist import (
     risk_measure,
     standing_blocks,
     todays_releases,
+    worst_fill_held,
 )
 from .config import (
     ALLOWED_SETUP,
@@ -121,6 +122,7 @@ from .state import (
     day_state,
     import_group,
     missing_trades,
+    pending_restores,
     resolve_settings,
     set_aside_gap,
     settings_at,
@@ -526,7 +528,7 @@ def contract_lines(ctx: Context) -> List[str]:
     if tracked is None:
         lines = [f"Contract month not set (the front month is {front}). A zone is taken to be on the front month "
                  f"of the day it was marked: after a roll, a zone marked before it is on the old month and cannot "
-                 f"be used, and every check is UNCLEAR until it is removed before an open. To record it: "
+                 f"be used, and every check is NO TRADE until it is removed before an open. To record it: "
                  f"config set contract {front}"]
         tracked = contracts.front(day)
     else:
@@ -658,20 +660,31 @@ def cmd_config(ctx: Context, args) -> str:
     else:
         lines = [f"{args.key} is now {shown}."]
     if args.key == "contract":
-        now = ctx.clock.at
-        stale = [zone.zone_id for zone in ctx.zones()
-                 if zone.registered(now) and not zone.removed(now) and not zone.on_contract(value)]
+        now, open_at = ctx.clock.at, ctx.session.open_at
+        # Inside the window a zone removed since the open still counts.
+        counting = [zone for zone in ctx.zones()
+                    if (zone.is_obstacle(now, open_at) if ctx.session.is_open
+                        else zone.registered(now) and not zone.removed(now))]
+        stale = [zone.zone_id for zone in counting if not zone.on_contract(value)]
         if stale:
             text = (f"{len(stale)} zone(s) were marked on another contract month and cannot be used: "
                     f"{', '.join(stale)}.")
             if ctx.session.is_open:
-                months = sorted({zone.marked_on for zone in ctx.zones() if zone.zone_id in stale and zone.marked_on})
-                back = (f"Setting the month back (config set contract {contracts.code('MES', months[0])}) makes "
-                        "them usable again. " if len(months) == 1 and contracts.expiry_moment(months[0]) > now
-                        else "")
-                text += (" Every check is UNCLEAR while this month is on record: a zone marked now is not "
-                         f"pre-marked, and one removed now still counts until the next open. {back}Otherwise, before "
-                         "the next open, remove them and mark the levels again on this contract.")
+                # The month back helps only when every zone that counts today
+                # was marked on it: zones on two months leave one set stale.
+                months = sorted({zone.marked_on for zone in counting if zone.marked_on})
+                if len(months) == 1 and months[0] != value and contracts.expiry_moment(months[0]) > now:
+                    text += (" Every check is NO TRADE while this month is on record: a zone marked now is not "
+                             "pre-marked, and one removed now still counts until the next open. Setting the month "
+                             f"back (config set contract {contracts.code('MES', months[0])}) makes them usable "
+                             "again. Otherwise, before the next open, remove them and mark the levels again on this "
+                             "contract.")
+                else:
+                    text += (" Every check is NO TRADE for the rest of this session: no contract month that can "
+                             "be set leaves every zone that counts today usable, a zone marked now is not "
+                             "pre-marked, and one removed now still counts until the next open. Before the next "
+                             "open, remove the zones not on the contract being traded and mark the levels again on "
+                             "it.")
             else:
                 text += " Remove them and mark the levels again on this contract before the open."
             lines.append(text)
@@ -957,6 +970,10 @@ def recheck_decision(ctx: Context, check: Dict,
         again = evaluate(setup_from_check(check), settings=strict, session=session, day=later,
                          zones=zones, events=ctx.events(), prior_checks=0)
         if again.verdict != TRADE or again.sizing is None:
+            if later.locked:
+                # The day was not locked at the check: it locked before the fill.
+                return (f"the day locked after the check, so it is {again.headline}: {'; '.join(later.lock_reasons)}",
+                        again)
             failed = next((c for c in again.criteria if c.grade != "PASS"), None)
             why = f" ({failed.number}. {failed.name}: {failed.grade} - {failed.detail})" if failed else ""
             return (f"a zone marked, a rule tightened or a stop moved since the check makes it {again.headline}{why}",
@@ -971,77 +988,165 @@ def recheck_decision(ctx: Context, check: Dict,
     return None, decision
 
 
-def turned_at(ctx: Context, check: Dict) -> datetime:
-    """When a check that no longer approves a fill made now stopped approving
+def fill_now(ctx: Context) -> datetime:
+    """When a fill made now comes: the real time on the live clock, for a
+    backfilled command too; the replay's own time in practice."""
+    return ctx.clock.wall if ctx.mode == "live" else ctx.clock.at
+
+
+def settings_now(ctx: Context) -> Settings:
+    """The settings a fill made now is held to."""
+    now = fill_now(ctx)
+    return settings_at(ctx.state, ctx.mode, now) if ctx.mode == "live" and now != ctx.clock.at else ctx.settings
+
+
+def window_open(ctx: Context, session_date: str) -> bool:
+    """Whether a new entry made now can still be approved in that session:
+    inside its window and not in the entry cut-off."""
+    session = session_at(fill_now(ctx))
+    if not session.is_open or session.session_date.isoformat() != session_date:
+        return False
+    cutoff, left = settings_now(ctx).last_entry_minutes, session.minutes_left
+    return not (cutoff and left is not None and left < cutoff)
+
+
+def trade_changes(ctx: Context, after: datetime, until: datetime) -> List[datetime]:
+    """When trades of this clock opened, or closed part or all, after one
+    moment and by another, earliest first."""
+    moments = set()
+    for trade in ctx.state.trades_in(ctx.mode):
+        if after < trade.opened_at <= until:
+            moments.add(trade.opened_at)
+        moments.update(fill.at for fill in trade.exits if after < fill.at <= until)
+    return sorted(moments)
+
+
+def stored_measure(check: Dict, cap: Optional[int]) -> RiskMeasure:
+    """The measure a check sized its trade on, as the check recorded it: the
+    costs and limits its worst acceptable fill was given on."""
+    sizing = check["sizing"]
+    in_risk = int(sizing.get("cost_in_risk", 0))
+    sized_on = sizing.get("day_left")
+    return RiskMeasure(budget=check.get("budget") or cap, cost_in_cap=int(sizing.get("cost_in_cap", in_risk)),
+                       day_left=int(sized_on) if sized_on is not None else None, cost_in_risk=in_risk,
+                       reserve=sized_on is not None)
+
+
+def worst_fill_now(ctx: Context, check: Dict) -> int:
+    """The worst acceptable fill of the check's own size for a fill made now,
+    as enter holds it: to the measure in force now and to the one the check
+    sized on."""
+    now, settings = fill_now(ctx), settings_now(ctx)
+    day = day_state(ctx.state, mode=ctx.mode, session_date=check["session_date"], now=now,
+                    max_risk_cents=settings.max_risk_cents, settings=settings)
+    inst = INSTRUMENTS[check["instrument"]]
+    sizing = check["sizing"]
+    cap = check.get("max_risk") or settings.max_risk_cents or ctx.latest_settings.max_risk_cents
+    return worst_fill_held(check["direction"], inst, to_ticks(sizing["stop"], inst), to_ticks(sizing["target"], inst),
+                           int(sizing["contracts"]), [risk_measure(settings, day, inst), stored_measure(check, cap)])
+
+
+def turned_at(ctx: Context, check: Dict, until: datetime) -> datetime:
+    """When a check that refuses a fill made at `until` stopped approving
     one: its own time, when it no longer holds there on the journal as it
-    stands, or else the first moment since then at which a fill is refused."""
+    stands, or else the first moment since then at which a fill is refused,
+    or `until` itself."""
     checked_at = parse_iso(check["at"])
     if ctx.mode != "live" or recheck(ctx, check, fill_at=checked_at):
         return checked_at
     moments = sorted({parse_iso(record["at"]) for record in ctx.state.records
-                      if checked_at < parse_iso(record["at"]) < ctx.clock.at})
-    return next((moment for moment in moments if recheck(ctx, check, fill_at=moment)), ctx.clock.at)
+                      if checked_at < parse_iso(record["at"]) < until})
+    return next((moment for moment in moments if recheck(ctx, check, fill_at=moment)), until)
 
 
-def refused_from(moment: datetime, checked_at: datetime, them: bool = False) -> str:
+def refused_from(moment: datetime, checked_at: datetime, them: bool = False, closed: bool = False) -> str:
     """Which fills a turned check refuses: every one, or those made from the
-    moment it turned. A fill made before then is the trade it approved."""
+    moment it turned. A fill made before then is the trade it approved. Once
+    the window has closed there is no new check to run."""
     it = "them" if them else "it"
     if moment <= checked_at:
-        return f"A fill on {it} is refused; run a new check."
-    return (f"A fill on {it} made at {moment.astimezone(ET):%H:%M:%S} ET or later is refused: run a new check. One "
-            "made before then is logged on its check with --backfill --at its time, with seconds.")
+        return f"A fill on {it} is refused." if closed else f"A fill on {it} is refused; run a new check."
+    run = "." if closed else ": run a new check."
+    return (f"A fill on {it} made at {moment.astimezone(ET):%H:%M:%S} ET or later is refused{run} One made before then "
+            "is logged on its check with --backfill --at its time, with seconds.")
 
 
 def stale_approvals(ctx: Context, skip: Iterable[str] = ()) -> List[str]:
-    """Checks of this session that approve a trade not yet entered and that a
+    """Checks of today's session, approving a trade not yet entered, that a
     fill made now would be refused on, whatever their age, with the moment
-    from which each refuses a fill."""
-    today = ctx.session.session_date.isoformat()
+    from which each refuses one; and, while the window is open, those still
+    approved whose worst acceptable fill has tightened.
+
+    A check a trade opened or closed after refuses every fill from then on,
+    and the entry or exit that did it named the check: it is named again only
+    when it stopped approving a fill before then."""
+    now = fill_now(ctx)
+    today = session_at(now).session_date.isoformat()
+    closed = not window_open(ctx, today)
     used = {trade.check_id for trade in ctx.state.trades.values() if trade.check_id}
     lines = []
     for check in ctx.state.checks.values():
         if (check["mode"] != ctx.mode or check["session_date"] != today or check["verdict"] != TRADE
                 or check["id"] in used or check["id"] in skip):
             continue
-        why, decision = recheck_decision(ctx, check)
+        checked_at = parse_iso(check["at"])
+        changes = trade_changes(ctx, checked_at, now)
+        if changes:
+            cut = turned_at(ctx, check, changes[0]) if ctx.mode == "live" else changes[0]
+            if cut < changes[0]:
+                lines.append(f"Check {check['id']} no longer approves its trade: {recheck(ctx, check, fill_at=cut)}. "
+                             f"{refused_from(cut, checked_at, closed=closed)}")
+            continue
+        why = recheck(ctx, check, fill_at=now)
         if why:
-            refused = refused_from(turned_at(ctx, check), parse_iso(check["at"]))
+            refused = refused_from(turned_at(ctx, check, now), checked_at, closed=closed)
             lines.append(f"Check {check['id']} no longer approves its trade: {why}. {refused}")
+            continue
+        was = check["sizing"].get("worst_fill")
+        if closed or was is None:
+            # Past the window an unfilled entry order is cancelled, not moved.
             continue
         # Still approved, but a tightening can move only the worst acceptable
         # fill: a fill past it is a rule broken, so the order's limit moves.
+        # It is the price enter holds a fill of this size to, made now. A fill
+        # further in the trade's favour risks more: the worst acceptable fill
+        # tightens toward the entry.
         inst = INSTRUMENTS[check["instrument"]]
-        was = check["sizing"].get("worst_fill")
-        # A fill further in the trade's favour risks more: the worst acceptable
-        # fill tightens toward the entry.
-        if decision is not None and decision.worst_fill is not None and was is not None and (
-                favour(check["direction"], decision.worst_fill) < favour(check["direction"], to_ticks(was, inst))):
-            now = price_str(decision.worst_fill, inst)
+        worst = worst_fill_now(ctx, check)
+        if favour(check["direction"], worst) < favour(check["direction"], to_ticks(was, inst)):
+            shown = price_str(worst, inst)
             lines.append(f"Check {check['id']} still approves {check['sizing']['contracts']} {check['instrument']}, "
-                         f"but its worst acceptable fill is now {now} (was {was}): move the entry order's limit to "
-                         f"{now}. A fill past it is recorded over_risk_cap.")
+                         f"but its worst acceptable fill is now {shown} (was {was}): move the entry order's limit to "
+                         f"{shown}. A fill past it is recorded over_risk_cap.")
     return lines
 
 
 def turned_approvals(ctx: Context, record: Dict) -> List[str]:
     """Checks of this session, not yet entered, that an entry or exit just
     written turns: a trade that opens or closes after a check makes the check
-    describe another day, and a fill on it made from then on is refused."""
+    describe another day, and a fill on it made from then on is refused.
+    Each is named with the moment it turned: an earlier trade that opened or
+    closed after it, or a change that refused a fill on it before then, set
+    an earlier one."""
     moment = parse_iso(record["at"])
     today = ctx.session.session_date.isoformat()
+    closed = not window_open(ctx, today)
     used = {trade.check_id for trade in ctx.state.trades.values() if trade.check_id}
-    turned = sorted(check["id"] for check in ctx.state.checks.values()
-                    if check["mode"] == ctx.mode and check["session_date"] == today and check["verdict"] == TRADE
-                    and check["id"] not in used and parse_iso(check["at"]) < moment)
-    lines = []
-    if turned:
-        what = "opened" if record["type"] == "entry" else "closed part or all of"
-        first = min(parse_iso(ctx.state.checks[check_id]["at"]) for check_id in turned)
-        lines.append(f"Check(s) {', '.join(turned)} no longer approve their trade: {record['trade_id']} {what} a "
-                     f"position after them. {refused_from(moment, first, them=True)}")
+    groups: Dict[str, List[str]] = {}
+    for check in ctx.state.checks.values():
+        checked_at = parse_iso(check["at"])
+        if (check["mode"] != ctx.mode or check["session_date"] != today or check["verdict"] != TRADE
+                or check["id"] in used or checked_at >= moment):
+            continue
+        end = next((change for change in trade_changes(ctx, checked_at, moment) if change < moment), moment)
+        cut = turned_at(ctx, check, end) if ctx.mode == "live" else end
+        groups.setdefault(refused_from(cut, checked_at, them=True, closed=closed), []).append(check["id"])
+    what = "opened" if record["type"] == "entry" else "closed part or all of"
+    lines = [f"Check(s) {', '.join(sorted(ids))} no longer approve their trade: {record['trade_id']} {what} a "
+             f"position after them. {refused}" for refused, ids in sorted(groups.items(), key=lambda item: item[1])]
+    turned = {check_id for ids in groups.values() for check_id in ids}
     # A record logged late can turn a check made after the time it carries.
-    return lines + stale_approvals(ctx, skip=set(turned))
+    return lines + stale_approvals(ctx, skip=turned)
 
 
 
@@ -1053,6 +1158,31 @@ def changed_since(ctx: Context, after: datetime, until: datetime) -> List[str]:
     moment and by another."""
     return sorted({trade.trade_id for trade in ctx.state.trades_in(ctx.mode)
                    if after < trade.opened_at <= until or any(after < fill.at <= until for fill in trade.exits)})
+
+
+def minute_refusal(ctx: Context, check_id: str, over_at_start: bool, turns: List[Tuple[datetime, bool]]) -> str:
+    """Why a fill typed to the minute needs its seconds: a change logged in
+    that minute decides whether it fits what its check allows. Each change
+    is named by what was logged."""
+    def change(moment: datetime, over: bool) -> str:
+        logged = "; ".join(summarize(record) for record in ctx.state.records
+                           if record["mode"] == ctx.mode and parse_iso(record["at"]) == moment)
+        effect = "puts its risk past" if over else "brings its risk back inside"
+        return (f"the change logged at {moment.astimezone(ET):%H:%M:%S} ET ({logged}) {effect} what check "
+                f"{check_id} allows")
+
+    seconds = 'Give the fill\'s time with seconds ("YYYY-MM-DD HH:MM:SS")'
+    if len(turns) == 1:
+        moment, over = turns[0]
+        start = "it is past it" if over_at_start else "it fits"
+        made = "from then on" if over else "before then"
+        return (f"in the minute this fill is typed to, {change(moment, over)}; before then {start}. {seconds}: a fill "
+                f"made {made} is recorded over_risk_cap")
+    start = "is past" if over_at_start else "fits"
+    told = "; then ".join(change(moment, over) for moment, over in turns)
+    return (f"in the minute this fill is typed to, its risk {start} what check {check_id} allows at the minute's first "
+            f"second; then {told}. {seconds}: a fill made while its risk is past what the check allows is recorded "
+            "over_risk_cap")
 
 
 def refuse_set_aside_minute(ctx: Context, latest: datetime) -> None:
@@ -1203,20 +1333,13 @@ def cmd_enter(ctx: Context, args) -> str:
         day_at_fill = day if latest == ctx.clock.at else day_state(
             ctx.state, mode=ctx.mode, session_date=today, now=latest, max_risk_cents=at_fill.max_risk_cents,
             settings=at_fill)
-        in_risk = int(sizing.get("cost_in_risk", 0))
-        sized_on = sizing.get("day_left")
-
-        def check_measure() -> RiskMeasure:
-            return RiskMeasure(budget=check.get("budget") or cap, cost_in_cap=int(sizing.get("cost_in_cap", in_risk)),
-                               day_left=int(sized_on) if sized_on is not None else None, cost_in_risk=in_risk,
-                               reserve=sized_on is not None)
-
-        measures = [risk_measure(at_fill, day_at_fill, inst), check_measure()]
-        # A fill typed to the minute is held to the end of that minute. When
-        # only a change later in it puts the fill past what is allowed, its
-        # seconds decide: the fill is refused until they are given.
+        sized = stored_measure(check, cap)
+        measures = [risk_measure(at_fill, day_at_fill, inst), sized]
+        # A fill typed to the minute came at some second of it. When a change
+        # inside the minute decides whether the fill fits, its seconds decide:
+        # the fill is refused until they are given.
         if latest > ctx.clock.at:
-            start_measures = [risk_measure(settings, day, inst), check_measure()]
+            start_measures = [risk_measure(settings, day, inst), sized]
         # A trade logged again after its entry was voided keeps every violation
         # the voided entry carried: void and re-log cannot clean a record. An
         # entry since named, with --relogs, by one on another check was that
@@ -1288,23 +1411,19 @@ def cmd_enter(ctx: Context, args) -> str:
             return over_any, shown
 
         over_any, shown = held_to(measures)
-        if over_any and start_measures and not held_to(start_measures)[0]:
-            # Name the second from which the fill no longer fits.
-            turned = latest
+        if start_measures:
+            # Whether the fill fits at the minute's first second and after each
+            # change logged inside it. When that differs, its seconds decide.
+            fits_at = [(ctx.clock.at, held_to(start_measures)[0])]
             for moment in sorted({parse_iso(record["at"]) for record in ctx.state.records
                                   if ctx.clock.at < parse_iso(record["at"]) <= latest}):
                 then = settings_at(ctx.state, ctx.mode, moment) if ctx.mode == "live" else settings
                 day_then = day_state(ctx.state, mode=ctx.mode, session_date=today, now=moment,
                                      max_risk_cents=then.max_risk_cents, settings=then)
-                if held_to([risk_measure(then, day_then, inst), check_measure()])[0]:
-                    turned = moment
-                    break
-            raise UsageError(
-                f"in the minute this fill is typed to, a rule tightened or a trade opened or closed at "
-                f"{turned.astimezone(ET):%H:%M:%S} ET puts its risk past what check {args.check} allows; before then "
-                "it fits. Give "
-                'the fill\'s time with seconds ("YYYY-MM-DD HH:MM:SS"): a fill made from then on is recorded '
-                "over_risk_cap")
+                fits_at.append((moment, held_to([risk_measure(then, day_then, inst), sized])[0]))
+            turns = [(moment, over) for (moment, over), (_, before) in zip(fits_at[1:], fits_at) if over != before]
+            if turns:
+                raise UsageError(minute_refusal(ctx, args.check, fits_at[0][1], turns))
         if over_any:
             flags.append("over_risk_cap")
         risk_cents = quantity * (per_contract + shown.cost_in_cap)
@@ -1326,6 +1445,10 @@ def cmd_enter(ctx: Context, args) -> str:
             before_break = level
 
     trade_id = ctx.fresh_id("T")
+    entry_id = ctx.fresh_id(ID_PREFIX["entry"])
+    refuse_joined_chain(ctx, {"id": entry_id, "trade_id": trade_id, "mode": ctx.mode, "check_id": args.check or None,
+                              "wall": iso(ctx.clock.wall), "at": iso(ctx.clock.at),
+                              **({"relogs": relogs} if relogs else {})})
     entry_record = ctx.write("entry", {
         "trade_id": trade_id,
         "check_id": args.check or None,
@@ -1344,7 +1467,7 @@ def cmd_enter(ctx: Context, args) -> str:
         "backfilled": ctx.clock.backfilled,
         "note": args.note or "",
         **({"relogs": relogs} if relogs else {}),
-    })
+    }, record_id=entry_id)
     trade = ctx.state.trades[trade_id]
     lines = [("LOGGED: " if approved else "UNAPPROVED TRADE LOGGED: ") + trade_line(trade)]
     if "timed_at_check" in fill_notes:
@@ -1442,6 +1565,29 @@ def standing_heir(ctx: Context, check_id: Optional[str] = None, then: Optional[D
         roots.add(of_check[(ctx.mode, check_id)])
     return next((trade.trade_id for trade in ctx.state.trades_in(ctx.mode) if chain.get(trade.trade_id) in roots),
                 None)
+
+
+def refuse_joined_chain(ctx: Context, coming: Dict) -> None:
+    """An entry is read among the others in the order they were written, and
+    of two written in the same second, by the time each carries. Read there,
+    an entry about to be written must not join a chain in which another
+    entry stands: a chain is one trade. It can when an entry written in this
+    same second, read after it, logs again the chain this one would join."""
+    entries = [record for record in ctx.state.records if record["type"] == "entry" and record["mode"] == ctx.mode]
+    chain, _ = chains_of(entries + [coming])
+    mine = chain[coming["trade_id"]]
+    standing = sorted(record["trade_id"] for record in entries
+                      if record["id"] not in ctx.state.voided and chain[record["trade_id"]] == mine)
+    if not standing:
+        return
+    place = (coming["wall"], coming["at"], coming["id"])
+    later = sorted({record["trade_id"] for record in entries if (record["wall"], record["at"], record["id"]) > place})
+    if later:
+        raise UsageError(f"written now, this entry would stand in one chain with {', '.join(standing)}, as one "
+                         f"trade: {', '.join(later)} was logged in this same second and is read after it. Nothing was "
+                         "logged. Wait a second and log it again")
+    raise UsageError(f"{', '.join(standing)} already stands in the chain this entry would join: a chain is one trade. "
+                     "Nothing was logged")
 
 
 def own_entries(ctx: Context, check_id: str) -> List[Dict]:
@@ -1962,10 +2108,16 @@ def cmd_debrief(ctx: Context, args) -> str:
     # The restore comes before the broker check: it decides how a fill made
     # after it is logged.
     if pending is not None and session_at(ctx.clock.wall).session_date == day:
-        lines.append(f"RESTORED AT {et_clock(pending)}, INSIDE THE WINDOW, NOT YET CONFIRMED WITH THE BROKER: "
-                     "confirm today first (journal confirm), before midnight New York time, then log each fill made "
-                     f"after {et_clock(pending)} on its check. After midnight, a fill made after the restore, on a "
-                     "check made before it, can only be logged as unapproved.")
+        # The engine's order: what came before the restore, then the
+        # trader's word, then what came after it.
+        locked = ctx.session.session_date == day and ctx.day().locked
+        after = "on its check, or with --unapproved once made after the day locked" if locked else "on its check"
+        lines.append(f"RESTORED AT {et_clock(pending)}, INSIDE THE WINDOW, NOT YET CONFIRMED WITH THE BROKER: log "
+                     f"each fill, stop move and exit made before {et_clock(pending)} that is not here, with "
+                     "--backfill --at its time (a fill on its check when this journal holds it, enter --check ID "
+                     "--fill PRICE, otherwise enter --unapproved), then journal confirm, before midnight New York "
+                     f"time, then each fill made after {et_clock(pending)} {after}. After midnight, a fill made after "
+                     "the restore, on a check made before it, can only be logged as unapproved.")
     elif pending is not None:
         lines.append(f"RESTORED AT {et_clock(pending)}, INSIDE THE WINDOW, and never confirmed with the broker: a "
                      f"fill made after {et_clock(pending)}, on a check made before it, is logged with --unapproved.")
@@ -2173,7 +2325,7 @@ def _write_private(path: Path, text: str) -> None:
 MAX_CARRIED_CONFIRMS = 20  # a set-aside keeps the latest confirmations its file showed, no more
 
 
-def _trades_opened_on(path: Path, day: str, wall: datetime) -> Tuple[int, List[str]]:
+def _trades_opened_on(path: Path, day: str, wall: datetime) -> Tuple[int, List[str], Optional[datetime]]:
     """Trades a journal file shows opened on a day, on the real clock and not
     voided, read line by line: a damaged file still counts what it can show.
     A journal that was itself set aside that day counts what its own record
@@ -2181,7 +2333,8 @@ def _trades_opened_on(path: Path, day: str, wall: datetime) -> Tuple[int, List[s
     second), so a second set-aside cannot forget the first one's trades. With
     them, the latest times the file shows the trader confirming a day with
     the broker, that day or an earlier one, so a confirmation is not lost
-    with the file."""
+    with the file, and the latest time one of those trades opened at or after
+    `wall`, if any: a move then could not tell whether the file held it."""
     def moment(record: Dict) -> Optional[datetime]:
         try:
             return parse_iso(str(record.get("at")))
@@ -2214,7 +2367,7 @@ def _trades_opened_on(path: Path, day: str, wall: datetime) -> Tuple[int, List[s
                 elif record.get("type") == "confirm":
                     confirmed.add(str(record.get("at")))
     except OSError:
-        return 0, []
+        return 0, [], None
     standing = [when for record_id, when in entries.items() if record_id not in voided]
     best = len(standing)
     for when, count in moves:
@@ -2223,7 +2376,8 @@ def _trades_opened_on(path: Path, day: str, wall: datetime) -> Tuple[int, List[s
     # Only times that read, inside the clock's years and no later than the
     # move, and few enough for one record.
     times = sorted({parse_iso(text) for text in confirmed if usable_moment(text, wall)})
-    return best, [iso(when) for when in times[-MAX_CARRIED_CONFIRMS:]]
+    late = max((opened for opened in standing if opened is not None and opened >= wall), default=None)
+    return best, [iso(when) for when in times[-MAX_CARRIED_CONFIRMS:]], late
 
 
 def set_aside(journal: Journal, wall: datetime, readable: bool = False) -> Tuple[str, List[Dict]]:
@@ -2244,7 +2398,16 @@ def set_aside(journal: Journal, wall: datetime, readable: bool = False) -> Tuple
             raise UsageError("the journal reads; there is nothing to set aside. To move a journal that reads "
                              "(before a restore it clashes with), add --readable")
     today = wall.astimezone(ET).date().isoformat()
-    day_trades, confirmed = _trades_opened_on(journal.path, today, wall)
+    day_trades, confirmed, late = _trades_opened_on(journal.path, today, wall)
+    if late is not None:
+        # A trade opened before the move is one the file held; one opened in
+        # its second, or after it, is not. The count cannot hold a trade that
+        # no entry, even this one restored, could account for.
+        wait = ("wait a second and try again" if late <= wall
+                else f"try again after {late.astimezone(ET):%H:%M:%S} ET")
+        raise UsageError(f"the journal holds an entry opened at {late.astimezone(ET):%H:%M:%S} ET, not before this "
+                         f"second: moved now, its record could not say whether the file held that trade. Nothing was "
+                         f"moved; {wait}")
     stamp = wall.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     target = journal.path.with_name(f"journal.{'set-aside' if reads else 'damaged'}-{stamp}.jsonl")
     if target.exists():
@@ -2285,9 +2448,11 @@ def confirm_day(ctx: Context, args) -> str:
     made = day.unconfirmed_restore
     if made is None:
         raise UsageError("there is no restore made inside today's window waiting to be confirmed")
-    if ctx.clock.at <= made:
-        # The hold lifts only for a confirmation dated after the restore.
-        raise UsageError(f"the restore was made at {et_clock(made)}, this same second; confirm again a second later")
+    last = pending_restores(ctx.state, day.session_date, ctx.clock.at)[-1]
+    if ctx.clock.at <= last:
+        # The hold lifts only for a confirmation dated after every restore it
+        # covers: one in a restore's own second would leave that one held.
+        raise UsageError(f"the restore was made at {et_clock(last)}, this same second; confirm again a second later")
     gap = set_aside_gap(ctx.state, ctx.mode, day.session_date, ctx.clock.at)
     if gap is not None:
         shown, held, move = gap
@@ -2304,9 +2469,11 @@ def confirm_day(ctx: Context, args) -> str:
                          f"{et_clock(parse_iso(move['at']))}, when it was moved; this journal accounts for {held} of "
                          f"them. {route}. Then: journal confirm")
     written = ctx.write("confirm", {"note": args.note or ""})
+    after = ("on its check now; one made after the day locked goes in with --unapproved" if ctx.day().locked
+             else "on its check now, before any new check")
     lines = [f"Confirmed at {et_clock(ctx.clock.at)} ({written['id']}): the trader's word that this journal holds "
              f"every fill the broker shows for {day.session_date} up to the restore at {et_clock(made)}. Log each "
-             "fill made after the restore on its check now, before any new check."]
+             f"fill made after the restore {after}."]
     trades = ctx.day().trades
     if trades:
         lines.append("Today, as the journal holds it:")

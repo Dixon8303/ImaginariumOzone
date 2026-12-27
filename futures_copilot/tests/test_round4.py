@@ -297,9 +297,9 @@ def test_zones_on_an_old_month_say_what_they_block(desk):
     desk.run("zone add 7010 7013 --id R1 --label resistance")
     desk.run("zone add 6976 6980 --id S1 --label support")
     status = desk.run("status").text
-    assert "every check is UNCLEAR until it is removed before an open" in status and "stop counting" not in status
+    assert "every check is NO TRADE until it is removed before an open" in status and "stop counting" not in status
     inside = desk.at("10:05", "2027-03-15").run("config set contract MESM7").text
-    assert "Every check is UNCLEAR while this month is on record" in inside
+    assert "Every check is NO TRADE while this month is on record" in inside
     assert "Setting the month back (config set contract MESH7) makes them usable again." in inside
     assert "Otherwise, before the next open, remove them and mark the levels again on this contract." in inside
     assert "rest of this session" not in inside

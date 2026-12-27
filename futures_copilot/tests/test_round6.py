@@ -123,9 +123,13 @@ def test_the_debrief_names_the_restore_before_its_reconcile_route(tmp_path):
     two, check_id = restored(tmp_path)
     text = two.at("12:00").run("debrief").text
     assert "Trades: 0." in text and "successful session" not in text
-    restored_at = text.index("RESTORED AT 10:15 ET, INSIDE THE WINDOW, NOT YET CONFIRMED WITH THE BROKER: confirm "
-                             "today first (journal confirm), before midnight New York time, then log each fill made "
-                             "after 10:15 ET on its check.")
+    # R7-DOCS-1: in the engine's order, the fills before the restore first.
+    restored_at = text.index("RESTORED AT 10:15 ET, INSIDE THE WINDOW, NOT YET CONFIRMED WITH THE BROKER: log each "
+                             "fill, stop move and exit made before 10:15 ET that is not here, with --backfill --at its "
+                             "time (a fill on its check when this journal holds it, enter --check ID --fill PRICE, "
+                             "otherwise enter --unapproved), then journal confirm, before midnight New York time, then "
+                             "each fill made after 10:15 ET on its check.")
+    assert "confirm today first" not in text
     route = text.index("Reconcile: ")
     assert restored_at < route
     assert ("one made before the restore at 10:15 ET on its check when this journal holds it, enter --check ID "
@@ -189,8 +193,10 @@ def test_a_minute_fill_flagged_only_by_a_later_change_asks_for_its_seconds(tmp_p
         desk.at("10:25")
         fill = f'enter --check {check_id} --fill 7003.50 --backfill --at "2026-12-21 {typed}'
         refused = desk.run(fill + '"', code=2).text
-        assert (f"a rule tightened or a trade opened or closed at {typed}:40 ET puts its risk past what check "
+        # R7-SIZING-5: the refusal names what was logged, not a guessed cause.
+        assert (f"the change logged at {typed}:40 ET (setting max_risk = $48.00) puts its risk past what check "
                 f"{check_id} allows; before then it fits. Give the fill's time with seconds") in refused
+        assert "a trade opened or closed" not in refused
         assert desk.run(fill + ':25"').record["flags"] == []
     late = Desk(tmp_path / "late").prepare("50")
     check_id = late.at("10:14").check().record["id"]
@@ -302,7 +308,12 @@ def test_a_fill_logged_on_the_wrong_check_leaves_that_check_free(tmp_path):
     relogged = desk.run(f"enter --check {c2} --fill 7003.50 --relogs {tx} {back.format('10:41')}").record
     assert relogged["approved"] is True and relogged["check_id"] == c2
     desk.run(f"exit --trade {relogged['trade_id']} --price 7008.50 --reason stop {back.format('10:50')}")
-    entered = desk.run(f"enter --check {c1} --fill 7003.75 {back.format('10:15')}").record
+    # R7-IMPORTS-2: written in the relog's own second, A would be read before
+    # it and join the chain the relog moved away; it waits a second.
+    a_fill = f"enter --check {c1} --fill 7003.75 {back.format('10:15')}"
+    assert "Wait a second and log it again" in desk.run(a_fill, code=2).text
+    desk.now = desk.now.replace(second=1)
+    entered = desk.run(a_fill).record
     assert entered["approved"] is True and entered["check_id"] == c1
     # Logged the other way round, A takes C1's place in the chain, so B is
     # logged on its own check as a trade of its own.
@@ -344,7 +355,7 @@ def test_setting_the_zones_month_back_makes_them_usable(tmp_path):
     desk.run("zone add 7010 7013 --id R1 --label resistance")
     desk.run("zone add 6976 6980 --id S1 --label support")
     said = desk.at("10:05", "2027-03-15").run("config set contract MESM7").text
-    assert "Every check is UNCLEAR while this month is on record" in said
+    assert "Every check is NO TRADE while this month is on record" in said
     assert "Setting the month back (config set contract MESH7) makes them usable again." in said
     assert desk.at("10:10", "2027-03-15").check().headline.startswith("NO TRADE")
     desk.at("10:11", "2027-03-15").run("config set contract MESH7")

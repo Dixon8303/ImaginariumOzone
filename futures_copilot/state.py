@@ -1300,14 +1300,22 @@ def unconfirmed_restore(state: State, session_date: str, now: datetime,
     `confirmed_by` counts confirmations made up to that later moment too: a
     fill made between a restore and its confirmation is judged on the journal
     the trader has since vouched for."""
+    pending = pending_restores(state, session_date, now, confirmed_by)
+    return pending[0] if pending else None
+
+
+def pending_restores(state: State, session_date: str, now: datetime,
+                     confirmed_by: Optional[datetime] = None) -> List[datetime]:
+    """The restores made inside the window, by `now`, that the trader has not
+    confirmed against the broker since, earliest first (see
+    unconfirmed_restore)."""
     made = sorted(moment for moment in restored_in_window(state, session_date) if moment <= now)
     until = max(now, confirmed_by) if confirmed_by is not None else now
     vouched = max((moment for moment in confirmations(state, session_date) if moment <= until), default=None)
     # A confirmation covers the restores made strictly before it: no record an
     # import brings in is dated after the import, so a confirmation copied in
     # with the rows cannot vouch for that import.
-    pending = [moment for moment in made if vouched is None or moment >= vouched]
-    return pending[0] if pending else None
+    return [moment for moment in made if vouched is None or moment >= vouched]
 
 
 def confirmations(state: State, session_date: str) -> List[datetime]:

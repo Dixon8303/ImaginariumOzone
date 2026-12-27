@@ -189,10 +189,14 @@ def standing_blocks(settings: Settings, session: Session, day: DayState, events:
     if day.locked:
         found.append(("day_locked", "DAY LOCKED", "; ".join(day.lock_reasons) + ". Done for the day"))
     if day.unconfirmed_restore is not None:
+        # A locked day approves nothing: a fill made after the lock goes in
+        # as unapproved, whatever check it was taken on.
+        after = ("on its check, or with --unapproved once made after the day locked" if day.locked
+                 else "on its check, before any new check")
         found.append(("restored", "RESTORED: CONFIRM TODAY WITH THE BROKER",
                       f"the journal was restored at {day.unconfirmed_restore.astimezone(ET):%H:%M} ET, inside the "
                       "window. Log each fill, stop move and exit made before it (--backfill --at its time), then "
-                      "journal confirm, then each fill made after it on its check, before any new check"))
+                      f"journal confirm, then each fill made after it {after}"))
     if settings.one_position and day.open_trades:
         ids = ", ".join(trade.trade_id for trade in day.open_trades)
         found.append(("position_already_open", "POSITION ALREADY OPEN", f"{ids} is still open"))
@@ -266,6 +270,26 @@ def risk_measure(settings: Settings, day: DayState, inst: Instrument) -> RiskMea
     if reserve and budget >= cap:
         return RiskMeasure(budget, cap_cost, max(0, left), in_risk, reserve)
     return RiskMeasure(budget, in_risk, None, in_risk, reserve)
+
+
+def worst_fill_held(direction: str, inst: Instrument, stop: int, target: int, contracts: int,
+                    measures: List[RiskMeasure]) -> int:
+    """The last fill price at which `contracts` still give 1:3 to the target
+    and fit every measure: the price a fill of that size is held to. A fill
+    past it is recorded over_risk_cap, or below_min_rr_at_fill when the
+    ratio is what binds."""
+    f_stop = favour(direction, stop)
+    worst = (favour(direction, target) + MIN_REWARD_TO_RISK * f_stop) // (MIN_REWARD_TO_RISK + 1)
+    for measure in measures:
+        rooms = []
+        if measure.budget:
+            rooms.append(measure.budget // contracts - measure.cost_in_cap)
+        if measure.day_left is not None:
+            # A stop-out at the fill, with its costs, stays inside what is left.
+            rooms.append(measure.day_left // contracts - measure.cost_in_risk)
+        for room in rooms:
+            worst = min(worst, f_stop + room // inst.tick_value_cents)
+    return favour(direction, worst)
 
 
 class _Gate:
@@ -706,16 +730,9 @@ class _Gate:
         sizing = self.sizing
         if sizing is None or sizing.target is None or sizing.contracts < 1 or not self.budget:
             return None
-        f_target, f_stop = self.f(sizing.target), self.f(sizing.stop)
-        by_ratio = (f_target + MIN_REWARD_TO_RISK * f_stop) // (MIN_REWARD_TO_RISK + 1)
         in_cap = self.cost_in_cap if self.cost_in_cap is not None else self.cost_in_risk
-        room = self.budget // sizing.contracts - in_cap
-        if self.day_left is not None:
-            # A stop-out at the fill, with its costs, stays inside what is left.
-            room = min(room, self.day_left // sizing.contracts - self.cost_in_risk)
-        by_risk = f_stop + room // self.inst.tick_value_cents
-        worst = min(by_ratio, by_risk)
-        return -worst if self.short else worst
+        measure = RiskMeasure(self.budget, in_cap, self.day_left, self.cost_in_risk, self.daily_reserve)
+        return worst_fill_held(self.s.direction, self.inst, sizing.stop, sizing.target, sizing.contracts, [measure])
 
     # advisories --------------------------------------------------------
 
