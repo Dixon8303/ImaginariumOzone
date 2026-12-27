@@ -1058,6 +1058,9 @@ class DayState:
     # does not hold, and the file that showed them.
     missing_trades: int = 0
     missing_from: Optional[str] = None
+    # The lock reason those trades give, when they are missing: the one lock
+    # that logging them clears.
+    gap_reason: Optional[str] = None
 
     def risk_budget(self, cap: Optional[int], size_to_daily_limit: bool) -> Optional[int]:
         """The most the next trade may risk: the cap, or less when the daily
@@ -1077,11 +1080,25 @@ class DayState:
         return bool(self.lock_reasons)
 
     @property
+    def session_reasons(self) -> List[str]:
+        """The lock reasons that stand for the rest of the session: all but
+        the trades a journal set aside today showed and this one does not yet
+        account for, which logging them clears."""
+        return [reason for reason in self.lock_reasons if reason != self.gap_reason]
+
+    @property
+    def gap_fills_day(self) -> bool:
+        """Whether logging the trades a journal set aside today showed, which
+        this one does not yet account for, reaches the day's trade limit: they
+        opened before the move, so the day locked then."""
+        return bool(self.missing_trades) and self.trades_taken + self.missing_trades >= MAX_TRADES_PER_DAY
+
+    @property
     def locked_for_session(self) -> bool:
         """Locked by a reason that stands for the rest of the session: any
-        but the trades a journal set aside today showed and this one does not
-        yet account for, which logging them clears."""
-        return len(self.lock_reasons) > (1 if self.missing_trades else 0)
+        but the missing trades of a journal set aside today, unless logging
+        them reaches the day's trade limit."""
+        return bool(self.session_reasons) or self.gap_fills_day
 
 
 def open_risk(trades: List[Trade], now: datetime, settings: Optional[Settings]) -> Tuple[int, List[Trade]]:
@@ -1242,9 +1259,11 @@ def day_state(state: State, *, mode: str, session_date: str, now: datetime,
     if len(todays) >= MAX_TRADES_PER_DAY:
         reasons.append(f"{len(todays)} of {MAX_TRADES_PER_DAY} trades taken")
     missing, missing_from = missing_trades(state, mode, session_date, now)
+    gap_reason = None
     if missing:
-        reasons.append(f"the journal set aside today ({missing_from}) showed {missing} trade(s), opened before it "
-                       "was moved, that this one does not account for: log each as it happened")
+        gap_reason = (f"the journal set aside today ({missing_from}) showed {missing} trade(s), opened before it "
+                      "was moved, that this one does not account for: log each as it happened")
+        reasons.append(gap_reason)
     if mode == "live" and is_session_day(date.fromisoformat(session_date)):
         close = window_bounds(date.fromisoformat(session_date))[1]
         for record in state.imports:
@@ -1281,6 +1300,7 @@ def day_state(state: State, *, mode: str, session_date: str, now: datetime,
         open_without_stop=no_stop,
         missing_trades=missing,
         missing_from=missing_from,
+        gap_reason=gap_reason,
     )
 
 

@@ -187,7 +187,10 @@ def standing_blocks(settings: Settings, session: Session, day: DayState, events:
         found.append(("outside_window", "OUTSIDE THE TRADING WINDOW",
                       "the window closed at 11:30 ET. Stop trading"))
     if day.locked:
-        found.append(("day_locked", "DAY LOCKED", "; ".join(day.lock_reasons) + ". Done for the day"))
+        # The trades a journal set aside today showed, alone, lock the day
+        # only until each is logged.
+        end = ". Done for the day" if day.locked_for_session else ". No new trade until each one is logged"
+        found.append(("day_locked", "DAY LOCKED", "; ".join(day.lock_reasons) + end))
     if day.unconfirmed_restore is not None:
         # A locked day approves nothing: a fill made after the lock goes in
         # as unapproved, whatever check it was taken on.

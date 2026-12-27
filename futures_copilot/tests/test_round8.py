@@ -155,9 +155,13 @@ def test_the_turned_line_counts_an_unconfirmed_restore(tmp_path):
     two, check = restored(tmp_path)
     line = two.at("10:20").run(f"enter --unapproved {WIDE} --stop 7008.50").text
     assert f"Check(s) {check} no longer approve their trade" in line
-    assert ("A fill on them made at 10:20:00 ET or later is refused: run a new check. One made before then is logged "
-            "on its check with --backfill --at its time, with seconds; one made from 10:15:00 ET, after the restore, "
-            "only once today is confirmed with the broker (journal confirm).") in line
+    # R9-DOCS-4: the new check waits for the confirmation and, with
+    # one_position on, for the open trade to close.
+    opened = line.split()[3]
+    assert (f"A fill on them made at 10:20:00 ET or later is refused: confirm today with the broker (journal "
+            f"confirm), then run a new check once {opened} has closed. One made before then is logged on its check "
+            "with --backfill --at its time, with seconds; one made from 10:15:00 ET, after the restore, only once "
+            "today is confirmed with the broker (journal confirm).") in line
 
 
 def test_a_turned_line_counts_a_restore_that_can_no_longer_be_confirmed(tmp_path):
@@ -439,7 +443,10 @@ def test_the_month_is_offered_back_only_while_a_zone_on_it_stands(tmp_path):
     assert "makes them usable again" in desk.at("10:05", day).run("config set contract MESM7").text
     desk.at("10:06", day).run('zone remove --id R1 --reason "old month"')
     one = desk.at("10:07", day).run("config set contract MESM7").text
-    assert "makes S1 usable again; R1 stays removed until the next open" in one
+    # R9-DOCS-5: a zone removed in the window does not come back at the open.
+    assert ("makes S1 usable again; R1 was removed and is not usable again (it counts as a level in the path for "
+            "the rest of today's session)") in one
+    assert "before the next open, remove S1 and mark the levels again" in one
     desk.at("10:08", day).run('zone remove --id S1 --reason "old month"')
     both = desk.at("10:09", day).run("config set contract MESM7").text
     assert "Setting the month back" not in both and "for the rest of this session" in both
