@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-26T23:35:10Z",
+  "last_synced": "2026-12-27T00:35:10Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8033,7 +8033,7 @@
         },
         {
           "name": "shorts",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "upload",
@@ -8041,7 +8041,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-26T23:35:10Z"
+      "updated_at": "2026-12-27T00:35:10Z"
     },
     {
       "id": "EP141",
