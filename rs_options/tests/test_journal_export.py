@@ -107,7 +107,7 @@ def test_reversal_splits_the_crossing_fill():
     assert [(r[0][-6:], r[3], r[4]) for r in x] == [
         ("1-TSLA", "Entry", 5), ("1-TSLA", "Exit", 5),
         ("TSLA-2", "Entry", 3), ("TSLA-2", "Exit", 3)]
-    assert out["summary"]["realized"] == 5 + 6          # +1 x 5 long, +2 x 3 short
+    assert out["summary"]["realized_net"] == 5 + 6          # +1 x 5 long, +2 x 3 short
 
 
 # ─── stops, targets, exit reasons ──────────────────────────────────────
@@ -142,7 +142,7 @@ def test_option_row_shape_and_mark():
 def test_realized_pnl_total():
     s = rows()["summary"]
     expected = (215 - 220) * 10 + (56.25 - 62.5) * 20 + (1.5 * 15 + 2 * 13 - 3.5 * 14)
-    assert s["realized"] == pytest.approx(expected)
+    assert s["realized_net"] == pytest.approx(expected)
 
 
 # ─── cash, starting balance, reconciliation ────────────────────────────
@@ -164,7 +164,7 @@ def test_start_balance_derived_when_no_history():
     out = rows()
     s = out["summary"]
     assert out["settings"]["start_balance"] == pytest.approx(
-        104000 - s["realized"] - s["unrealized"] - s["net_cash_flows"])
+        104000 - s["realized_net"] - s["unrealized"] - s["net_cash_flows"])
 
 
 def test_statements_only_on_flat_days():
@@ -280,3 +280,64 @@ def test_refused_activity_type_is_skipped_not_fatal():
 
     got, refused = je.fetch_types(get, ("CSD", "PTC", "CSW"))
     assert [a["id"] for a in got] == ["CSD"] and refused == ["PTC"]
+
+
+def test_exercised_call_carries_premium_into_the_shares():
+    f = [fill(1, "KO261016C00087500", "buy", 3, 2.00, "2026-10-01T14:00:00Z", "a"),
+         fill(2, "KO", "sell", 300, 95.00, "2026-11-03T14:30:00Z", "b")]
+    ev = [{"id": "x1", "activity_type": "OPEXC", "date": "2026-10-16",
+           "symbol": "KO261016C00087500", "qty": "-3"}]
+    out = jr.build_rows(export(fills=f, option_events=ev, positions=[], cash=[]), {},
+                        today=date(2026, 12, 28))
+    t = {r[0]: r for r in out["trades"]}
+    assert set(t) == {"AP-20261001-KO261016C00087500", "AP-20261016-KO"}
+    x = by_id(out["executions"], "AP-20261016-KO")
+    assert (x[0][3], x[0][4], x[0][5]) == ("Entry", 300, 89.5)       # 87.50 strike + 2.00
+    assert out["summary"]["open"] == 0
+    # the whole position's result: 300 x 95 - 300 x 87.5 - 3 x 100 x 2.00
+    assert out["summary"]["realized_net"] == pytest.approx(300 * 95 - 300 * 87.5 - 600)
+    assert t["AP-20261001-KO261016C00087500"][18] == "Other"
+
+
+def test_fees_spread_over_the_days_fills_to_the_cent():
+    f = [fill(1, "KO", "buy", 10, 60, "2026-10-01T14:00:00Z", "a"),
+         fill(2, "KO", "sell", 10, 61, "2026-10-02T15:00:00Z", "b"),
+         fill(3, "XOM", "sell", 5, 100, "2026-10-02T15:01:00Z", "c"),
+         fill(4, "XOM", "buy", 5, 101, "2026-10-01T15:01:00Z", "d")]
+    fees = [{"id": "f1", "activity_type": "FEE", "date": "2026-10-02", "net_amount": "-0.03",
+             "description": "REG fee for proceed of $1110 on 2026-10-02 by [account]"},
+            {"id": "f2", "activity_type": "FEE", "date": "2026-10-02", "net_amount": "-0.01",
+             "description": "CAT fee for proceed of 2 trades on 2026-10-02 by [account]"},
+            {"id": "f3", "activity_type": "FEE", "date": "2026-12-01", "net_amount": "-0.02",
+             "description": "Monthly fee"}]
+    out = jr.build_rows(export(fills=f, positions=[], cash=fees), {}, today=date(2026, 12, 28))
+    allocated = sum(r[7] for r in out["executions"])
+    assert allocated == pytest.approx(0.04)
+    assert all(r[7] == 0 for r in out["executions"] if r[1] == "2026-10-01")
+    assert out["cash"] == [["2026-12-01", "Adjustment", -0.02, "ALPACA-PAPER", "Fee: Monthly fee"]]
+    assert out["summary"]["realized_net"] == pytest.approx(10 * 1 - 5 * 1 - 0.04)
+
+
+def test_cash_before_the_first_fill_is_inside_the_starting_balance():
+    cash = [{"id": "j", "activity_type": "JNLC", "date": "2026-06-15", "net_amount": "100000"}]
+    out = jr.build_rows(export(cash=cash, account={}), LEDGER, today=date(2026, 12, 28))
+    assert out["cash"] == []
+    assert out["settings"]["start_balance"] == 100000
+
+
+def test_account_number_in_any_string_is_redacted():
+    class Fees(FakeAlpaca):
+        def __call__(self, path, params=None):
+            if path == "/v2/account/activities" and params["activity_types"] != "FILL" \
+                    and "FEE" in params["activity_types"]:
+                return [{"id": "c", "activity_type": "FEE", "date": "2026-09-02",
+                         "net_amount": "-0.01",
+                         "description": "CAT fee for 1 trades on 2026-09-02 by PA123SECRET"},
+                        {"id": "d", "activity_type": "FEE", "date": "2026-09-02",
+                         "net_amount": "-0.01", "description": "by PAZZ99XX88 other"}]
+            return super().__call__(path, params)
+
+    out = je.build_export(Fees(), "2026-12-28T00:00:00+00:00")
+    blob = repr(out)
+    assert "PA123SECRET" not in blob and "PAZZ99XX88" not in blob
+    assert out["cash"][0]["description"].endswith("by [account]")

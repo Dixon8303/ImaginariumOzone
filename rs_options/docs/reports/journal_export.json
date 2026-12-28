@@ -23,7 +23,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-08-28",
-   "description": "CAT fee for proceed of 5 trades on 2026-08-28 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 5 trades on 2026-08-28 by [account]",
    "id": "20260828000000000::09daa782-2eb9-43d8-8f9d-a52d3c3e53a2",
    "net_amount": "-0.01",
    "status": "executed",
@@ -32,7 +32,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-02",
-   "description": "CAT fee for proceed of 1 trades on 2026-09-02 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 1 trades on 2026-09-02 by [account]",
    "id": "20260902000000000::373a0d3f-5f1d-41a4-a05f-f3a07d7648df",
    "net_amount": "-0.01",
    "status": "executed",
@@ -41,7 +41,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-02",
-   "description": "TAF fee for proceed of 1 shares (1 trades) on 2026-09-02 by PA38RZICVW6J",
+   "description": "TAF fee for proceed of 1 shares (1 trades) on 2026-09-02 by [account]",
    "id": "20260902000000000::9f02ab53-1ceb-488f-834b-e8d935edda81",
    "net_amount": "-0.01",
    "status": "executed",
@@ -50,7 +50,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-02",
-   "description": "REG fee for proceed of $219.39 on 2026-09-02 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $219.39 on 2026-09-02 by [account]",
    "id": "20260902000000000::fa4b8952-a04e-4b29-b478-b542e8cefb2f",
    "net_amount": "-0.01",
    "status": "executed",
@@ -59,7 +59,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-03",
-   "description": "REG fee for proceed of $3957.17 on 2026-09-03 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $3957.17 on 2026-09-03 by [account]",
    "id": "20260903000000000::3d1c572e-62e2-4145-aa01-f27084489e96",
    "net_amount": "-0.09",
    "status": "executed",
@@ -68,7 +68,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-03",
-   "description": "ORF fee for proceed of 5 contracts on 2026-09-03 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 5 contracts on 2026-09-03 by [account]",
    "id": "20260903000000000::924a88a4-1549-4312-9d8b-62a0adc93708",
    "net_amount": "-0.08",
    "status": "executed",
@@ -86,7 +86,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-03",
-   "description": "CAT fee for proceed of 6 trades on 2026-09-03 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 6 trades on 2026-09-03 by [account]",
    "id": "20260903000000000::ee8694bb-e59c-40cd-9534-5b7b1b0b7db4",
    "net_amount": "-0.01",
    "status": "executed",
@@ -95,7 +95,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-03",
-   "description": "TAF fee for proceed of 7 shares (3 trades) on 2026-09-03 by PA38RZICVW6J",
+   "description": "TAF fee for proceed of 7 shares (3 trades) on 2026-09-03 by [account]",
    "id": "20260903000000000::f9b0d568-39eb-4756-8f43-f6c3ce4eac73",
    "net_amount": "-0.01",
    "status": "executed",
@@ -104,7 +104,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-04",
-   "description": "ORF fee for proceed of 9 contracts on 2026-09-04 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 9 contracts on 2026-09-04 by [account]",
    "id": "20260904000000000::1297e1aa-9c61-437f-83b1-6dcb98da2ab2",
    "net_amount": "-0.14",
    "status": "executed",
@@ -131,7 +131,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-04",
-   "description": "CAT fee for proceed of 18 trades on 2026-09-04 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 18 trades on 2026-09-04 by [account]",
    "id": "20260904000000000::9655fa28-94cd-489a-8247-3f83eb9569d1",
    "net_amount": "-0.01",
    "status": "executed",
@@ -158,7 +158,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-09",
-   "description": "OPT TAF fee for proceed of 1 contracts (1 trades) on 2026-09-09 by PA38RZICVW6J",
+   "description": "OPT TAF fee for proceed of 1 contracts (1 trades) on 2026-09-09 by [account]",
    "id": "20260909000000000::36b8a07e-00c4-41dc-b206-73d63c6cadae",
    "net_amount": "-0.01",
    "status": "executed",
@@ -167,7 +167,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-09",
-   "description": "ORF fee for proceed of 1 contracts on 2026-09-09 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 1 contracts on 2026-09-09 by [account]",
    "id": "20260909000000000::58726db0-db67-4492-a4ba-6c4b010b3a9e",
    "net_amount": "-0.02",
    "status": "executed",
@@ -176,7 +176,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-09",
-   "description": "OPT REG fee for proceed of $445 on 2026-09-09 by PA38RZICVW6J",
+   "description": "OPT REG fee for proceed of $445 on 2026-09-09 by [account]",
    "id": "20260909000000000::87d78582-f1ec-4383-97ea-0cd56211e717",
    "net_amount": "-0.01",
    "status": "executed",
@@ -194,7 +194,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-09",
-   "description": "CAT fee for proceed of 1 trades on 2026-09-09 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 1 trades on 2026-09-09 by [account]",
    "id": "20260909000000000::c430ca9a-c500-4e83-a1ed-0789e69bc419",
    "net_amount": "-0.01",
    "status": "executed",
@@ -203,7 +203,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-10",
-   "description": "CAT fee for proceed of 3 trades on 2026-09-10 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 3 trades on 2026-09-10 by [account]",
    "id": "20260910000000000::1690cc1f-c03d-4b6b-be29-c17567a780b4",
    "net_amount": "-0.01",
    "status": "executed",
@@ -221,7 +221,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-10",
-   "description": "OPT REG fee for proceed of $791 on 2026-09-10 by PA38RZICVW6J",
+   "description": "OPT REG fee for proceed of $791 on 2026-09-10 by [account]",
    "id": "20260910000000000::4181fac9-5ad6-43f6-a1e2-f9e17b311b45",
    "net_amount": "-0.02",
    "status": "executed",
@@ -239,7 +239,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-10",
-   "description": "OPT TAF fee for proceed of 8 contracts (3 trades) on 2026-09-10 by PA38RZICVW6J",
+   "description": "OPT TAF fee for proceed of 8 contracts (3 trades) on 2026-09-10 by [account]",
    "id": "20260910000000000::cc04e873-7ba7-419d-adc2-95c99539c83c",
    "net_amount": "-0.03",
    "status": "executed",
@@ -248,7 +248,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-10",
-   "description": "ORF fee for proceed of 8 contracts on 2026-09-10 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 8 contracts on 2026-09-10 by [account]",
    "id": "20260910000000000::d08148df-914f-4524-bd7e-28bdaf66da57",
    "net_amount": "-0.12",
    "status": "executed",
@@ -275,7 +275,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-14",
-   "description": "ORF fee for proceed of 1 contracts on 2026-09-14 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 1 contracts on 2026-09-14 by [account]",
    "id": "20260914000000000::ef98ce18-a724-4a86-b597-d68db4045c22",
    "net_amount": "-0.02",
    "status": "executed",
@@ -284,7 +284,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-15",
-   "description": "OPT REG fee for proceed of $296 on 2026-09-15 by PA38RZICVW6J",
+   "description": "OPT REG fee for proceed of $296 on 2026-09-15 by [account]",
    "id": "20260915000000000::1eb7c180-166e-4fbc-8308-9feccd47c5cb",
    "net_amount": "-0.01",
    "status": "executed",
@@ -302,7 +302,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-15",
-   "description": "OPT TAF fee for proceed of 4 contracts (1 trades) on 2026-09-15 by PA38RZICVW6J",
+   "description": "OPT TAF fee for proceed of 4 contracts (1 trades) on 2026-09-15 by [account]",
    "id": "20260915000000000::b8dee6e3-172e-42e4-b91a-cadb358ab3eb",
    "net_amount": "-0.02",
    "status": "executed",
@@ -311,7 +311,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-15",
-   "description": "ORF fee for proceed of 7 contracts on 2026-09-15 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 7 contracts on 2026-09-15 by [account]",
    "id": "20260915000000000::c07e9272-7871-4881-bec2-fec7186f91a2",
    "net_amount": "-0.11",
    "status": "executed",
@@ -338,7 +338,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-23",
-   "description": "OPT REG fee for proceed of $1024 on 2026-09-23 by PA38RZICVW6J",
+   "description": "OPT REG fee for proceed of $1024 on 2026-09-23 by [account]",
    "id": "20260923000000000::47574f87-4e4d-4e73-ae44-4c2155dee33c",
    "net_amount": "-0.03",
    "status": "executed",
@@ -347,7 +347,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-23",
-   "description": "ORF fee for proceed of 5 contracts on 2026-09-23 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 5 contracts on 2026-09-23 by [account]",
    "id": "20260923000000000::9243867e-e374-4333-b353-385213033324",
    "net_amount": "-0.08",
    "status": "executed",
@@ -383,7 +383,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-23",
-   "description": "OPT TAF fee for proceed of 3 contracts (3 trades) on 2026-09-23 by PA38RZICVW6J",
+   "description": "OPT TAF fee for proceed of 3 contracts (3 trades) on 2026-09-23 by [account]",
    "id": "20260923000000000::f5aeb179-a65c-498f-928e-619d534f8e9a",
    "net_amount": "-0.01",
    "status": "executed",
@@ -392,7 +392,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-09-25",
-   "description": "ORF fee for proceed of 5 contracts on 2026-09-25 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 5 contracts on 2026-09-25 by [account]",
    "id": "20260925000000000::5f58a7a4-83a6-4909-ab23-06f10b041ded",
    "net_amount": "-0.08",
    "status": "executed",
@@ -410,7 +410,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-01",
-   "description": "CAT fee for proceed of 4 trades on 2026-10-01 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 4 trades on 2026-10-01 by [account]",
    "id": "20261001000000000::0c1d9be1-e7a1-4504-b05b-639c4838a011",
    "net_amount": "-0.01",
    "status": "executed",
@@ -419,7 +419,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-01",
-   "description": "REG fee for proceed of $4600.96 on 2026-10-01 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $4600.96 on 2026-10-01 by [account]",
    "id": "20261001000000000::157f5702-261e-4696-9c75-2d8213f5df4e",
    "net_amount": "-0.1",
    "status": "executed",
@@ -428,7 +428,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-06",
-   "description": "CAT fee for proceed of 4 trades on 2026-10-06 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 4 trades on 2026-10-06 by [account]",
    "id": "20261006000000000::b9af03d7-181e-4ab5-b74e-9a6448e6a28a",
    "net_amount": "-0.01",
    "status": "executed",
@@ -437,7 +437,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-06",
-   "description": "REG fee for proceed of $4834.53 on 2026-10-06 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $4834.53 on 2026-10-06 by [account]",
    "id": "20261006000000000::c65075e0-ce6c-49f4-b143-393d6ff474e3",
    "net_amount": "-0.1",
    "status": "executed",
@@ -446,7 +446,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-08",
-   "description": "CAT fee for proceed of 3 trades on 2026-10-08 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 3 trades on 2026-10-08 by [account]",
    "id": "20261008000000000::79aac640-ba02-4d6d-bf9d-d9af4cc3c1e9",
    "net_amount": "-0.01",
    "status": "executed",
@@ -455,7 +455,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-09",
-   "description": "CAT fee for proceed of 9 trades on 2026-10-09 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 9 trades on 2026-10-09 by [account]",
    "id": "20261009000000000::1d973ab5-213d-4178-8586-6b280c6e87cd",
    "net_amount": "-0.01",
    "status": "executed",
@@ -464,7 +464,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-13",
-   "description": "CAT fee for proceed of 8 trades on 2026-10-13 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 8 trades on 2026-10-13 by [account]",
    "id": "20261013000000000::cb91592d-94a2-43d7-96d3-c7603e77e67e",
    "net_amount": "-0.01",
    "status": "executed",
@@ -482,7 +482,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-15",
-   "description": "CAT fee for proceed of 4 trades on 2026-10-15 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 4 trades on 2026-10-15 by [account]",
    "id": "20261015000000000::4674f72b-5768-4fdb-be47-8e8ba734359e",
    "net_amount": "-0.01",
    "status": "executed",
@@ -500,7 +500,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-15",
-   "description": "ORF fee for proceed of 2 contracts on 2026-10-15 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 2 contracts on 2026-10-15 by [account]",
    "id": "20261015000000000::7c732311-d7fd-479d-a4c7-7f3db70ca5a9",
    "net_amount": "-0.03",
    "status": "executed",
@@ -509,7 +509,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-15",
-   "description": "REG fee for proceed of $9522.87 on 2026-10-15 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $9522.87 on 2026-10-15 by [account]",
    "id": "20261015000000000::c1d5ca9c-09bf-47dd-b658-a3bab2dacac0",
    "net_amount": "-0.2",
    "status": "executed",
@@ -518,7 +518,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-16",
-   "description": "REG fee for proceed of $3837.15 on 2026-10-16 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $3837.15 on 2026-10-16 by [account]",
    "id": "20261016000000000::08a68fd6-58c8-4a32-a1bb-3b905a30967a",
    "net_amount": "-0.08",
    "status": "executed",
@@ -536,7 +536,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-16",
-   "description": "OPT REG fee for proceed of $945 on 2026-10-16 by PA38RZICVW6J",
+   "description": "OPT REG fee for proceed of $945 on 2026-10-16 by [account]",
    "id": "20261016000000000::3dfe0fab-0058-49eb-900f-d2b1d5d8d7fd",
    "net_amount": "-0.02",
    "status": "executed",
@@ -545,7 +545,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-16",
-   "description": "OPT TAF fee for proceed of 5 contracts (1 trades) on 2026-10-16 by PA38RZICVW6J",
+   "description": "OPT TAF fee for proceed of 5 contracts (1 trades) on 2026-10-16 by [account]",
    "id": "20261016000000000::410579db-5d4f-4840-ade7-74126b0639c3",
    "net_amount": "-0.02",
    "status": "executed",
@@ -563,7 +563,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-16",
-   "description": "ORF fee for proceed of 15 contracts on 2026-10-16 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 15 contracts on 2026-10-16 by [account]",
    "id": "20261016000000000::55569677-91ee-44a5-b8f1-9ad4eaae552d",
    "net_amount": "-0.23",
    "status": "executed",
@@ -572,7 +572,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-16",
-   "description": "CAT fee for proceed of 6 trades on 2026-10-16 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 6 trades on 2026-10-16 by [account]",
    "id": "20261016000000000::76f08ae4-f7de-48ef-9451-f6d263f4ffe2",
    "net_amount": "-0.01",
    "status": "executed",
@@ -590,7 +590,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-27",
-   "description": "CAT fee for proceed of 2 trades on 2026-10-27 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 2 trades on 2026-10-27 by [account]",
    "id": "20261027000000000::fbecfd2f-e0b2-4b8b-ba0a-8eab50c92684",
    "net_amount": "-0.01",
    "status": "executed",
@@ -599,7 +599,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-27",
-   "description": "REG fee for proceed of $4932.56 on 2026-10-27 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $4932.56 on 2026-10-27 by [account]",
    "id": "20261027000000000::fe74d59c-3395-45c6-9411-92f693973755",
    "net_amount": "-0.11",
    "status": "executed",
@@ -608,7 +608,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-28",
-   "description": "ORF fee for proceed of 4 contracts on 2026-10-28 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 4 contracts on 2026-10-28 by [account]",
    "id": "20261028000000000::053c2d01-7550-4043-b78d-3bf532d61b58",
    "net_amount": "-0.06",
    "status": "executed",
@@ -626,7 +626,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-28",
-   "description": "CAT fee for proceed of 5 trades on 2026-10-28 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 5 trades on 2026-10-28 by [account]",
    "id": "20261028000000000::4c7302a7-9957-4f2c-9110-2e4522da46f9",
    "net_amount": "-0.01",
    "status": "executed",
@@ -644,7 +644,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-29",
-   "description": "REG fee for proceed of $4911.2 on 2026-10-29 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $4911.2 on 2026-10-29 by [account]",
    "id": "20261029000000000::b9ee0599-3871-4b28-ae47-1b18ee5e4294",
    "net_amount": "-0.11",
    "status": "executed",
@@ -653,7 +653,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-29",
-   "description": "CAT fee for proceed of 1 trades on 2026-10-29 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 1 trades on 2026-10-29 by [account]",
    "id": "20261029000000000::e1032ff7-48ca-47c8-87a7-5a0d4048b31c",
    "net_amount": "-0.01",
    "status": "executed",
@@ -662,7 +662,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-30",
-   "description": "CAT fee for proceed of 3 trades on 2026-10-30 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 3 trades on 2026-10-30 by [account]",
    "id": "20261030000000000::2b6cac8e-a27b-4abb-bb99-ac9a996c26df",
    "net_amount": "-0.01",
    "status": "executed",
@@ -671,7 +671,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-10-30",
-   "description": "REG fee for proceed of $9107.03 on 2026-10-30 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $9107.03 on 2026-10-30 by [account]",
    "id": "20261030000000000::fa0e4d5d-44a9-4a01-8cbb-81fc41db5768",
    "net_amount": "-0.19",
    "status": "executed",
@@ -698,7 +698,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-02",
-   "description": "CAT fee for proceed of 5 trades on 2026-11-02 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 5 trades on 2026-11-02 by [account]",
    "id": "20261102000000000::4f218aad-caab-42ff-8724-671b54c7fb79",
    "net_amount": "-0.01",
    "status": "executed",
@@ -707,7 +707,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-02",
-   "description": "ORF fee for proceed of 2 contracts on 2026-11-02 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 2 contracts on 2026-11-02 by [account]",
    "id": "20261102000000000::fe5b1dfd-1587-4db5-8145-c73c2db89af2",
    "net_amount": "-0.03",
    "status": "executed",
@@ -734,7 +734,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-03",
-   "description": "OPT TAF fee for proceed of 5 contracts (1 trades) on 2026-11-03 by PA38RZICVW6J",
+   "description": "OPT TAF fee for proceed of 5 contracts (1 trades) on 2026-11-03 by [account]",
    "id": "20261103000000000::32076d0c-1001-4296-98ce-b24e149607e7",
    "net_amount": "-0.02",
    "status": "executed",
@@ -743,7 +743,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-03",
-   "description": "CAT fee for proceed of 8 trades on 2026-11-03 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 8 trades on 2026-11-03 by [account]",
    "id": "20261103000000000::387a8e53-93ca-4b78-94ba-62accaa57f41",
    "net_amount": "-0.01",
    "status": "executed",
@@ -770,7 +770,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-03",
-   "description": "ORF fee for proceed of 20 contracts on 2026-11-03 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 20 contracts on 2026-11-03 by [account]",
    "id": "20261103000000000::85e51eca-a9e7-4f26-8b19-5089e856f050",
    "net_amount": "-0.3",
    "status": "executed",
@@ -779,7 +779,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-03",
-   "description": "REG fee for proceed of $38407.07 on 2026-11-03 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $38407.07 on 2026-11-03 by [account]",
    "id": "20261103000000000::cb80180a-9c03-4d59-9855-5a1c98be430e",
    "net_amount": "-0.8",
    "status": "executed",
@@ -797,7 +797,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-03",
-   "description": "OPT REG fee for proceed of $1195 on 2026-11-03 by PA38RZICVW6J",
+   "description": "OPT REG fee for proceed of $1195 on 2026-11-03 by [account]",
    "id": "20261103000000000::de8e407b-6571-4b24-b5b0-c849798cd246",
    "net_amount": "-0.03",
    "status": "executed",
@@ -806,7 +806,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-05",
-   "description": "OPT REG fee for proceed of $440 on 2026-11-05 by PA38RZICVW6J",
+   "description": "OPT REG fee for proceed of $440 on 2026-11-05 by [account]",
    "id": "20261105000000000::4479e222-3564-4d59-bb76-3cd1ca3d0bb6",
    "net_amount": "-0.01",
    "status": "executed",
@@ -815,7 +815,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-05",
-   "description": "CAT fee for proceed of 4 trades on 2026-11-05 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 4 trades on 2026-11-05 by [account]",
    "id": "20261105000000000::4b3de6bd-4af2-447d-b73f-d4841f7dcc4b",
    "net_amount": "-0.01",
    "status": "executed",
@@ -824,7 +824,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-05",
-   "description": "OPT TAF fee for proceed of 1 contracts (1 trades) on 2026-11-05 by PA38RZICVW6J",
+   "description": "OPT TAF fee for proceed of 1 contracts (1 trades) on 2026-11-05 by [account]",
    "id": "20261105000000000::81cbcbb6-558e-4ffa-9f5f-daf340ed1bd1",
    "net_amount": "-0.01",
    "status": "executed",
@@ -851,7 +851,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-05",
-   "description": "ORF fee for proceed of 1 contracts on 2026-11-05 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 1 contracts on 2026-11-05 by [account]",
    "id": "20261105000000000::e9bbf3a8-9fd7-457d-ab29-5e4e1d6f8413",
    "net_amount": "-0.02",
    "status": "executed",
@@ -860,7 +860,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-06",
-   "description": "CAT fee for proceed of 1 trades on 2026-11-06 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 1 trades on 2026-11-06 by [account]",
    "id": "20261106000000000::3ede6af3-2a74-44c8-8ccb-11d78ee4370f",
    "net_amount": "-0.01",
    "status": "executed",
@@ -869,7 +869,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-06",
-   "description": "REG fee for proceed of $4728.9 on 2026-11-06 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $4728.9 on 2026-11-06 by [account]",
    "id": "20261106000000000::8f39372e-ab35-4a05-a2bd-812397e3b9f2",
    "net_amount": "-0.1",
    "status": "executed",
@@ -878,7 +878,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-12",
-   "description": "CAT fee for proceed of 3 trades on 2026-11-12 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 3 trades on 2026-11-12 by [account]",
    "id": "20261112000000000::a125ebba-b9f8-4d58-bffd-4275dd91e29c",
    "net_amount": "-0.01",
    "status": "executed",
@@ -896,7 +896,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-17",
-   "description": "REG fee for proceed of $4354.46 on 2026-11-17 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $4354.46 on 2026-11-17 by [account]",
    "id": "20261117000000000::1c51e80f-d572-4f90-af37-7cfb6c106e09",
    "net_amount": "-0.09",
    "status": "executed",
@@ -914,7 +914,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-17",
-   "description": "ORF fee for proceed of 6 contracts on 2026-11-17 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 6 contracts on 2026-11-17 by [account]",
    "id": "20261117000000000::4d817aee-0b52-4918-b18b-1663548c2780",
    "net_amount": "-0.09",
    "status": "executed",
@@ -923,7 +923,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-17",
-   "description": "CAT fee for proceed of 7 trades on 2026-11-17 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 7 trades on 2026-11-17 by [account]",
    "id": "20261117000000000::8450ed09-7484-4a00-b923-01eb239bfc04",
    "net_amount": "-0.01",
    "status": "executed",
@@ -959,7 +959,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-18",
-   "description": "CAT fee for proceed of 2 trades on 2026-11-18 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 2 trades on 2026-11-18 by [account]",
    "id": "20261118000000000::3937df0d-6ff9-4c81-a24b-c489146e308a",
    "net_amount": "-0.01",
    "status": "executed",
@@ -968,7 +968,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-18",
-   "description": "REG fee for proceed of $5102.22 on 2026-11-18 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $5102.22 on 2026-11-18 by [account]",
    "id": "20261118000000000::56f355d3-30e7-46b9-a256-9b4a4c565a69",
    "net_amount": "-0.11",
    "status": "executed",
@@ -977,7 +977,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-20",
-   "description": "REG fee for proceed of $29705 on 2026-11-20 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $29705 on 2026-11-20 by [account]",
    "id": "20261120000000000::07596fad-568e-4190-86ba-14a9c5b5d3e4",
    "net_amount": "-0.62",
    "status": "executed",
@@ -995,7 +995,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-20",
-   "description": "OPT TAF fee for proceed of 23 contracts (4 trades) on 2026-11-20 by PA38RZICVW6J",
+   "description": "OPT TAF fee for proceed of 23 contracts (4 trades) on 2026-11-20 by [account]",
    "id": "20261120000000000::13fc5eea-9f78-4cef-929b-d2ea0526d269",
    "net_amount": "-0.07",
    "status": "executed",
@@ -1013,7 +1013,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-20",
-   "description": "CAT fee for proceed of 6 trades on 2026-11-20 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 6 trades on 2026-11-20 by [account]",
    "id": "20261120000000000::2f88f11d-4911-4836-839e-f0c1faedc6c2",
    "net_amount": "-0.01",
    "status": "executed",
@@ -1022,7 +1022,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-20",
-   "description": "ORF fee for proceed of 23 contracts on 2026-11-20 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 23 contracts on 2026-11-20 by [account]",
    "id": "20261120000000000::426ce2a7-5dcd-458f-b9f4-f266cf501e5c",
    "net_amount": "-0.35",
    "status": "executed",
@@ -1040,7 +1040,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-20",
-   "description": "OPT REG fee for proceed of $2760 on 2026-11-20 by PA38RZICVW6J",
+   "description": "OPT REG fee for proceed of $2760 on 2026-11-20 by [account]",
    "id": "20261120000000000::9bcf82d4-397e-4b02-bfc3-84478e3004b8",
    "net_amount": "-0.06",
    "status": "executed",
@@ -1058,7 +1058,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-23",
-   "description": "REG fee for proceed of $4761.73 on 2026-11-23 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $4761.73 on 2026-11-23 by [account]",
    "id": "20261123000000000::1b386057-c3db-4084-9d22-7d9a93a7d5b4",
    "net_amount": "-0.1",
    "status": "executed",
@@ -1067,7 +1067,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-23",
-   "description": "CAT fee for proceed of 3 trades on 2026-11-23 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 3 trades on 2026-11-23 by [account]",
    "id": "20261123000000000::9925fcb7-ecee-487d-a9f7-ba352ebe2e7a",
    "net_amount": "-0.01",
    "status": "executed",
@@ -1076,7 +1076,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-27",
-   "description": "REG fee for proceed of $5009.71 on 2026-11-27 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $5009.71 on 2026-11-27 by [account]",
    "id": "20261127000000000::6e637dfe-9596-4695-924a-76d00b30cf32",
    "net_amount": "-0.11",
    "status": "executed",
@@ -1085,7 +1085,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-11-27",
-   "description": "CAT fee for proceed of 3 trades on 2026-11-27 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 3 trades on 2026-11-27 by [account]",
    "id": "20261127000000000::73d271c7-1f6d-4c90-9abb-7fa0badd36f0",
    "net_amount": "-0.01",
    "status": "executed",
@@ -1094,7 +1094,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-12-04",
-   "description": "ORF fee for proceed of 2 contracts on 2026-12-04 by PA38RZICVW6J",
+   "description": "ORF fee for proceed of 2 contracts on 2026-12-04 by [account]",
    "id": "20261204000000000::125d6a53-4e6b-418e-99c8-b700f42e1859",
    "net_amount": "-0.03",
    "status": "executed",
@@ -1103,7 +1103,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-12-04",
-   "description": "CAT fee for proceed of 2 trades on 2026-12-04 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 2 trades on 2026-12-04 by [account]",
    "id": "20261204000000000::2ab03881-6d17-4cc8-a83b-666636d59862",
    "net_amount": "-0.01",
    "status": "executed",
@@ -1112,7 +1112,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-12-04",
-   "description": "OPT TAF fee for proceed of 2 contracts (1 trades) on 2026-12-04 by PA38RZICVW6J",
+   "description": "OPT TAF fee for proceed of 2 contracts (1 trades) on 2026-12-04 by [account]",
    "id": "20261204000000000::2bd8a912-690d-4802-9a78-714f6bebf5b4",
    "net_amount": "-0.01",
    "status": "executed",
@@ -1121,7 +1121,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-12-04",
-   "description": "OPT REG fee for proceed of $174 on 2026-12-04 by PA38RZICVW6J",
+   "description": "OPT REG fee for proceed of $174 on 2026-12-04 by [account]",
    "id": "20261204000000000::5afa9376-acf7-4d9f-88c4-317da8aae73e",
    "net_amount": "-0.01",
    "status": "executed",
@@ -1139,7 +1139,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-12-04",
-   "description": "REG fee for proceed of $2753.34 on 2026-12-04 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $2753.34 on 2026-12-04 by [account]",
    "id": "20261204000000000::eb658a67-d50f-466a-b460-c090618f62a6",
    "net_amount": "-0.06",
    "status": "executed",
@@ -1148,7 +1148,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-12-08",
-   "description": "CAT fee for proceed of 3 trades on 2026-12-08 by PA38RZICVW6J",
+   "description": "CAT fee for proceed of 3 trades on 2026-12-08 by [account]",
    "id": "20261208000000000::1f890e1e-beb2-4904-9528-1490d4ef0885",
    "net_amount": "-0.01",
    "status": "executed",
@@ -1157,7 +1157,7 @@
   {
    "activity_type": "FEE",
    "date": "2026-12-08",
-   "description": "REG fee for proceed of $4498.08 on 2026-12-08 by PA38RZICVW6J",
+   "description": "REG fee for proceed of $4498.08 on 2026-12-08 by [account]",
    "id": "20261208000000000::b6f0ab7b-a45a-4e16-b97f-dc2a4c840fb1",
    "net_amount": "-0.1",
    "status": "executed",

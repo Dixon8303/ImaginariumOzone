@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -53,7 +54,11 @@ CASH_TYPES = ("CSD", "CSW", "JNLC", "JNLS", "DIV", "DIVCGL", "DIVCGS",
               "MA", "SPIN", "SPLIT", "ACATC", "ACATS")
 # Option lifecycle events are not FILLs: a contract that expires worthless
 # leaves only an OPEXP activity, so the journal needs these to close it.
-OPTION_EVENT_TYPES = ("OPEXP", "OPASN", "OPEXC", "OPXRC")
+OPTION_EVENT_TYPES = ("OPEXP", "OPASN", "OPEXC")
+# Alpaca writes the account number into fee descriptions ("CAT fee ... by
+# PA1234ABCD"). Anything shaped like one is replaced before writing.
+ACCOUNT_NO_RE = re.compile(r"\bPA[0-9A-Z]{6,}\b")
+REDACTED = "[account]"
 ACCOUNT_KEYS = ("equity", "cash", "last_equity", "long_market_value",
                 "short_market_value", "buying_power", "currency", "status")
 ORDER_KEYS = ("id", "symbol", "side", "type", "order_class", "qty",
@@ -168,10 +173,32 @@ def slim_position(p: dict) -> dict:
                                   "unrealized_pl", "asset_class")}
 
 
-def build_export(get, now: str) -> dict:
+def scrub(value, secrets: set):
+    """The same structure with every account identifier replaced."""
+    if isinstance(value, dict):
+        return {k: scrub(v, secrets) for k, v in value.items()}
+    if isinstance(value, list):
+        return [scrub(v, secrets) for v in value]
+    if isinstance(value, str):
+        for s in secrets:
+            value = value.replace(s, REDACTED)
+        return ACCOUNT_NO_RE.sub(REDACTED, value)
+    return value
+
+
+def build_export(get, now: str, today: str | None = None) -> dict:
     """Everything the journal needs, from one GET function. `get(path,
-    params)` returns parsed JSON; tests pass a fake."""
-    errors = {}
+    params)` returns parsed JSON; tests pass a fake. Every string in the
+    result is scrubbed of the account number and account id."""
+    errors, secrets = {}, set()
+    try:
+        account_raw = get("/v2/account") or {}
+        secrets = {str(account_raw[k]) for k in ("account_number", "id")
+                   if account_raw.get(k)}
+        account = {k: account_raw.get(k) for k in ACCOUNT_KEYS}
+        account["created_date"] = str(account_raw.get("created_at") or "")[:10]
+    except (urllib.error.URLError, ValueError) as e:
+        account, errors["account"] = {}, str(e)
     fills = [slim_fill(a) for a in fetch_activities(get, "FILL")]
     try:
         got, refused = fetch_types(get, CASH_TYPES)
@@ -187,12 +214,6 @@ def build_export(get, now: str) -> dict:
             errors["option_event_types_refused"] = ",".join(refused)
     except (urllib.error.URLError, KeyError, ValueError) as e:
         option_events, errors["option_events"] = [], str(e)
-    try:
-        account_raw = get("/v2/account") or {}
-        account = {k: account_raw.get(k) for k in ACCOUNT_KEYS}
-        account["created_date"] = str(account_raw.get("created_at") or "")[:10]
-    except (urllib.error.URLError, ValueError) as e:
-        account, errors["account"] = {}, str(e)
     since = (account.get("created_date") or "2000-01-01") + "T00:00:00Z"
     wanted = {f["order_id"] for f in fills}
     try:
@@ -208,9 +229,11 @@ def build_export(get, now: str) -> dict:
     except (urllib.error.URLError, ValueError) as e:
         positions, errors["positions"] = [], str(e)
     try:
+        # start AND end: with start alone the broker returns one month.
         params = {"timeframe": "1D", "period": "1A"}
         if account.get("created_date"):
-            params = {"timeframe": "1D", "start": since}
+            end = (today or now[:10]) + "T23:59:59Z"
+            params = {"timeframe": "1D", "start": since, "end": end}
         ph = get("/v2/account/portfolio/history", params) or {}
         history = {"timestamp": ph.get("timestamp") or [],
                    "equity": ph.get("equity") or [],
@@ -218,11 +241,11 @@ def build_export(get, now: str) -> dict:
                    "base_value": ph.get("base_value")}
     except (urllib.error.URLError, ValueError) as e:
         history, errors["portfolio_history"] = {}, str(e)
-    return {"generated_at": now, "source": "alpaca-paper",
+    return scrub({"generated_at": now, "source": "alpaca-paper",
             "fills": fills, "cash": cash, "option_events": option_events,
             "orders": orders,
             "positions": positions, "account": account,
-            "portfolio_history": history, "errors": errors}
+            "portfolio_history": history, "errors": errors}, secrets)
 
 
 def main() -> int:
