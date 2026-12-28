@@ -1,0 +1,282 @@
+"""paper.journal_export (read-only Alpaca export) and paper.journal_rows
+(export -> trading-journal rows)."""
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+from paper import journal_export as je
+from paper import journal_rows as jr
+
+
+# ─── a small fake account ──────────────────────────────────────────────
+def fill(i, sym, side, qty, price, time, order):
+    return {"id": f"act{i}", "order_id": order, "symbol": sym, "side": side,
+            "qty": str(qty), "price": str(price), "time": time, "type": "fill",
+            "order_status": "filled"}
+
+
+ORDERS = {
+    # bracket: entry o1, target leg o1t, stop leg o1s (stop leg filled)
+    "o1": {"id": "o1", "symbol": "NVDA", "order_class": "bracket", "tag": "rs-entry",
+           "legs": [{"id": "o1t", "type": "limit", "limit_price": "230.00"},
+                    {"id": "o1s", "type": "stop", "stop_price": "215.00"}]},
+    # bracket whose legs expired; closed later at market (o2x)
+    "o2": {"id": "o2", "symbol": "BAC", "order_class": "bracket", "tag": "",
+           "legs": [{"id": "o2t", "type": "limit", "limit_price": "66.00"},
+                    {"id": "o2s", "type": "stop", "stop_price": "61.00"}]},
+    "o2x": {"id": "o2x", "symbol": "BAC", "order_class": "simple", "legs": []},
+    # fractional entry without legs, partial exits by market orders
+    "o3": {"id": "o3", "symbol": "F", "order_class": "simple", "legs": []},
+    "o3x": {"id": "o3x", "symbol": "F", "order_class": "simple", "legs": []},
+    "o3y": {"id": "o3y", "symbol": "F", "order_class": "simple", "legs": []},
+    # option bought and still open
+    "o4": {"id": "o4", "symbol": "NVDA260918C00220000", "order_class": "simple", "legs": []},
+}
+FILLS = [
+    fill(1, "NVDA", "buy", 10, 220.00, "2026-09-02T13:30:05Z", "o1"),
+    fill(2, "NVDA", "sell", 10, 215.00, "2026-09-03T15:00:00Z", "o1s"),
+    fill(3, "BAC", "buy", 20, 62.50, "2026-09-02T13:30:07Z", "o2"),
+    fill(4, "BAC", "sell", 20, 56.25, "2026-09-28T19:55:00Z", "o2x"),
+    fill(5, "F", "buy", "3.5", 14.00, "2026-09-04T13:31:00Z", "o3"),
+    fill(6, "F", "sell", "1.5", 15.00, "2026-09-05T14:00:00Z", "o3x"),
+    fill(7, "F", "sell", "2", 13.00, "2026-09-08T14:00:00Z", "o3y"),
+    fill(8, "NVDA260918C00220000", "buy", 2, 5.10, "2026-09-10T14:00:00Z", "o4"),
+]
+LEDGER = {"closed": [
+    {"ticker": "BAC", "entry_date": "2026-09-02", "entry": 62.5, "exit": 56.25,
+     "exit_date": "2026-09-28", "r": -4.1667, "reason": "stop"},
+    {"ticker": "F", "entry_date": "2026-09-04", "entry": 14.0, "exit": 13.5714,
+     "exit_date": "2026-09-08", "r": -0.4286, "reason": "time/other"},
+]}
+
+
+def export(**over):
+    base = {"generated_at": "2026-12-28T22:30:00+00:00", "fills": list(FILLS),
+            "cash": [{"id": "c1", "activity_type": "CSD", "date": "2026-09-15",
+                      "net_amount": "5000", "description": "deposit"},
+                     {"id": "c2", "activity_type": "DIV", "date": "2026-09-20",
+                      "net_amount": "3.21", "description": "dividend"}],
+            "orders": ORDERS,
+            "positions": [{"symbol": "NVDA260918C00220000", "qty": "2",
+                           "current_price": "6.00"}],
+            "account": {"equity": "104000.00"},
+            "portfolio_history": {"timestamp": [], "equity": [], "base_value": None},
+            "errors": {}}
+    base.update(over)
+    return base
+
+
+def rows(**over):
+    return jr.build_rows(export(**over), LEDGER, today=date(2026, 12, 28))
+
+
+def by_id(table, tid):
+    return [r for r in table if r[0] == tid]
+
+
+# ─── grouping ──────────────────────────────────────────────────────────
+def test_trade_ids_and_count():
+    out = rows()
+    ids = [r[0] for r in out["trades"]]
+    assert ids == ["AP-20260902-NVDA", "AP-20260902-BAC", "AP-20260904-F",
+                   "AP-20260910-NVDA260918C00220000"]
+    assert out["summary"]["closed"] == 3 and out["summary"]["open"] == 1
+
+
+def test_partial_exits_are_one_trade_with_three_fills():
+    x = by_id(rows()["executions"], "AP-20260904-F")
+    assert [r[3] for r in x] == ["Entry", "Exit", "Exit"]
+    assert [r[4] for r in x] == [3.5, 1.5, 2]
+
+
+def test_fill_times_are_new_york_time():
+    x = by_id(rows()["executions"], "AP-20260902-NVDA")
+    assert x[0][1:3] == ["2026-09-02", "09:30:05"]      # 13:30Z = 09:30 EDT
+
+
+def test_reversal_splits_the_crossing_fill():
+    f = [fill(1, "TSLA", "buy", 5, 100, "2026-10-01T14:00:00Z", "a"),
+         fill(2, "TSLA", "sell", 8, 101, "2026-10-01T15:00:00Z", "b"),
+         fill(3, "TSLA", "buy", 3, 99, "2026-10-02T15:00:00Z", "c")]
+    out = jr.build_rows(export(fills=f, positions=[]), {}, today=date(2026, 12, 28))
+    t = {r[0]: r for r in out["trades"]}
+    assert t["AP-20261001-TSLA"][8] == "Long" and t["AP-20261001-TSLA-2"][8] == "Short"
+    x = out["executions"]
+    assert [(r[0][-6:], r[3], r[4]) for r in x] == [
+        ("1-TSLA", "Entry", 5), ("1-TSLA", "Exit", 5),
+        ("TSLA-2", "Entry", 3), ("TSLA-2", "Exit", 3)]
+    assert out["summary"]["realized"] == 5 + 6          # +1 x 5 long, +2 x 3 short
+
+
+# ─── stops, targets, exit reasons ──────────────────────────────────────
+def test_bracket_levels_and_stop_leg_exit():
+    t = by_id(rows()["trades"], "AP-20260902-NVDA")[0]
+    assert t[10] == 215.0 and t[11] == 230.0 and t[18] == "Stop hit"
+    c = by_id(rows()["compliance"], "AP-20260902-NVDA")[0]
+    assert c[4] == "Yes" and c[7] == "Yes" and c[8] == "Yes"
+
+
+def test_expired_legs_market_close_is_stop_per_ledger_but_not_per_plan():
+    t = by_id(rows()["trades"], "AP-20260902-BAC")[0]
+    assert t[10] == 61.0 and t[18] == "Stop hit"
+    c = by_id(rows()["compliance"], "AP-20260902-BAC")[0]
+    assert c[8] == "No"          # filled 4.75 below a 1.50-wide stop: the plan failed
+
+
+def test_fractional_entry_stop_derived_from_ledger_r():
+    t = by_id(rows()["trades"], "AP-20260904-F")[0]
+    assert t[10] == pytest.approx(13.0, abs=0.01)    # 14 - (13.5714-14)/-0.4286
+    assert t[11] == "" and t[18] == "Time exit"
+    assert "derived from the paper ledger" in t[21]
+
+
+def test_option_row_shape_and_mark():
+    t = by_id(rows()["trades"], "AP-20260910-NVDA260918C00220000")[0]
+    assert t[2:5] == ["Options", "NVDA", "SEP26 220C"]
+    assert t[6] == "RS Options (bot)" and t[13] == 6.0 and t[18] == ""
+    assert rows()["summary"]["unrealized"] == pytest.approx((6.0 - 5.1) * 2 * 100)
+
+
+def test_realized_pnl_total():
+    s = rows()["summary"]
+    expected = (215 - 220) * 10 + (56.25 - 62.5) * 20 + (1.5 * 15 + 2 * 13 - 3.5 * 14)
+    assert s["realized"] == pytest.approx(expected)
+
+
+# ─── cash, starting balance, reconciliation ────────────────────────────
+def test_cash_flows_are_separate_and_typed():
+    c = rows()["cash"]
+    assert c[0][:3] == ["2026-09-15", "Deposit", 5000]
+    assert c[1][1] == "Adjustment" and c[1][2] == pytest.approx(3.21)
+
+
+def test_start_balance_from_history_day_before_first_fill():
+    ph = {"timestamp": [1788235200, 1788321600], "equity": [100000.0, 100100.0],
+          "base_value": 100000}                     # 2026-09-01, 2026-09-02 (NY)
+    out = rows(portfolio_history=ph)
+    assert out["settings"]["start_balance"] == 100000
+    assert out["settings"]["start_date"] == "2026-09-02"
+
+
+def test_start_balance_derived_when_no_history():
+    out = rows()
+    s = out["summary"]
+    assert out["settings"]["start_balance"] == pytest.approx(
+        104000 - s["realized"] - s["unrealized"] - s["net_cash_flows"])
+
+
+def test_statements_only_on_flat_days():
+    f = [fill(1, "KO", "buy", 10, 60, "2026-10-01T14:00:00Z", "a"),
+         fill(2, "KO", "sell", 10, 61, "2026-10-02T15:00:00Z", "b")]
+    ts = [1790827200 + 86400 * i for i in range(4)]   # 2026-10-01 .. 10-04 (NY)
+    ph = {"timestamp": ts, "equity": [100000, 100005, 100010, 100010], "base_value": 1e5}
+    out = jr.build_rows(export(fills=f, positions=[], portfolio_history=ph), {},
+                        today=date(2026, 10, 4))
+    assert [s[0] for s in out["statements"]] == ["2026-10-02", "2026-10-03", "2026-10-04"]
+
+
+# ─── merge keeps the operator's words ─────────────────────────────────
+def test_merge_keeps_operator_columns_and_manual_rows():
+    new = rows()["trades"]
+    old = [list(r) for r in new]
+    old[0][15] = "Trending down"                     # operator's market conditions
+    old[0][21] = "my own note"
+    old.append(["MY-01", "", "Stock", "AAPL"] + [""] * 18)
+    merged = jr.merge(old, new, jr.TRADE_OPERATOR_COLS)
+    assert merged[0][15] == "Trending down" and merged[0][21] == "my own note"
+    assert merged[-1][0] == "MY-01" and len(merged) == len(new) + 1
+
+
+def test_merge_compliance_importer_owns_proven_answers():
+    new = rows()["compliance"]
+    old = [list(r) for r in new]
+    old[0][1] = "Yes"            # operator answered "Valid setup?"
+    old[0][4] = "No"             # but cannot override what the broker proves
+    merged = jr.merge(old, new, set(), jr.COMPLIANCE_IMPORTER_COLS)
+    assert merged[0][1] == "Yes" and merged[0][4] == new[0][4]
+
+
+# ─── the exporter: GET only, no identifiers ───────────────────────────
+class FakeAlpaca:
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, path, params=None):
+        self.calls.append((path, dict(params or {})))
+        if path == "/v2/account/activities":
+            if params["activity_types"] == "FILL":
+                if params.get("page_token") is None:
+                    return [{"id": f"f{i}", "order_id": "o1", "symbol": "NVDA", "side": "buy",
+                             "qty": "1", "price": "1", "transaction_time": "2026-09-02T13:30:00Z"}
+                            for i in range(je.PAGE)]
+                return [{"id": "flast", "order_id": "o9", "symbol": "NVDA", "side": "sell",
+                         "qty": "1", "price": "1", "transaction_time": "2026-09-03T13:30:00Z"}]
+            return []
+        if path == "/v2/account":
+            return {"equity": "100000", "account_number": "PA123SECRET", "id": "uuid-secret",
+                    "created_at": "2026-08-01T00:00:00Z"}
+        if path == "/v2/orders":
+            return [{"id": "o1", "symbol": "NVDA", "client_order_id": "rs-entry-abc",
+                     "legs": [], "submitted_at": "2026-09-02T13:00:00Z"},
+                    {"id": "zz", "symbol": "SPY", "legs": [], "submitted_at": "2026-09-02"}]
+        if path == "/v2/positions":
+            return []
+        if path == "/v2/account/portfolio/history":
+            return {"timestamp": [1], "equity": [100000], "profit_loss": [0], "base_value": 1e5}
+        raise AssertionError(path)
+
+
+def test_exporter_pages_drops_identifiers_and_keeps_only_traded_orders():
+    fake = FakeAlpaca()
+    out = je.build_export(fake, "2026-12-28T00:00:00+00:00")
+    assert len(out["fills"]) == je.PAGE + 1
+    fill_calls = [p for path, p in fake.calls if path == "/v2/account/activities"
+                  and p["activity_types"] == "FILL"]
+    assert fill_calls[1]["page_token"] == f"f{je.PAGE - 1}"
+    blob = repr(out)
+    assert "PA123SECRET" not in blob and "uuid-secret" not in blob
+    assert "rs-entry-abc" not in blob and out["orders"]["o1"]["tag"] == "rs-entry"
+    assert set(out["orders"]) == {"o1"}
+    assert out["errors"] == {}
+
+
+def test_exporter_has_no_write_path():
+    src = open(je.__file__).read()
+    assert 'method="GET"' in src
+    for verb in ('"POST"', '"PATCH"', '"DELETE"', '"PUT"'):
+        assert verb not in src
+    assert je.PAPER_URL == "https://paper-api.alpaca.markets"
+
+
+def test_option_expiry_closes_the_trade_at_zero():
+    ev = [{"id": "e1", "activity_type": "OPEXP", "date": "2026-09-18",
+           "symbol": "NVDA260918C00220000", "qty": "-2", "net_amount": "0"}]
+    out = jr.build_rows(export(option_events=ev, positions=[]), LEDGER, today=date(2026, 12, 28))
+    t = by_id(out["trades"], "AP-20260910-NVDA260918C00220000")[0]
+    assert t[18] == "Time exit"
+    x = by_id(out["executions"], "AP-20260910-NVDA260918C00220000")
+    assert [(r[1], r[2], r[3], r[4], r[5]) for r in x][-1] == ("2026-09-18", "16:00:00", "Exit", 2, 0)
+    assert "expired worthless" in x[-1][10]
+    assert out["summary"]["open"] == 0
+
+
+def test_assignment_is_a_warning_not_a_guess():
+    ev = [{"id": "e2", "activity_type": "OPASN", "date": "2026-09-18",
+           "symbol": "NVDA260918C00220000", "qty": "-2"}]
+    out = jr.build_rows(export(option_events=ev), LEDGER, today=date(2026, 12, 28))
+    assert out["summary"]["open"] == 1 and "close this option trade by hand" in out["summary"]["warnings"][0]
+
+
+def test_refused_activity_type_is_skipped_not_fatal():
+    import urllib.error
+
+    def get(path, params=None):
+        types = params["activity_types"]
+        if "," in types or types == "PTC":
+            raise urllib.error.HTTPError(path, 422, "bad type", {}, None)
+        return [{"id": types, "activity_type": types, "date": "2026-09-01"}] if types == "CSD" else []
+
+    got, refused = je.fetch_types(get, ("CSD", "PTC", "CSW"))
+    assert [a["id"] for a in got] == ["CSD"] and refused == ["PTC"]
