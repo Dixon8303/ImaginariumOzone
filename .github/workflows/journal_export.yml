@@ -1,0 +1,68 @@
+# Trading journal export: read-only Alpaca paper history for the Google
+# Sheets trading journal.
+#
+# Runs python -m paper.journal_export (GET requests only: fills, cash
+# activities, option events, the orders behind the fills, open positions,
+# account equity, daily equity history) and commits
+# rs_options/docs/reports/journal_export.json to the branch it ran on.
+# The account number and account id are dropped before the file is
+# written: this repository is public.
+#
+# Three ways it starts:
+#   - a push that changes rs_options/docs/reports/journal_request.txt
+#     (how a Claude session asks for a fresh export: it writes the time
+#     into that file and pushes);
+#   - weekdays at 22:40 UTC, after the paper trader's last run (GitHub
+#     runs schedules from the default branch only);
+#   - by hand from the Actions tab.
+#
+# Places, changes and cancels nothing, so it needs no RS_PAPER_ARMED
+# interlock. Required repository secrets (already present, used by
+# paper_trader.yml): APCA_API_KEY_ID / APCA_API_SECRET_KEY
+name: Trading Journal Export
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "40 22 * * 1-5"
+  push:
+    paths:
+      - rs_options/docs/reports/journal_request.txt
+
+permissions:
+  contents: write
+
+concurrency:
+  group: journal-export-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Standard library only: no pip install, so a dependency failure
+      # cannot stand between the journal and the record.
+      - name: Export the paper account history
+        working-directory: rs_options
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+        run: python -m paper.journal_export
+
+      - name: Commit the export
+        # Stage and commit before rebasing: git pull --rebase refuses to
+        # run over unstaged changes. Push to the ref the run started from.
+        run: |
+          git config user.name "rs-paper-bot"
+          git config user.email "noreply@github.com"
+          git add rs_options/docs/reports/journal_export.json
+          git diff --cached --quiet || git commit -m "Trading journal export"
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"

@@ -25,10 +25,10 @@ on:
   workflow_dispatch:
     inputs:
       probe:
-        description: "census = H-27 data entitlement; orders = did the stops outlive the entry day (read-only order history); journal = export fills, cash, orders and equity for the trading journal (read-only)"
+        description: "census = H-27 data entitlement; orders = did the stops outlive the entry day (read-only order history)"
         type: choice
         default: census
-        options: [census, orders, journal]
+        options: [census, orders]
 
 permissions:
   contents: write
@@ -52,7 +52,7 @@ jobs:
       # dependency resolution failure cannot stand between the operator
       # and the one answer they are waiting on.
       - name: Run the census
-        if: ${{ inputs.probe == 'census' || inputs.probe == '' }}
+        if: ${{ inputs.probe != 'orders' }}
         working-directory: rs_options
         env:
           APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
@@ -70,19 +70,6 @@ jobs:
           APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
         run: python -m paper.order_audit
 
-      # Read-only journal export (GET only): every fill, cash activity,
-      # the orders behind the fills, open positions, account equity and
-      # daily equity history, for the Google Sheets trading journal.
-      # Account number and account id are dropped before anything is
-      # written, because the report is committed to a public repository.
-      - name: Run the journal export
-        if: ${{ inputs.probe == 'journal' }}
-        working-directory: rs_options
-        env:
-          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
-          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
-        run: python -m paper.journal_export
-
       - name: Commit the report
         # Stage and commit BEFORE rebasing: the step above writes the
         # report into the working tree, and `git pull --rebase` refuses to
@@ -96,8 +83,7 @@ jobs:
           git config user.name "rs-paper-bot"
           git config user.email "noreply@github.com"
           for f in rs_options/docs/reports/data_entitlement.txt \
-                   rs_options/docs/reports/order_audit.txt \
-                   rs_options/docs/reports/journal_export.json; do
+                   rs_options/docs/reports/order_audit.txt; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           git diff --cached --quiet || git commit -m "RS diagnostic report (${{ inputs.probe || 'census' }})"
