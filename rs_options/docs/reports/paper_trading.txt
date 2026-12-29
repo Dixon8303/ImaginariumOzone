@@ -19,7 +19,7 @@ TODAY'S SIGNALS (1):
       option guidance (Robinhood, per playbook): CALL, 21-60 DTE, delta ~0.6, strike near 213, spread <= 10%; exit on stop/target/15 sessions
 
 OPTION COST RECORDER (1 contracts priced) — no orders, no buying power used:
-  CVX    CVX270219C00210000  delta 0.60  53d  mid 10.68  spread 9.8%
+  CVX    CVX270219C00210000  delta 0.62  53d  mid 10.68  spread 9.8%
          costs $1,067.50 per contract; needs $21,350 equity to buy one inside the 5% position cap
 
   cheapest doctrine contract today: CVX at $1,067.50
