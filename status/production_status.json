@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-29T12:05:13Z",
+  "last_synced": "2026-12-29T12:35:16Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8397,7 +8397,7 @@
       "id": "EP146",
       "number": 146,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -8417,7 +8417,7 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -8429,11 +8429,11 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -8441,7 +8441,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -8461,7 +8461,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T12:35:16Z"
     },
     {
       "id": "EP147",
