@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-29T19:05:14Z",
+  "last_synced": "2026-12-29T20:05:21Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8540,7 +8540,7 @@
       "id": "EP148",
       "number": 148,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -8564,7 +8564,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -8576,11 +8576,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -8604,7 +8604,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T18:05:15Z"
+      "updated_at": "2026-12-29T20:05:21Z"
     },
     {
       "id": "EP149",
@@ -8992,7 +8992,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -9024,7 +9024,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T19:05:14Z"
+      "updated_at": "2026-12-29T20:05:21Z"
     },
     {
       "id": "EP155",
@@ -9132,7 +9132,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -9164,7 +9164,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T19:05:14Z"
+      "updated_at": "2026-12-29T20:05:21Z"
     },
     {
       "id": "EP157",
@@ -9202,7 +9202,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -9234,7 +9234,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T17:05:18Z"
+      "updated_at": "2026-12-29T20:05:21Z"
     },
     {
       "id": "EP158",
@@ -9272,7 +9272,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -9304,7 +9304,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T17:05:18Z"
+      "updated_at": "2026-12-29T20:05:21Z"
     },
     {
       "id": "EP159",
