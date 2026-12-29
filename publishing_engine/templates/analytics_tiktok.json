@@ -1,0 +1,10 @@
+{
+  "headers": [
+    {"columns": ["TKPO02", "TKPO03", "TKPO05", "TKPO06", "TKPO07", "TKPO08", "TKPO09", "TKPO10", "TKPO11", "TKPO13", "TKPO15", "TKPO23"], "rowCount": 1},
+    {"columns": ["evdate", "TKEV07", "TKEV08", "TKEV09", "TKEV12"], "rowCount": 1}
+  ],
+  "rows": [
+    ["2026-12-27 12:20:00", "https://www.tiktok.com/@account/video/0000000000000000000", "The caption exactly as posted", 24, 1200, 80, 6, 14, 1100, 0.41, 11.2, 9],
+    ["20261228", 86, 2, 3, 900]
+  ]
+}

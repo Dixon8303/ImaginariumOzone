@@ -1,0 +1,162 @@
+{
+  "_comment": "Publishing Catalog Master seed. Every fact carries its evidence: a file in one of the operator's repositories (IO = ImaginariumOzone, EM = eat.media, GI = genius-index-booksite, YO = young-owners-sources, BGF = black-genius-files) or 'directive' when the only source is the operator's master prompt. 'verified: false' means no repository confirms it; the engine gives such a title no publishing slots. Nothing here was checked against a live store listing: `link_check` does that on the Mac.",
+  "as_of": "2026-12-29",
+  "properties": [
+    {
+      "id": "feelings_messengers",
+      "name": "The Feelings Messengers",
+      "classification": "growth",
+      "requires_claim_ledger": false,
+      "voice_direction": "Imaginative, accessible, emotionally intelligent, age-appropriate. Character-driven humor and relatable childhood moments. Never a classroom lecture. Make children curious and give adults a reason to buy. Not therapy and not diagnosis; the content speaks to parents, caregivers and educators, not directly to children.",
+      "palette": {"bg": "#14183a", "panel": "#232a5c", "text": "#fffaf0", "accent": "#f5b800", "accent2": "#13a39a", "evidence": "EM/thefeelingsmessengers/css/style.css"},
+      "pillars": ["Big feelings at home", "Feelings in the classroom", "Meet the Messengers", "Notice. Name. Listen. Choose.", "Behind the book"],
+      "series": ["Things We Don't Teach Children", "The Feelings Messenger Files", "Meet the Messenger"],
+      "audiences": [
+        {"role": "primary", "description": "Parents and caregivers of children ages 5 and up", "situations": ["A meltdown where 'calm down' did not work", "Bedtime after a hard day", "A child who cannot say what is wrong", "Sibling conflict", "Starting school or a new routine"], "objections": ["Is this therapy?", "My child will not sit for a lesson", "Is it the right age?"], "source": "EM/thefeelingsmessengers/index.html: 'Written for parents, caregivers and educators to share with children ages 5+'"},
+        {"role": "secondary", "description": "Kindergarten to grade 3 educators looking for a read-aloud routine", "situations": ["Morning meeting", "After-recess conflict", "A child who shuts down", "Building a shared feelings vocabulary", "Family engagement nights"], "objections": ["Does it fit a curriculum?", "Is there a classroom set?"], "source": "EM/thefeelingsmessengers: 'read-aloud routine for kindergarten to grade 3'"}
+      ],
+      "site_copy": [
+        "What if every feeling brought you a clue? Every feeling brings a clue. Feelings offer clues, not commands. Big feelings deserve more than 'calm down.'",
+        "The routine is four steps: Notice. Name. Listen. Choose.",
+        "Leo is a Black boy who loves to build. Eight Messengers visit him, each one a feeling: Anticipation is The Map Maker, with the Trail Map and the line 'One small step.' Joy is The Golden Guide, with the Sun Heart and the line 'Make room for joy.' Surprise is The Open Door, who asks 'What changed?' Anger is The Boundary Keeper, with the Lightning Shield and the line 'Stop. Please ask first.'",
+        "Sadness is The Lantern in the Well, who says 'I need a little help.' Fear is The Caution Compass, who says 'Check first.' Disgust is The Clear 'No', with the No-Thanks Filter and the line 'No thanks.' Trust is The Solid Bridge, with the Golden Key and the line 'Trust grows with actions.'",
+        "A free family sampler is available: 13 letter-size pages, two story spreads and eight activities. There is a free browser game, Build the Bridge."
+      ],
+      "titles": [
+        {"id": "fm_book1", "title": "The Feelings Messengers", "subtitle": "A Guide to Listening", "author": "D. Antione Dixon", "genre": "Children's illustrated storytelling and emotional learning", "status": "published", "status_evidence": "EM/thefeelingsmessengers/books.html: 'Published December 9, 2026', 'Available now'", "core_promise": "Every feeling brings a clue.", "verified": true, "detail": {"asin_paperback": "B0HVJ2K27T", "asin_kindle": "B0HVDT1Y34", "price_note": "A price appears only in IO/docs/links.html and not on the sales site; treat as unconfirmed and never state a price in content."}},
+        {"id": "fm_book2", "title": "When Anger Knocks", "subtitle": "", "author": "D. Antione Dixon", "genre": "Children's illustrated storytelling", "status": "coming_soon", "status_evidence": "EM/thefeelingsmessengers: cover art alt text only; page copy says 'Book 2 is coming soon'", "core_promise": "", "verified": true, "detail": {}},
+        {"id": "fm_companions", "title": "Companion products", "subtitle": "96-activity workbook, 48-card deck, eight-week educator kit, posters, nine sequels, Little Clues, Messenger Files", "author": "", "genre": "Companions", "status": "in_development", "status_evidence": "directive §4A; site says 'Printables and classroom materials: Coming soon'", "core_promise": "", "verified": false, "detail": {}}
+      ],
+      "destinations": [
+        {"title_id": "fm_book1", "kind": "landing", "url": "https://eatmediatv.com/thefeelingsmessengers/", "evidence": "directive §4A; EM/sitemap.xml"},
+        {"title_id": "fm_book1", "kind": "lead", "url": "https://eatmediatv.com/thefeelingsmessengers/free-sampler.html", "evidence": "EM/sitemap.xml"},
+        {"title_id": "fm_book1", "kind": "amazon", "url": "https://www.amazon.com/dp/B0HVJ2K27T", "evidence": "EM/thefeelingsmessengers/shop.html"},
+        {"title_id": "fm_book1", "kind": "amazon", "url": "https://www.amazon.com/dp/B0HVDT1Y34", "evidence": "EM/thefeelingsmessengers/shop.html"}
+      ],
+      "tracked_base": "https://eatmediatv.com/thefeelingsmessengers/",
+      "notes": "The site has no checkout of its own: it sends buyers to Amazon and runs no analytics ('We do not run advertising trackers'). A click from TikTok cannot be followed to a sale until the page records visits or a direct checkout exists."
+    },
+    {
+      "id": "black_genius_files",
+      "name": "Black Genius Files",
+      "classification": "growth",
+      "requires_claim_ledger": true,
+      "voice_direction": "Investigative, evidence-based, observant, culturally conscious. A professor with edge who teaches through story: hook, tension, payoff. Teach the history, skip the fight. Never talk down, never hype, no fake urgency. Fact, interpretation, dispute and unknown are kept apart. No trauma-only framing.",
+      "palette": {"bg": "#0A0907", "panel": "#1A1712", "text": "#F1E6CC", "accent": "#E39418", "accent2": "#C9A84C", "evidence": "GI/client/src/styles/vdc.css 'Reclaimed Amber'; IO/site/index.html"},
+      "pillars": ["What history buried", "Who owned it", "Struck and corrected", "The erasure mechanism", "Behind the files"],
+      "series": ["What History Buried", "The Genius They Forgot", "Who Really Owns It?", "Struck & Corrected"],
+      "audiences": [
+        {"role": "primary", "description": "Black American adults and lifelong learners who want the documented record, not the summary", "situations": ["Black History Month and Juneteenth", "A school lesson that left a name out", "A viral claim that needs checking", "Conversations about ownership and wealth", "Choosing a gift for a reader"], "objections": ["Is this sourced?", "I already know these names", "The price of a 294-page hardcover"], "source": "IO/brand-voice.md; IO/site/index.html: 'General readers, classrooms, and book clubs'"},
+        {"role": "secondary", "description": "Educators, students and book clubs", "situations": ["Building a unit", "Looking for primary sources", "Book club selection", "Homeschool history", "Class discussion prompts"], "objections": ["Is it classroom-appropriate?", "Is there a study guide?"], "source": "IO/site/index.html; the Study & Trivia Companion"}
+      ],
+      "site_copy": [
+        "Twelve stories the world's most powerful institutions tried to erase, reopened, documented, and read back into the record. History does not go missing by accident. Erasure is not weather. It is engineering.",
+        "The book is organized as twelve case files: Mansa Musa, The King Who Moved the Price of Gold. Benjamin Banneker, The Man Who Mailed the Proof. Katherine Johnson, The Woman the Machine Answered To. Harriet Tubman, The Spy Who Freed 750 People in One Night. Robert Smalls, The Warship and the Schoolhouse. William Still and the Underground Railroad, The Names They Saved.",
+        "Garrison Frazier, The Answer Was Land. John Roy Lynch, The Man Who Wrote Back. Granville T. Woods, The Patent and the Pauper. Madam C. J. Walker, The Field and the Factory. America's Black Millionaires, The Ledger and the Fire. Paul Robeson, The Most Dangerous Man in America.",
+        "The Erasure Mechanism names four roles: the Clerk, the Editor, the Committee and the Publisher. The book keeps a Struck & Corrected record of figures it refuses to repeat without evidence. Readers can join the Recovery List for Chapter 1 by email, take the three-question erasure test, or take the 5-Day Unlearning Challenge."
+      ],
+      "titles": [
+        {"id": "whb_vol1", "title": "What History Buried", "subtitle": "The Black Genius Files, Vol. 1", "author": "D. Antione Dixon", "genre": "Narrative history", "status": "published", "status_evidence": "IO/site/index.html: 'Now available in paperback'", "core_promise": "Twelve stories the world's most powerful institutions tried to erase.", "verified": true, "detail": {"asin_paperback": "B0HKT1PV5Y", "asin_hardcover": "B0HKW11PSZ", "asin_kindle": "B0GX32RB25", "isbn_paperback": "979-8185207253", "isbn_hardcover": "979-8185084878", "price_paperback": "$36.99", "price_hardcover": "$54.99", "price_pdf_direct": "$14.99", "pages": 294}},
+        {"id": "whb_companion", "title": "The Study & Trivia Companion", "subtitle": "", "author": "D. Antione Dixon", "genre": "Companion", "status": "published", "status_evidence": "IO/site/index.html; Payhip listing link", "core_promise": "12 study sheets, 36 trivia questions.", "verified": true, "detail": {"price": "$7.99"}},
+        {"id": "whb_vol2", "title": "What History Buried Vol. 2", "subtitle": "What Suppression Cost", "author": "D. Antione Dixon", "genre": "Narrative history", "status": "in_preparation", "status_evidence": "IO/site/index.html: 'VOLUME TWO - The next case files are being assembled.' The subtitle is from the directive only.", "core_promise": "", "verified": false, "detail": {}},
+        {"id": "genius_index", "title": "The Genius Index", "subtitle": "A System for Finding the Genius You Already Carry", "author": "D. Antione Dixon", "genre": "Intelligence framework", "status": "not_on_sale", "status_evidence": "GI/client/src/components/GetBookSection.tsx: 'Paperback pre-orders aren't open yet'", "core_promise": "Every person carries a genius. This book is the system for finding yours.", "verified": true, "detail": {"lead": "free 74-item assessment", "limits": "a reflective tool, not a psychological test; no validation study completed"}},
+        {"id": "the_masters", "title": "The Masters", "subtitle": "Who Owns Black Music", "author": "", "genre": "", "status": "unknown", "status_evidence": "directive §4B only; not found in any repository", "core_promise": "", "verified": false, "detail": {}}
+      ],
+      "destinations": [
+        {"title_id": "whb_vol1", "kind": "landing", "url": "https://eatmediatv.com/book", "evidence": "EM/README.md short links: forwards to the book site and keeps a visitor's own utm tags"},
+        {"title_id": "whb_vol1", "kind": "direct", "url": "https://payhip.com/b/exquo", "evidence": "IO/site/assets/site.js (PDF edition)"},
+        {"title_id": "whb_companion", "kind": "direct", "url": "https://payhip.com/b/R0jgn", "evidence": "IO/site/assets/site.js"},
+        {"title_id": "whb_vol1", "kind": "amazon", "url": "https://www.amazon.com/dp/B0HKT1PV5Y", "evidence": "IO/site/index.html"},
+        {"title_id": "whb_vol1", "kind": "lead", "url": "https://eatmediatv.com/quiz", "evidence": "EM/README.md: forwards to the 3-question erasure test"},
+        {"title_id": "genius_index", "kind": "lead", "url": "https://dixon8303.github.io/genius-index-booksite/assessment", "evidence": "IO/docs/links.html: 'canonical destination as of 2026-09'"}
+      ],
+      "tracked_base": "https://eatmediatv.com/book",
+      "notes": "House rule from IO/site/LAUNCH_LINKS.md: every Amazon post routes through the book site, never a bare Amazon or a.co link. The site reads utm_source and attaches the matching Amazon Attribution tag (paperback only; a tiktok tag exists), so a tracked TikTok click can be followed to an Amazon order in the Attribution report. Do not use BGF/assets/data.js as a fact source: it still carries figures the book corrected (Granville T. Woods 'some 60 patents', the Mansa Musa 'crashed an economy' framing)."
+    },
+    {
+      "id": "for_her",
+      "name": "For Her",
+      "classification": "development",
+      "requires_claim_ledger": false,
+      "voice_direction": "Intimate, romantic, reflective, emotionally perceptive, human. Communicates the experience of the writing without reducing it to generic romantic quotations.",
+      "palette": {"bg": "#17130D", "panel": "#241F18", "text": "#F3EEE3", "accent": "#B33A2C", "accent2": "#C3B08A", "evidence": "none stated for this title; placeholder drawn from the company tokens"},
+      "pillars": ["What we struggle to say", "Loved versus understood", "One line, one moment"],
+      "series": ["Read Between the Lines", "A Thought Worth Sitting With"],
+      "audiences": [],
+      "site_copy": [],
+      "titles": [
+        {"id": "for_her", "title": "For Her", "subtitle": "", "author": "", "genre": "Poetry", "status": "listed_for_order", "status_evidence": "EM/index.html nav: 'For Her, Order Here!'. No date, ISBN or ASIN in any repository.", "core_promise": "", "verified": false, "detail": {"conflict": "Two different Amazon short links are in use (EM/index.html and IO/site/links.html); which listing is current is unconfirmed."}}
+      ],
+      "destinations": [],
+      "tracked_base": "",
+      "notes": "Held in development until the operator confirms the current Amazon listing and the manuscript is loaded. Poetry is the one property where quoting the book is the content, so no script is written from sales copy."
+    },
+    {
+      "id": "path_to_greatness",
+      "name": "The Path to Greatness",
+      "classification": "development",
+      "requires_claim_ledger": false,
+      "voice_direction": "Discovery rather than motivation. Reflective and precise. 'Greatness is not created. It is recognized, embodied, and expressed.' No hype, no slogans, no statistics: the sales page deliberately leaves the book's figures out because they could not be traced to a source.",
+      "palette": {"bg": "#171A20", "panel": "#22262e", "text": "#F6F5F1", "accent": "#f0cf98", "accent2": "#A05561", "evidence": "EM/pathtogreatness/assets/ptg.css"},
+      "pillars": ["Recognized", "Embodied", "Expressed"],
+      "series": ["The Idea Behind the Book", "One Page That Changes Everything"],
+      "audiences": [
+        {"role": "primary", "description": "People who hit their goals and still feel unfinished", "situations": ["After a promotion that changed nothing", "New Year planning", "A milestone birthday", "Burnout after achievement", "Comparing themselves to peers"], "objections": ["Another self-help book", "Is this religious?"], "source": "EM/pathtogreatness/index.html"}
+      ],
+      "site_copy": [
+        "The Path to Greatness: An Ascent in Twelve Levels. For people who hit their goals and still feel unfinished. Greatness is not created. It is recognized, embodied, and expressed. What if there is nothing to build, only something to uncover?",
+        "Three movements: Recognized, Embodied, Expressed. Twelve levels, from The Foundation to The Unity of Kindness & Truth."
+      ],
+      "titles": [
+        {"id": "ptg", "title": "The Path to Greatness", "subtitle": "An Ascent in Twelve Levels", "author": "D. Antione Dixon", "genre": "Personal development", "status": "not_yet_published", "status_evidence": "EM/pathtogreatness/index.html: 'Not yet published. Release date to be announced.'", "core_promise": "Greatness is not created. It is recognized, embodied, and expressed.", "verified": true, "detail": {}}
+      ],
+      "destinations": [
+        {"title_id": "ptg", "kind": "lead", "url": "https://eatmediatv.com/pathtogreatness/", "evidence": "EM/sitemap.xml"}
+      ],
+      "tracked_base": "https://eatmediatv.com/pathtogreatness/",
+      "notes": "The release-notice form has no endpoint set, so a sign-up today opens the visitor's mail app and is not captured. Audience-building before that is fixed would send interest nowhere."
+    },
+    {
+      "id": "young_owners",
+      "name": "Young Owners",
+      "classification": "development",
+      "requires_claim_ledger": false,
+      "voice_direction": "Direct, ambitious, practical. 'Most programs teach kids to run a lemonade stand. This one teaches them to own it.' Write 'Young Owners', never 'Young Founders'. Say 'Aligned to California standards' and nothing stronger. No images of real children.",
+      "palette": {"bg": "#2D2B55", "panel": "#1A1A1A", "text": "#F5F0E8", "accent": "#C8A961", "accent2": "#A3412A", "evidence": "YO/01_PROJECT_STATUS.md"},
+      "pillars": ["See the problem", "Build the solution", "Understand the money", "Own the value"],
+      "series": [],
+      "audiences": [],
+      "site_copy": [],
+      "titles": [
+        {"id": "young_owners", "title": "Young Owners", "subtitle": "The Business, Technology, Creativity & Ownership Workbook", "author": "D. Antione Dixon", "genre": "Middle-grade workbook series, seven volumes", "status": "in_production", "status_evidence": "EM/youngowners/index.html: 'Volume I: The Founder ships winter 2026-27'", "core_promise": "See the problem. Build the solution. Understand the money. Own the value.", "verified": true, "detail": {"prices": "provisional; do not state"}}
+      ],
+      "destinations": [],
+      "tracked_base": "",
+      "notes": "No purchase URL exists yet."
+    },
+    {
+      "id": "backlist_unverified",
+      "name": "Titles named but not documented",
+      "classification": "development",
+      "requires_claim_ledger": false,
+      "voice_direction": "",
+      "palette": {},
+      "pillars": [],
+      "series": [],
+      "audiences": [],
+      "site_copy": [],
+      "titles": [
+        {"id": "architecture_of_ideas", "title": "Architecture of Ideas", "subtitle": "", "author": "", "genre": "", "status": "unknown", "status_evidence": "directive §4D only", "core_promise": "", "verified": false, "detail": {}},
+        {"id": "mastery_lens", "title": "Mastery Lens", "subtitle": "", "author": "", "genre": "", "status": "unknown", "status_evidence": "directive §4E only", "core_promise": "", "verified": false, "detail": {}},
+        {"id": "godfood_cookbook", "title": "The Godfood Cookbook", "subtitle": "", "author": "", "genre": "Cookbook", "status": "unknown", "status_evidence": "IO/brand-voice.md catalog list only", "core_promise": "", "verified": false, "detail": {}},
+        {"id": "thinking_through_the_edges", "title": "Thinking Through the Edges", "subtitle": "", "author": "", "genre": "", "status": "unknown", "status_evidence": "IO/brand-voice.md catalog list only", "core_promise": "", "verified": false, "detail": {}},
+        {"id": "gods_of_us", "title": "Gods of Us", "subtitle": "", "author": "", "genre": "", "status": "unknown", "status_evidence": "IO/brand-voice.md catalog list only", "core_promise": "", "verified": false, "detail": {}},
+        {"id": "the_braid_atlas", "title": "The Braid Atlas", "subtitle": "", "author": "", "genre": "", "status": "unknown", "status_evidence": "IO/brand-voice.md catalog list only", "core_promise": "", "verified": false, "detail": {}},
+        {"id": "the_circle_of_morality", "title": "The Circle of Morality", "subtitle": "", "author": "", "genre": "", "status": "unknown", "status_evidence": "IO/brand-voice.md catalog list only", "core_promise": "", "verified": false, "detail": {}}
+      ],
+      "destinations": [],
+      "tracked_base": "",
+      "notes": "Each of these needs a manuscript, a status and a purchase destination before it can be marketed. Give a title its own property in this file once those exist."
+    }
+  ]
+}

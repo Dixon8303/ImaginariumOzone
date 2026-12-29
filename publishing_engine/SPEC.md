@@ -1,0 +1,131 @@
+# Publishing Engine: specification
+
+The source directive is the E.A.T. Media "Autonomous TikTok Publishing & Commerce Engine" master
+prompt, v1.0 (cited below by its section numbers). This file is the loop spec built from it, and
+the record of every decision the engine makes where that prompt is silent or contradicts itself.
+
+## 1. The loop
+
+```text
+TASK:     Publishing engine for the E.A.T. Media catalog.
+TRIGGER:  Every 15 minutes (launchd). Each tick runs queued jobs until the queue is empty,
+          12 jobs have run, or 25 minutes have passed.
+INPUT:    The catalog (seed/catalog.json plus the operator's corrections), manuscripts in
+          manuscripts/<property>/, the claim ledger, the trend inbox, the analytics inbox,
+          the sales inbox, receipts.
+RULES:    The master prompt's §3 prohibitions and §24 boundaries; brand-voice.md; the repository
+          hard rules (keys in env only, YouTube behind a human gate, no private data in the repo).
+STEPS:    research -> score -> plan the day -> hooks -> script -> inspect -> render ->
+          quality control -> publish request -> receipt -> measure -> review -> learn.
+OUTPUT:   A 1080x1920 video with captions and sound, a publishing request carrying its tracking
+          code, and a database row for every decision that led to it.
+CHECK:    qa.py. Mechanical checks first, then an inspector role that did not write the script.
+          Graded again after render by render.quality_control.
+ESCALATE: Spending money, paid promotion, anything that cannot be undone, any YouTube release.
+```
+
+Done when, for one video: every mechanical check passes; the inspector's score is 75 or more; the
+file is 1080x1920 with an audio track, a caption on every beat and a length inside its bucket; the
+request exists; and, later, the publishing tool's id is on the post row.
+
+Budget: 12 jobs or 25 minutes a tick; four attempts a job with waits of 2, 15 and 60 minutes; one
+rewrite per rejected script. Log: `automation_logs/YYYY-MM-DD.jsonl` and the `runs` table.
+
+## 2. Roles
+
+One process, eleven roles. A role is a system prompt (`seed/roles.json`) plus the job kinds it
+owns. Roles never call each other; each finishes its job and queues the next one.
+
+| Role (§14) | Owns |
+|---|---|
+| Chief Publishing Strategist | `plan_day`, `monthly_audit` |
+| Trend Intelligence Analyst | `trend_scan`, `score_opportunity` |
+| Audience Research Analyst | `classify_comments` |
+| Literary Voice Specialist | `build_voice` |
+| Creative Director | `develop_hooks` |
+| Scriptwriter and Story Editor | `write_script` |
+| Video Production Agent | `render_video` |
+| Distribution Manager | `publish`, `link_check` |
+| Analytics and Experimentation Agent | `measure`, `review_48h`, `weekly_review` |
+| Book Commerce and Conversion Agent | `sales_inbox` |
+| Autonomous Operations Supervisor | `inspect_script`, `quality_control` |
+
+## 3. States
+
+```text
+content: idea -> hooks_ready -> scripted -> approved -> rendered -> ready -> queued -> published
+                                  |  ^          |                    |
+                                  v  | (one     v                    v
+                               rejected rewrite) failed          render_failed
+
+post:    dry_run | requested -> scheduled | draft -> published
+                      |              |
+                      v              v
+                    failed       unconfirmed (24 h past its time, not seen on the platform)
+
+job:     queued -> leased -> done
+                     |-> queued again (Retry: transient, with backoff) -> dead after 4 attempts
+                     |-> blocked (a precondition is missing; released once a day, or by hand)
+```
+
+## 4. The gate
+
+There is no human approval step for TikTok, so the gate is code.
+
+| Check | Kind | Source |
+|---|---|---|
+| Required script elements; beats in order hook, development, escalation, payoff, conversion | counted | §8 |
+| Length inside the bucket; words fit the seconds; enough words to fill them | measured | §8 |
+| Opening text five words or fewer; opening visual specified; no banned opening line | counted | §7 |
+| One call to action, from the list for its funnel stage | looked up | §17 |
+| Five hashtags or fewer; caption within the platform limit | counted | brand-voice.md |
+| Script names the source passages it was given | looked up | §4 |
+| Quotes are word for word from the manuscript; none at all without a manuscript | compared | §4 |
+| No invented proof ("bestseller", "award-winning", ...) unless the source text says it | scanned | §3 |
+| No price; no machine-writing tells; no emojis; no credit to AI as author | scanned | §3, preferences |
+| Any percentage, or number of ten or more, appears in the source text | compared | §3 |
+| History: at least one cited claim; every cited claim verified and offered to the writer | looked up | §4 |
+| History: every figure and every named person or institution appears in a cited claim | compared | §4 |
+| A working destination exists for the property | checked daily | §15 |
+| Inspector: eight-part rubric, 100 points, threshold 75 | judged | §25 |
+| Inspector lists no unsupported factual statement | judged | §3 |
+
+A mechanical failure cannot be outvoted by the score.
+
+## 5. Resolutions
+
+Each line is a decision this engine makes that the master prompt does not state. Each is a
+constant in `config.py` marked RESOLUTION. Change one there and here together.
+
+| # | Decision | Why |
+|---|---|---|
+| R1 | The eleven agents are stages of one process, not eleven registered OpenClaw agents | The gateway already runs more agents than its store cap was built for, the model server is efficient at four concurrent requests, and agents cannot fan out to each other inside a turn. A queue gives the same division of labor with one tenant on the model |
+| R2 | "No approval gates" applies to TikTok and the other short-form networks. YouTube requests are created as private drafts | The repository rule that YouTube uploads stay behind a human gate is older and stricter; the stricter rule holds |
+| R3 | The default is rehearsal (`dry_run`). Going live is one setting | A fresh install must not be able to post by accident |
+| R4 | Posts per month are capped (default 20) and the day's plan is cut to fit | The publishing plan in use allows 20. §16's 3 to 5 a day is an "initial test" and "not a permanent requirement" |
+| R5 | A history property makes nothing until its claim ledger has a verified claim, and takes its subjects from the ledger | With no reviewer, a source on file is the only thing that can stand in for one |
+| R6 | Without a manuscript the engine writes from sales-page copy and may not quote | §4: never manufacture book content |
+| R7 | A post is `scheduled` only on a receipt, `published` only when the platform's numbers show it | §16: never claim a publication the integration has not confirmed |
+| R8 | A sale is `tracked` only when the order row carries a code that belongs to a real video | §18: no attribution without a defensible mechanism |
+| R9 | Readings are taken at 48 hours, 7 days and 30 days. Comparisons use medians | Views are heavy-tailed; one outlier moves a mean |
+| R10 | An experiment arm needs 5 measured videos; a difference under 25% is "no difference" | Smaller samples reverse on one video |
+| R11 | Flatline: the latest 5 against the 5 before, a drop of 40% or more | §20 gives the window, not the size of drop |
+| R12 | A link is broken only on 404, 410, or no answer while other links answer | Stores answer bots with 403 and 503; an outage on this Mac is not a dead link |
+| R13 | Speaking rate 2.5 words a second; a script needs at least 60% of the words its length could hold | The voice sets the pace, so too few words render short |
+| R14 | Synthetic voice or generated imagery sets the platform's AI-content flag | Platform disclosure rules (§24) |
+| R15 | Interest and purchase videos set TikTok's "promoting own brand" flag | Commercial disclosure (§24) |
+| R16 | ComfyUI is used only when its queue is empty; otherwise stock plates, then typography | It is shared with the BGF line and with the model server's memory |
+| R17 | Comments are stored as text only, with no author | §12: protect commenter identities |
+| R18 | A blocked job is retried once a day; a job out of attempts closes its video as `failed` with the reason | §24: retry under a controlled policy, never silently discard |
+
+## 6. What is not built
+
+| Item | State |
+|---|---|
+| Wan 2.2 video generation, Qwen image edit | Not wired. Plates are stills with slow movement |
+| Whisper caption timing | Not used. Captions are timed from the narration's length |
+| ComfyUI and VoiceStudio adapters | Written, never run against the Mac |
+| Metricool REST publisher | Written from the official client's request shapes; needs a plan with API access; untested against a live account |
+| Buffer, Postiz, TikTok direct posting | Not built |
+| Automatic sales pulls | Not built. Sales arrive as exports dropped in the inbox |
+| Grok supervisor | Not used. The supervisor role runs on the local model, or on a second model if one is configured |
