@@ -117,6 +117,7 @@ constant in `config.py` marked RESOLUTION. Change one there and here together.
 | R16 | ComfyUI is used only when its queue is empty; otherwise stock plates, then typography | It is shared with the BGF line and with the model server's memory |
 | R17 | Comments are stored as text only, with no author | §12: protect commenter identities |
 | R18 | A blocked job is retried once a day; a job out of attempts closes its video as `failed` with the reason | §24: retry under a controlled policy, never silently discard |
+| R19 | The first run looks for the model server when the configured address is silent: ports named by the Mac's own MLX launch agents, then a short list of common ones, never Ollama's. It changes that one line of the settings file and keeps a copy of the file as it was. At most 3 rounds of work | A wrong port is the likeliest first failure, and the operator should not have to find it by hand |
 
 ## 6. What is not built
 

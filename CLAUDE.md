@@ -444,6 +444,9 @@ for the agent that holds the publishing connection.
   operator's "no approval gates" instruction covers the short-form networks only (SPEC R2).
 - **Rehearsal is the default.** `EAT_ENGINE_PUBLISH_MODE` is `dry_run` unless set to `live`, and a
   monthly cap holds output inside the publishing plan's allowance.
+- **The first run is one command.** `first-run` finds the model server when the configured address
+  is silent (never Ollama's port), corrects that one line of `engine.env` with a copy kept, runs
+  the work and reports in plain words. It is the only code that edits the operator's settings file.
 - **The repo is public; the engine home is not.** Manuscripts, the database, sales, analytics,
   account and brand ids, and `engine.env` live in `~/EAT_MEDIA_AUTONOMOUS/`.
   `tests/test_catalog.py` scans the package for identifiers and keys.

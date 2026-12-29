@@ -15,8 +15,8 @@ import sys
 from pathlib import Path
 
 from . import (__version__, catalog, commerce, config, dashboard, db, doctor,
-               intelligence, jobs, learn, measure, orchestrator, publish,
-               roles, sources)
+               firstrun, intelligence, jobs, learn, measure, orchestrator,
+               publish, roles, sources)
 
 
 def _print(obj) -> None:
@@ -43,6 +43,15 @@ def cmd_doctor(a):
     else:
         print(doctor.render_text(lines))
     return 1 if any(ln["status"] == "fail" for ln in lines) else 0
+
+
+def cmd_first_run(a):
+    out = firstrun.run(a.ticks, not a.no_open)
+    if a.json:
+        _print(out)
+    else:
+        print(firstrun.render_text(out))
+    return 0 if out["status"] == "video" else 1
 
 
 def cmd_tick(a):
@@ -233,6 +242,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     add("init", cmd_init, "create the folders, the database and the catalog")
     sp = add("doctor", cmd_doctor, "check what works on this machine")
+    sp.add_argument("--json", action="store_true")
+    sp = add("first-run", cmd_first_run,
+             "find the model, make a first video, say what happened")
+    sp.add_argument("--ticks", type=int, help="rounds of work, at most")
+    sp.add_argument("--no-open", action="store_true",
+                    help="do not open the videos folder")
     sp.add_argument("--json", action="store_true")
     sp = add("tick", cmd_tick, "run queued work once (the scheduler calls this)")
     sp.add_argument("--max-jobs", type=int)
