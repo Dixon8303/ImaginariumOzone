@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-29T22:05:17Z",
+  "last_synced": "2026-12-29T23:05:13Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8704,7 +8704,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "generation",
@@ -8716,11 +8716,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "titles_seo",
@@ -8744,7 +8744,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T18:05:15Z"
+      "updated_at": "2026-12-29T23:05:13Z"
     },
     {
       "id": "EP151",
@@ -9692,7 +9692,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -9724,7 +9724,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T17:05:18Z"
+      "updated_at": "2026-12-29T23:05:13Z"
     },
     {
       "id": "EP165",
@@ -9762,7 +9762,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -9794,7 +9794,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T19:05:14Z"
+      "updated_at": "2026-12-29T23:05:13Z"
     },
     {
       "id": "EP166",
@@ -9832,7 +9832,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -9864,7 +9864,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T17:05:18Z"
+      "updated_at": "2026-12-29T23:05:13Z"
     }
   ]
 }
