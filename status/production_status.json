@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-29T15:35:13Z",
+  "last_synced": "2026-12-29T17:05:18Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8467,27 +8467,27 @@
       "id": "EP147",
       "number": 147,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -8499,11 +8499,11 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -8531,33 +8531,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP148",
       "number": 148,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -8573,7 +8573,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -8601,33 +8601,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP149",
       "number": 149,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -8643,7 +8643,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -8671,33 +8671,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP150",
       "number": 150,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -8713,7 +8713,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -8741,33 +8741,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP151",
       "number": 151,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -8783,7 +8783,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -8811,33 +8811,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP152",
       "number": 152,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -8853,7 +8853,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -8881,33 +8881,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP153",
       "number": 153,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -8951,33 +8951,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP154",
       "number": 154,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -9021,33 +9021,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP155",
       "number": 155,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -9063,7 +9063,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9091,33 +9091,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP156",
       "number": 156,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -9161,33 +9161,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP157",
       "number": 157,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -9203,7 +9203,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9231,33 +9231,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP158",
       "number": 158,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -9273,7 +9273,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9301,33 +9301,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP159",
       "number": 159,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -9343,7 +9343,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9371,33 +9371,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP160",
       "number": 160,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -9413,7 +9413,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9441,33 +9441,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP161",
       "number": 161,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -9483,7 +9483,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9511,33 +9511,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP162",
       "number": 162,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -9553,7 +9553,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9581,33 +9581,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP163",
       "number": 163,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -9623,7 +9623,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9651,33 +9651,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP164",
       "number": 164,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -9693,7 +9693,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9721,33 +9721,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP165",
       "number": 165,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -9791,33 +9791,33 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     },
     {
       "id": "EP166",
       "number": 166,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -9833,7 +9833,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9861,7 +9861,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T12:05:13Z"
+      "updated_at": "2026-12-29T17:05:18Z"
     }
   ]
 }
