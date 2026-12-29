@@ -1,0 +1,3 @@
+property,claim,source,source_url,status
+black_genius_files,"One sentence stating one fact, exactly as the source supports it.","Author, Title (Publisher, Year), page; or the archive and record number",https://example.org/the-record,verified
+black_genius_files,"A statement historians argue over. It is stored but never used in a script.","Where each side of the argument is made",,disputed

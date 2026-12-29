@@ -17,6 +17,7 @@ git history and a Pages deploy, nothing else. Never wire one into another.
 | 10 | **CinemaWin** | `cinemawin/` | Film development SaaS: guided story intake → 100-point Greenlight Scorecard → finance package (capital stack, 12-slide deck). Vite/React frontend + its **own** FastAPI backend (port 8002), provider-agnostic (Gemini/Groq/Ollama/Anthropic/OpenAI), driven by the five CinemaWin doctrine docs. Also builds as a static browser-only site deployed to Pages at `/cinemawin/`. Self-contained and extractable. See `cinemawin/README.md` and `cinemawin/COOPERATION.md`. |
 | 11 | **LaunchAI** | `LaunchAI/` | One-click launcher app for the operator's Mac: starts Ollama, ComfyUI and the BGF Production OS (through its own `start.sh`), opens Claude and Chrome. It only runs each tool's normal start command — it never imports, edits or reconfigures another component. See `LaunchAI/README.md`. |
 | 12 | **Futures Co-Pilot** | `futures_copilot/` | Rule engine and playbook for the operator's MES/ES reversal day-trading plan: grades a setup against the 5-point checklist, sizes it, keeps the day's guardrails and a journal. **Decision support only** — it never routes an order. The co-pilot role loads from `.claude/skills/futures-copilot/`. See `futures_copilot/PLAYBOOK.md`. |
+| 13 | **Publishing Engine** | `publishing_engine/` | Autonomous short-video publishing and book-sales engine for the E.A.T. Media catalog: research → script → gate → render → publishing request → measure → learn, as one queue-driven process with eleven roles sharing one SQLite file. Runs on the operator's Mac from a 15-minute timer. All state (manuscripts, database, sales, renders) lives in `~/EAT_MEDIA_AUTONOMOUS/`, never in this repo. See `publishing_engine/README.md` and `SPEC.md`. |
 
 **Target platform:** macOS (Apple Silicon). `start.sh` uses BSD `sed -i ''`, narration
 falls back to the macOS `say` command, and ComfyUI is tuned for MPS. Linux/CI runs of
@@ -419,6 +420,44 @@ operator's guide and `PLAYBOOK.md` the operating protocol.
 
 ---
 
+## 13. Publishing Engine
+
+One deterministic Python process, eleven roles, one SQLite database. `python3 -m publishing_engine tick`
+is the only thing the scheduler runs; each role is a system prompt in `seed/roles.json` plus the job
+kinds it owns, and roles hand off through the job queue. `README.md` is the operator's guide,
+`SPEC.md` the loop spec and the record of every RESOLUTION, `operator/OPERATOR.md` the instructions
+for the agent that holds the publishing connection.
+
+- **The gate is code.** TikTok has no human approval step, so `qa.py` is the approval step:
+  mechanical checks first, then an inspector role that did not write the script. A failed
+  mechanical check cannot be outvoted by a score. Add a rule, add its check and its test.
+- **History is made from the claim ledger or not at all.** A property with `requires_claim_ledger`
+  takes its subjects from verified claims, and every figure and name in the narration must appear
+  in a cited claim. Never loosen this to get more Black Genius Files output.
+- **Nothing is invented.** Without a manuscript the engine writes from the seeded sales-page copy
+  and may not quote the book. The `stub` model provider exists for tests; its output is marked and
+  `publish.py` refuses it. Never seed a title as published without `status_evidence`.
+- **Publication is proved, not assumed.** A post is `scheduled` only on a receipt carrying the
+  publishing tool's id and `published` only when platform analytics show it. Do not add a path
+  that marks either without that evidence.
+- **YouTube stays gated.** Requests for a network in `GATED_NETWORKS` are private drafts. The
+  operator's "no approval gates" instruction covers the short-form networks only (SPEC R2).
+- **Rehearsal is the default.** `EAT_ENGINE_PUBLISH_MODE` is `dry_run` unless set to `live`, and a
+  monthly cap holds output inside the publishing plan's allowance.
+- **The repo is public; the engine home is not.** Manuscripts, the database, sales, analytics,
+  account and brand ids, and `engine.env` live in `~/EAT_MEDIA_AUTONOMOUS/`.
+  `tests/test_catalog.py` scans the package for identifiers and keys.
+- **Every number is labelled** in `config.py` as DIRECTIVE (the master prompt), RESOLUTION (this
+  engine's decision, listed in `SPEC.md` §5) or ENV. Never write one inline.
+- **Documents are tested.** Every `engine ...` command in the three documents must parse, and the
+  numbers they quote are checked against `config.py` (`tests/test_docs.py`).
+- **Self-contained.** Standard library plus Pillow and ffmpeg, Python 3.9+, bash 3.2 for
+  `install.sh`. No import from or into another component. ComfyUI is shared with the BGF line, so
+  the adapter is off by default and only adds work to an empty queue.
+- **Verify before you claim:** `python3 -m pytest publishing_engine/tests -q`.
+
+---
+
 ## Credentials
 
 | Variable | Component | Notes |
@@ -432,6 +471,7 @@ operator's guide and `PLAYBOOK.md` the operating protocol.
 | `APCA_API_KEY_ID` / `APCA_API_SECRET_KEY` | HoneyDrip | Paper keys only, never committed |
 | `HONEYDRIP_ARMED` | HoneyDrip | `YES` only in a confirmed paper environment |
 | `CINEMAWIN_LLM_API_KEY` / `CINEMAWIN_SECRET_KEY` | CinemaWin | Own `.env` in `cinemawin/backend/`. Any provider (Gemini/Groq/Ollama free tiers); `CINEMAWIN_DEMO_MODE=1` runs with no key at all |
+| `METRICOOL_USER_TOKEN` / `EAT_LLM_API_KEY` | Publishing Engine | Optional. In `~/EAT_MEDIA_AUTONOMOUS/system_config/engine.env`, outside the repo. The default publisher needs neither |
 
 Copy `backend/.env.example` → `backend/.env`, `honeydrip_bot/.env.example` →
 `honeydrip_bot/.env`, and `cinemawin/backend/.env.example` → `cinemawin/backend/.env`
