@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-29T21:05:15Z",
+  "last_synced": "2026-12-29T22:05:17Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8610,7 +8610,7 @@
       "id": "EP149",
       "number": 149,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -8634,7 +8634,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -8650,7 +8650,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -8674,7 +8674,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T21:05:15Z"
+      "updated_at": "2026-12-29T22:05:16Z"
     },
     {
       "id": "EP150",
@@ -9552,7 +9552,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -9584,7 +9584,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T17:05:18Z"
+      "updated_at": "2026-12-29T22:05:17Z"
     },
     {
       "id": "EP163",
@@ -9622,7 +9622,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -9654,7 +9654,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T17:05:18Z"
+      "updated_at": "2026-12-29T22:05:17Z"
     },
     {
       "id": "EP164",
