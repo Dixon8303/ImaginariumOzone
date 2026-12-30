@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-30T03:05:14Z",
+  "last_synced": "2026-12-30T04:05:18Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8890,7 +8890,7 @@
       "id": "EP153",
       "number": 153,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -8914,7 +8914,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -8930,7 +8930,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -8954,7 +8954,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T03:05:14Z"
+      "updated_at": "2026-12-30T04:05:17Z"
     },
     {
       "id": "EP154",
@@ -9494,7 +9494,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -9514,7 +9514,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T21:05:15Z"
+      "updated_at": "2026-12-30T04:05:17Z"
     },
     {
       "id": "EP162",
@@ -9564,7 +9564,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -9584,7 +9584,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T22:05:17Z"
+      "updated_at": "2026-12-30T04:05:17Z"
     },
     {
       "id": "EP163",
@@ -9634,7 +9634,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -9654,7 +9654,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T22:05:17Z"
+      "updated_at": "2026-12-30T04:05:17Z"
     },
     {
       "id": "EP164",
