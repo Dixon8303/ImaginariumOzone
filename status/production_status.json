@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-30T01:35:18Z",
+  "last_synced": "2026-12-30T02:05:22Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8774,7 +8774,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -8814,7 +8814,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T01:35:18Z"
+      "updated_at": "2026-12-30T02:05:22Z"
     },
     {
       "id": "EP152",
@@ -8844,7 +8844,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -8856,11 +8856,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -8884,7 +8884,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T00:35:25Z"
+      "updated_at": "2026-12-30T02:05:22Z"
     },
     {
       "id": "EP153",
@@ -9144,7 +9144,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -9164,7 +9164,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T20:05:21Z"
+      "updated_at": "2026-12-30T02:05:22Z"
     },
     {
       "id": "EP157",
