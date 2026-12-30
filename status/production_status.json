@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-30T13:35:18Z",
+  "last_synced": "2026-12-30T14:35:13Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -9450,7 +9450,7 @@
       "id": "EP161",
       "number": 161,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -9474,7 +9474,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -9486,11 +9486,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9514,7 +9514,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T13:05:14Z"
+      "updated_at": "2026-12-30T14:35:13Z"
     },
     {
       "id": "EP162",
@@ -9704,7 +9704,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9724,7 +9724,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T05:05:13Z"
+      "updated_at": "2026-12-30T14:35:13Z"
     },
     {
       "id": "EP165",
@@ -9774,7 +9774,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9794,7 +9794,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T05:05:13Z"
+      "updated_at": "2026-12-30T14:35:13Z"
     },
     {
       "id": "EP166",
@@ -9844,7 +9844,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9864,7 +9864,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T05:05:13Z"
+      "updated_at": "2026-12-30T14:35:13Z"
     }
   ]
 }
