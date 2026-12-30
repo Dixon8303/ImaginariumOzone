@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-30T02:05:22Z",
+  "last_synced": "2026-12-30T03:05:14Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8428,7 +8428,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "ken_burns",
@@ -8464,7 +8464,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T15:35:13Z"
+      "updated_at": "2026-12-30T03:05:14Z"
     },
     {
       "id": "EP147",
@@ -8820,7 +8820,7 @@
       "id": "EP152",
       "number": 152,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -8844,7 +8844,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -8884,7 +8884,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T02:05:22Z"
+      "updated_at": "2026-12-30T03:05:14Z"
     },
     {
       "id": "EP153",
@@ -8926,11 +8926,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "titles_seo",
@@ -8954,7 +8954,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T01:35:18Z"
+      "updated_at": "2026-12-30T03:05:14Z"
     },
     {
       "id": "EP154",
@@ -9214,7 +9214,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -9234,7 +9234,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T20:05:21Z"
+      "updated_at": "2026-12-30T03:05:14Z"
     },
     {
       "id": "EP158",
@@ -9284,7 +9284,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -9304,7 +9304,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T20:05:21Z"
+      "updated_at": "2026-12-30T03:05:14Z"
     },
     {
       "id": "EP159",
@@ -9354,7 +9354,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -9374,7 +9374,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T21:05:15Z"
+      "updated_at": "2026-12-30T03:05:14Z"
     },
     {
       "id": "EP160",
@@ -9424,7 +9424,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -9444,7 +9444,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-29T21:05:15Z"
+      "updated_at": "2026-12-30T03:05:14Z"
     },
     {
       "id": "EP161",
