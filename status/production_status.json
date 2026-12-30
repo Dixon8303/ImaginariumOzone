@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-30T07:05:20Z",
+  "last_synced": "2026-12-30T08:05:20Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -9124,7 +9124,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9164,7 +9164,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T02:05:22Z"
+      "updated_at": "2026-12-30T08:05:20Z"
     },
     {
       "id": "EP157",
