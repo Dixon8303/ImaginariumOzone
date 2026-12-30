@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-30T11:05:23Z",
+  "last_synced": "2026-12-30T12:05:21Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8934,7 +8934,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -8954,7 +8954,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T04:05:17Z"
+      "updated_at": "2026-12-30T12:05:21Z"
     },
     {
       "id": "EP154",
@@ -9004,7 +9004,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9024,7 +9024,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T05:35:22Z"
+      "updated_at": "2026-12-30T12:05:21Z"
     },
     {
       "id": "EP155",
@@ -9074,7 +9074,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9094,7 +9094,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T07:05:20Z"
+      "updated_at": "2026-12-30T12:05:21Z"
     },
     {
       "id": "EP156",
@@ -9144,7 +9144,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9164,7 +9164,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T09:05:21Z"
+      "updated_at": "2026-12-30T12:05:21Z"
     },
     {
       "id": "EP157",
@@ -9310,7 +9310,7 @@
       "id": "EP159",
       "number": 159,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -9334,7 +9334,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -9346,11 +9346,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9374,7 +9374,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T03:05:14Z"
+      "updated_at": "2026-12-30T12:05:21Z"
     },
     {
       "id": "EP160",
