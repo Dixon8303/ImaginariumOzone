@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-30T12:05:21Z",
+  "last_synced": "2026-12-30T13:05:14Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -9214,7 +9214,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9234,7 +9234,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T10:05:16Z"
+      "updated_at": "2026-12-30T13:05:14Z"
     },
     {
       "id": "EP158",
@@ -9284,7 +9284,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9304,7 +9304,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T11:05:22Z"
+      "updated_at": "2026-12-30T13:05:14Z"
     },
     {
       "id": "EP159",
@@ -9354,7 +9354,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9374,7 +9374,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T12:05:21Z"
+      "updated_at": "2026-12-30T13:05:14Z"
     },
     {
       "id": "EP160",
@@ -9404,7 +9404,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9424,7 +9424,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9444,7 +9444,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T03:05:14Z"
+      "updated_at": "2026-12-30T13:05:14Z"
     },
     {
       "id": "EP161",
@@ -9494,7 +9494,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "assembly",
@@ -9514,7 +9514,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T04:05:17Z"
+      "updated_at": "2026-12-30T13:05:14Z"
     },
     {
       "id": "EP162",
