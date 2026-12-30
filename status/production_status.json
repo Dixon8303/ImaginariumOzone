@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-30T08:05:20Z",
+  "last_synced": "2026-12-30T09:05:21Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -9100,7 +9100,7 @@
       "id": "EP156",
       "number": 156,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -9124,7 +9124,7 @@
         },
         {
           "name": "storyboard",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -9136,11 +9136,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9164,7 +9164,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T08:05:20Z"
+      "updated_at": "2026-12-30T09:05:21Z"
     },
     {
       "id": "EP157",
