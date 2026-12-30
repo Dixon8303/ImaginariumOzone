@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-30T20:35:18Z",
+  "last_synced": "2026-12-30T21:35:13Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -9730,7 +9730,7 @@
       "id": "EP165",
       "number": 165,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -9754,7 +9754,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -9766,7 +9766,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9794,7 +9794,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T20:35:18Z"
+      "updated_at": "2026-12-30T21:35:13Z"
     },
     {
       "id": "EP166",
@@ -9824,7 +9824,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9836,11 +9836,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9864,7 +9864,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T14:35:13Z"
+      "updated_at": "2026-12-30T21:35:13Z"
     }
   ]
 }
