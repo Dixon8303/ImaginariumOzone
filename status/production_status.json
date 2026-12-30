@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-30T14:35:13Z",
+  "last_synced": "2026-12-30T15:35:13Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -9520,7 +9520,7 @@
       "id": "EP162",
       "number": 162,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -9544,7 +9544,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -9556,11 +9556,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9584,7 +9584,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T13:35:18Z"
+      "updated_at": "2026-12-30T15:35:13Z"
     },
     {
       "id": "EP163",
