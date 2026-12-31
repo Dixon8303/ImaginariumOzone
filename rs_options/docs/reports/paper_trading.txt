@@ -1,41 +1,30 @@
-generated: 2026-12-29
+generated: 2026-12-30
 
-PAPER SHADOW TRACK — RS-02/H-25 doctrine, as of 2026-12-29
+PAPER SHADOW TRACK — RS-02/H-25 doctrine, as of 2026-12-30
 paper equity: $90,961.27   cash: $90,961.27
 RISK LIMITS: drawdown 10.7% of the 10% freeze (peak $101,858.65 on 2026-10-30) | session +0.0% vs the 3% daily halt
   ENTRIES BLOCKED — FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
 ACCOUNT GROWTH — reporting only; sizing is unaffected by this module (docs/RESEARCH_LOG.md 2026-08-24).
-  2026-08-24  $100,000.00  ->  2026-12-29  $90,961.27   (-9,038.73, -9.0%)
-  over 127 calendar days, 77 recorded sessions: 66 with a change, 10 flat.
+  2026-08-24  $100,000.00  ->  2026-12-30  $90,961.27   (-9,038.73, -9.0%)
+  over 128 calendar days, 78 recorded sessions: 66 with a change, 11 flat.
   range so far: $90,616.38 (low) to $101,858.65 (high).
   Equity is at or above $500 — doctrine sizing is active; the micro override is dormant.
   Most sessions will show no change: this system trades ~25 times a year across the universe, roughly once every 10 trading days. Flat stretches are the expected shape, not a malfunction.
 
-TODAY'S SIGNALS (1):
-  CVX  [H-25]  close 215.17  stop 206.66  target 240.70  (1R = 8.51)  score 9/10
-      pullback closed under the 20d SMA within 5 bars, reclaimed at 215.17 on 1.2x volume
-      volume profile: 44% of 60d volume sits ABOVE here, heaviest at 212.11  (context only, gates nothing)
-      option guidance (Robinhood, per playbook): CALL, 21-60 DTE, delta ~0.6, strike near 215, spread <= 10%; exit on stop/target/15 sessions
+TODAY'S SIGNALS (0):
+  none — no ticker passed breakout + regime + quality
 
-OPTION COST RECORDER (1 contracts priced) — no orders, no buying power used:
-  CVX    CVX270219C00210000  delta 0.63  52d  mid 11.70  spread 4.3%
-         costs $1,170.00 per contract; needs $23,400 equity to buy one inside the 5% position cap
-
-  cheapest doctrine contract today: CVX at $1,170.00
-  at $90,961.27 equity you can buy 1 of 1 inside the position cap
-  (doctrine contract: delta ~0.6, 21-60 DTE, spread <= 10%)
+OPTION COST RECORDER: no quotes today (no signals, or the account has no options data subscription). Nothing recorded — a missing quote is not a zero cost.
 
 PAPER ORDERS PLACED (0):
   none
-  skipped CVX: FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
 OPEN POSITIONS (0) — 0 of 8 stock slots used, 0 option contracts:
   none
 
 PAPER OPTIONS (Alpaca, autonomous):
   no option trades today
-  note: no option entries — FREEZE since 2026-11-19: equity is 10.7% below its $101,858.65 peak (2026-10-30); the limit is 10% — no new entries until the operator re-arms in paper/risk_rearm.json
 
 OPTION POSITIONS (Robinhood): none on file.
   Add trades to paper/open_options.json to have them reviewed here each day.
