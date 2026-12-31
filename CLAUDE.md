@@ -431,6 +431,9 @@ for the agent that holds the publishing connection.
 - **The gate is code.** TikTok has no human approval step, so `qa.py` is the approval step:
   mechanical checks first, then an inspector role that did not write the script. A failed
   mechanical check cannot be outvoted by a score. Add a rule, add its check and its test.
+  The inspector reads the source text the writer had. `qa.weigh_findings` sets one kind of finding
+  aside, on the record: a quoted script line made only of the source's own words, and never for a
+  history property (SPEC R21). Do not widen it.
 - **History is made from the claim ledger or not at all.** A property with `requires_claim_ledger`
   takes its subjects from verified claims, and every figure and name in the narration must appear
   in a cited claim. Never loosen this to get more Black Genius Files output.

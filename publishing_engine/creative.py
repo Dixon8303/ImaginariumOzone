@@ -8,6 +8,8 @@ context and repeats itself when it is given too much.
 
 from __future__ import annotations
 
+import re
+
 from . import config, db, llm, roles, sources
 from .jobs import Blocked
 
@@ -127,6 +129,39 @@ def develop_hooks(con, content_id: int) -> dict:
             "hook_type": hooks[chosen].get("type")}
 
 
+NARRATED_FORMATS = ("narrated_story",)
+BEAT_ROLES = ("hook", "development", "escalation", "payoff", "conversion")
+_SPOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9'\u2019-]*")
+
+
+def word_range(length_bucket: str) -> tuple:
+    """The fewest and the most words of narration a length can carry."""
+    lo, hi = config.LENGTH_BUCKETS[length_bucket]
+    return (int(lo * config.WORDS_PER_SECOND * config.MIN_NARRATION_FILL) + 4,
+            int(hi * config.WORDS_PER_SECOND))
+
+
+def beat_budget(length_bucket: str) -> list:
+    """About how many words each beat gets, so the whole lands mid-range."""
+    few, many = word_range(length_bucket)
+    total = (few + many) // 2
+    return [max(3, round(total * share)) for share in config.BEAT_WORD_SHARE]
+
+
+def time_beats(script: dict) -> None:
+    """A narrated beat lasts as long as its words take to say. The writer's
+    own figure is kept for the record and not trusted: the voice sets the
+    pace at render, so the checks must measure what will be rendered."""
+    for beat in script.get("beats") or []:
+        if not isinstance(beat, dict):
+            continue
+        words = len(_SPOKEN.findall(str(beat.get("narration", ""))))
+        if "seconds" in beat:
+            beat["seconds_as_written"] = beat["seconds"]
+        beat["seconds"] = round(max(config.MIN_BEAT_SEC,
+                                    words / config.WORDS_PER_SECOND), 1)
+
+
 def write_script(con, content_id: int) -> dict:
     c = con.execute("SELECT * FROM content WHERE id=?", (content_id,)).fetchone()
     pack = _pack(con, c)
@@ -137,13 +172,16 @@ def write_script(con, content_id: int) -> dict:
     lo, hi = config.LENGTH_BUCKETS[c["length_bucket"]]
     tier = pack["passages"][0]["tier"]
     ledger = bool(pack["prop"]["requires_claim_ledger"])
+    few, many = word_range(c["length_bucket"])
+    budget = beat_budget(c["length_bucket"])
     rules = [
         "Length %d to %d seconds; between %d and %d words of narration in "
-        "total." % (lo, hi, int(lo * config.WORDS_PER_SECOND
-                                * config.MIN_NARRATION_FILL) + 4,
-                    int(hi * config.WORDS_PER_SECOND)),
+        "total. Count them. More than %d words is rejected."
+        % (lo, hi, few, many, many),
         "Beats in this order, with these role names: hook, development, "
         "escalation, payoff, conversion.",
+        "Words of narration per beat, about: %s." % ", ".join(
+            "%s %d" % (role, n) for role, n in zip(BEAT_ROLES, budget)),
         "One call to action, taken from: %s." % "; ".join(CTAS[c["cta_stage"]]),
         "Opening-screen text: %d words or fewer." % config.FIRST_FRAME_MAX_WORDS,
         "State no price.",
@@ -163,6 +201,12 @@ def write_script(con, content_id: int) -> dict:
             "record in the narration, each as {\"text\", \"claim_id\"} using "
             "a SOURCED CLAIM id below. A figure, date or historical fact "
             "with no sourced claim may not appear anywhere in the script.")
+    # A rewrite is told what was wrong with the draft it replaces.
+    again = ""
+    if c["state"] == "rejected" and c["block_reason"]:
+        again = ("\n\nYOUR LAST DRAFT WAS REJECTED. Reason: %s\nWrite a new "
+                 "draft that fixes exactly this and keeps every rule above."
+                 % c["block_reason"][:600])
     user = (
         "TOPIC: %s\nBOOK: %s\nVIEWER: %s\nCHOSEN OPENING: %s\nOPENING SCREEN: "
         "\"%s\" over %s\nVOICE:\n%s\n\nPASSAGES:\n%s\n\n%sRULES:\n%s\n\n"
@@ -179,12 +223,14 @@ def write_script(con, content_id: int) -> dict:
                "[%d] %s (source: %s)" % (k["id"], k["claim"], k["source"])
                for k in pack["claims"]) or "none on this topic") + "\n\n")
            if ledger else "",
-           "\n".join("- " + r for r in rules)))
+           "\n".join("- " + r for r in rules))) + again
     script, stub = llm.complete_json(roles.system("scriptwriter"), user,
                                      task="script", temperature=0.7,
                                      max_tokens=2200)
     if not isinstance(script, dict) or not script.get("beats"):
         raise llm.Retry("scriptwriter returned no beats")
+    if c["format"] in NARRATED_FORMATS:
+        time_beats(script)
     script["source_passage_ids"] = [p["id"] for p in pack["passages"]]
     script["offered_claim_ids"] = [k["id"] for k in pack["claims"]]
     set_state(con, content_id, "scripted", script=db.j(script),

@@ -20,10 +20,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import config, db, llm, orchestrator
+from . import config, db, jobs, llm, orchestrator, roles
 
 FINISHED = ("ready", "queued", "published")
 STOPPED = ("rejected", "failed", "render_failed")
+IN_FLIGHT = ("idea", "hooks_ready", "scripted", "approved", "rendered")
 
 
 def launch_agents_dir() -> Path:
@@ -132,14 +133,36 @@ def ensure_model() -> dict:
             "model": llm.served_model(config.llm())}
 
 
-def _summary(con) -> dict:
+def plan_again(con) -> bool:
+    """Start a fresh set of videos when an earlier run left none: every
+    script was stopped, nothing is in progress and nothing is queued. The
+    day's plan runs once a day, so without this a second try on the same
+    day would find nothing to do."""
+    def count(sql, args=()):
+        return con.execute(sql, args).fetchone()["n"]
+    marks = ",".join("?" * len(IN_FLIGHT + FINISHED))
+    if not count("SELECT COUNT(*) n FROM content"):
+        return False
+    if count("SELECT COUNT(*) n FROM content WHERE state IN (%s)" % marks,
+             IN_FLIGHT + FINISHED):
+        return False
+    if count("SELECT COUNT(*) n FROM jobs WHERE state IN ('queued','leased')"):
+        return False
+    jobs.enqueue(con, "plan_day", {}, roles.owner("plan_day"),
+                 "plan_day:first-run:%s" % db.now())
+    return True
+
+
+def _summary(con, before=()) -> dict:
     rows = con.execute(
         "SELECT c.id, c.state, c.score, c.video_path, c.block_reason, c.stub,"
         " p.name AS property FROM content c JOIN properties p"
         " ON p.id = c.property_id ORDER BY c.id").fetchall()
     videos = [dict(r) for r in rows
               if r["state"] in FINISHED and r["video_path"]]
-    stopped = [dict(r) for r in rows if r["state"] in STOPPED]
+    # Only what this run stopped: an earlier run already reported its own.
+    stopped = [dict(r) for r in rows if r["state"] in STOPPED
+               and r["id"] not in before]
     in_progress = [dict(r) for r in rows
                    if r["state"] not in FINISHED + STOPPED]
     stuck = [dict(r) for r in con.execute(
@@ -158,6 +181,14 @@ def run(max_ticks: int = None, open_folder: bool = True) -> dict:
     if not out["model"]["ok"]:
         out["status"] = "no_model"
         return out
+    con = db.open_db()
+    try:
+        before = {r["id"] for r in con.execute(
+            "SELECT id FROM content WHERE state IN (%s)"
+            % ",".join("?" * len(STOPPED)), STOPPED)}
+        out["planned_again"] = plan_again(con)
+    finally:
+        con.close()
     limit = max_ticks if max_ticks is not None else config.FIRST_RUN_MAX_TICKS
     for _ in range(limit):
         report = orchestrator.tick()
@@ -176,7 +207,7 @@ def run(max_ticks: int = None, open_folder: bool = True) -> dict:
             break
     con = db.open_db()
     try:
-        out.update(_summary(con))
+        out.update(_summary(con, before))
     finally:
         con.close()
     last = out["ticks"][-1] if out["ticks"] else {"status": "ok"}
