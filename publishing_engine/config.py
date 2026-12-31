@@ -149,6 +149,16 @@ JOB_LEASE_SEC = 1800
 TICK_MAX_JOBS = 12
 TICK_BUDGET_SEC = 1500  # well inside the fleet's 3000 s job timeout
 
+# RESOLUTION (SPEC R19): the first run. When the configured model address does
+# not answer, the engine asks these local ports, after any port named by a
+# launch agent whose file name carries one of the marks. Ollama's port is
+# never asked: the directive says it is not the default runtime.
+FIRST_RUN_MAX_TICKS = 3
+MODEL_AGENT_MARKS = ("mlx",)
+MODEL_PORT_CANDIDATES = (8080, 8000, 8081, 8082, 1234, 9000, 10240)
+MODEL_PORTS_NEVER = (11434,)
+MODEL_PROBE_TIMEOUT_SEC = 3
+
 # Recurring work: name -> minimum minutes between runs.
 CADENCE_MIN = {
     "trend_scan": 6 * 60,

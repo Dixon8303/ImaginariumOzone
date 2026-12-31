@@ -38,7 +38,15 @@ alias engine=~/EAT_MEDIA_AUTONOMOUS/system_config/run_tick.sh
 engine doctor
 ```
 
-Work down the audit until nothing says FAIL:
+The short way to a first video is one command. It finds your model server if the settings file
+has the wrong address, runs the work, and opens the folder of finished videos. Nothing is posted.
+
+```bash
+engine first-run
+```
+
+It can take a while on the local model. If it stops, it says why in plain words. To load
+manuscripts and claims, work down the audit until nothing says FAIL:
 
 | Audit line | What to do |
 |---|---|
@@ -125,6 +133,7 @@ continuing and the case for changing course from the same numbers.
 ## Every command
 
 ```bash
+engine first-run
 engine status
 engine doctor
 engine dashboard

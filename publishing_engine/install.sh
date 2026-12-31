@@ -91,5 +91,6 @@ PL
   launchctl bootstrap "gui/$(id -u)" "$PLIST" && \
     echo "Scheduled: a tick every 15 minutes. Stop it with: $RUNNER stop"
 else
-  echo "Not scheduled yet. When the audit above looks right:  bash publishing_engine/install.sh --schedule"
+  echo "Not scheduled yet. Make a first video (nothing is posted):  $RUNNER first-run"
+  echo "When the videos look right:  bash publishing_engine/install.sh --schedule"
 fi
