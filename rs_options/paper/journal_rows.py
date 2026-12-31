@@ -48,6 +48,7 @@ PLATFORM = "Alpaca (paper)"
 STRAT_STOCK = "RS Doctrine (bot)"
 STRAT_OPTION = "RS Options (bot)"
 SETUP = "RS signal"
+SETUP_DELIVERY = "Exercise delivery"   # the Sheet's session rule skips these
 OCC_RE = re.compile(r"^(?P<root>[A-Z.]+)(?P<ymd>\d{6})(?P<right>[CP])(?P<strike>\d{8})$")
 ETFS = {"SPY", "QQQ", "IWM", "DIA", "XLF", "XLE", "XLK", "XLV", "XLY", "XLP",
         "XLI", "XLB", "XLU", "XLRE", "XLC", "GLD", "SLV", "TLT", "HYG", "EEM",
@@ -56,6 +57,10 @@ ETFS = {"SPY", "QQQ", "IWM", "DIA", "XLF", "XLE", "XLK", "XLV", "XLY", "XLP",
 CASH_TYPE = {"CSD": "Deposit", "CSW": "Withdrawal"}
 MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
 EPS = Decimal("0.000000001")
+STATEMENT_ROWS = 50                    # Account History I5:J54
+# Bump whenever a change here alters the rows built from the same export:
+# journal_sync then re-places every row instead of trusting its baseline.
+ROWS_VERSION = 2
 
 # Columns the operator owns on the Sheet: a sync never overwrites a value
 # the operator typed there (0-based indexes into the A:V / A:AA rows).
@@ -171,34 +176,52 @@ def exercise_fills(f: dict, t: dict) -> tuple[dict, dict | None]:
 
 
 def group_trades(fills: list) -> list:
-    """Trades in entry order; each holds its legs (fill, qty, kind)."""
+    """Trades in entry order; each holds its legs (fill, qty, kind).
+
+    Shares delivered by an exercised option always open a trade of their
+    own, even when shares of that symbol are already open: they were
+    never a sizing decision of the share trade, and merging them would
+    count their exposure as that trade's planned risk. While two trades
+    in one symbol are open, a fill in their direction scales into the
+    newest one that was not a delivery, and a fill against them closes
+    them oldest first (the broker holds one position; this is how the
+    journal splits its result)."""
     queue = sorted(fills, key=lambda f: (str(f.get("time")), str(f.get("id"))))
-    open_by_sym, trades = {}, []
+    open_by_sym, trades = defaultdict(list), []
+
+    def new_trade(sym, sign, delivery=False):
+        t = {"symbol": sym, "dir": 1 if sign > 0 else -1, "pos": Decimal(0),
+             "legs": [], "closed": False, "delivery": delivery}
+        trades.append(t)
+        open_by_sym[sym].append(t)
+        return t
+
     while queue:
         f = queue.pop(0)
         sym = f["symbol"]
         signed = D(f["qty"]) * (-1 if str(f.get("side", "")).startswith("sell") else 1)
         if f.get("expiry") or f.get("exercise"):
-            t = open_by_sym.get(sym)
-            if t is None:
+            if not open_by_sym[sym]:
                 continue                       # nothing open to expire or exercise
+            t = open_by_sym[sym][0]
             if f.get("exercise"):
                 f, shares = exercise_fills(f, t)
                 if shares:
                     queue.insert(0, shares)
             signed = min(abs(D(f["qty"])), abs(t["pos"])) * (-t["dir"])
         while abs(signed) > EPS:
-            t = open_by_sym.get(sym)
-            if t is None:
-                t = {"symbol": sym, "dir": 1 if signed > 0 else -1, "pos": Decimal(0),
-                     "legs": [], "closed": False}
-                trades.append(t)
-                open_by_sym[sym] = t
-            if (signed > 0) == (t["dir"] > 0):
+            open_now = open_by_sym[sym]
+            if not open_now or (signed > 0) == (open_now[0]["dir"] > 0):
+                regular = [x for x in open_now if not x["delivery"]]
+                if f.get("exercise_of") or not regular:
+                    t = new_trade(sym, signed, delivery=bool(f.get("exercise_of")))
+                else:
+                    t = regular[-1]
                 t["legs"].append((f, abs(signed), "Entry"))
                 t["pos"] += signed
                 signed = Decimal(0)
             else:
+                t = open_now[0]
                 part = min(abs(signed), abs(t["pos"]))
                 t["legs"].append((f, part, "Exit"))
                 step = part if signed > 0 else -part
@@ -206,7 +229,7 @@ def group_trades(fills: list) -> list:
                 signed -= step
                 if abs(t["pos"]) <= EPS:
                     t["closed"] = True
-                    del open_by_sym[sym]
+                    open_now.pop(0)
     seen = defaultdict(int)
     for t in trades:
         first = ny(t["legs"][0][0]["time"])
@@ -221,47 +244,57 @@ def group_trades(fills: list) -> list:
 FEE_DATE_RE = re.compile(r"on (\d{4}-\d{2}-\d{2})")
 
 
+def largest_remainder(cents: int, weights: list) -> list:
+    """Split whole cents in proportion to weights; the leftover cents go
+    to the largest fractions, so the parts add up exactly."""
+    total = sum(weights)
+    if not total:
+        weights, total = [Decimal(1)] * len(weights), Decimal(len(weights))
+    raw = [Decimal(cents) * w / total for w in weights]
+    base = [int(r) for r in raw]
+    for k in sorted(range(len(raw)), key=lambda k: raw[k] - base[k], reverse=True)[:cents - sum(base)]:
+        base[k] += 1
+    return base
+
+
 def allocate_fees(fee_acts: list, legs: list) -> tuple[dict, list]:
     """Spread each day's FEE activities over that day's broker fills, in
     cents, so the journal's costs add up to the broker's exactly. REG and
     TAF are charged on sales (REG by proceeds, TAF by quantity); CAT and
-    anything else on every fill that day. legs: (row index, fill, qty,
-    multiplier). Returns ({row index: fee $}, unallocated activities)."""
-    by_day = defaultdict(list)
+    anything else on every fill that day. A broker fill split between two
+    journal trades gets its share as one fill, then divides it by quantity.
+    legs: (row index, fill, qty, multiplier). Returns ({row index: fee $},
+    unallocated activities)."""
+    by_day = defaultdict(dict)                 # day -> fill id -> [legs]
     for i, f, q, mult in legs:
         if not (f.get("expiry") or f.get("exercise") or f.get("exercise_of")):
-            by_day[ny(f["time"]).date().isoformat()].append((i, f, q, mult))
+            by_day[ny(f["time"]).date().isoformat()].setdefault(
+                f.get("id") or f"row{i}", []).append((i, f, q, mult))
     out, left = defaultdict(Decimal), []
     for a in fee_acts:
         cents = int((-D(a.get("net_amount")) * 100).to_integral_value())
         desc = str(a.get("description") or "")
         m = FEE_DATE_RE.search(desc)
         day = m.group(1) if m else str(a.get("date"))[:10]
-        pool = by_day.get(day) or []
+        pool = list((by_day.get(day) or {}).values())
         kind = desc.split(" ", 1)[0].upper()
         if kind in ("REG", "TAF"):
-            sells = [x for x in pool if str(x[1].get("side", "")).startswith("sell")]
+            sells = [g for g in pool if str(g[0][1].get("side", "")).startswith("sell")]
             pool = sells or pool
         if not pool or cents == 0:
             if cents:
                 left.append(a)
             continue
+        qty = [sum((q for _, _, q, _ in g), Decimal(0)) for g in pool]
         if kind == "REG":
-            weights = [q * D(f["price"]) * mult for _, f, q, mult in pool]
+            weights = [n * D(g[0][1]["price"]) * g[0][3] for n, g in zip(qty, pool)]
         elif kind == "TAF":
-            weights = [q for _, f, q, _ in pool]
+            weights = qty
         else:
             weights = [Decimal(1)] * len(pool)
-        total = sum(weights) or Decimal(len(pool))
-        weights = weights if sum(weights) else [Decimal(1)] * len(pool)
-        raw = [Decimal(cents) * w / total for w in weights]
-        base = [int(r) for r in raw]
-        rest = cents - sum(base)
-        order = sorted(range(len(raw)), key=lambda k: (raw[k] - base[k]), reverse=True)
-        for k in order[:rest]:
-            base[k] += 1
-        for (i, _, _, _), c in zip(pool, base):
-            out[i] += Decimal(c) / 100
+        for g, c in zip(pool, largest_remainder(cents, weights)):
+            for (i, _, _, _), part in zip(g, largest_remainder(c, [q for _, _, q, _ in g])):
+                out[i] += Decimal(part) / 100
     return out, left
 
 
@@ -332,8 +365,14 @@ def compliance_row(t: dict, stop, target, reason: str, oidx: dict, s: dict) -> l
     row = [t["id"]] + [""] * 26
     last_exit = [f for f, _, k in t["legs"] if k == "Exit"]
     exit_role = oidx.get(last_exit[-1].get("order_id"), (None, None))[0] if last_exit else None
-    row[4] = "Yes" if stop else "No"                     # Stop-loss set?
-    row[7] = "Yes" if target else "No"                   # Profit target set?
+    if occ(t["symbol"]) and t["dir"] > 0 and not stop:
+        # A long option's risk is the premium paid, so a stop order is
+        # not part of the plan (N/A, left out of the score). Whether the
+        # option bot planned a target the record cannot show: left blank.
+        row[4] = "N/A"
+    else:
+        row[4] = "Yes" if stop else "No"                 # Stop-loss set?
+        row[7] = "Yes" if target else "No"               # Profit target set?
     if t["closed"]:
         if exit_role in ("stop_leg", "target_leg", "oco_target"):
             row[8] = "Yes"                               # the broker's own leg closed it
@@ -381,7 +420,10 @@ def fill_note(f: dict) -> str:
 
 def build_rows(export: dict, ledger: dict | None = None, today: date | None = None) -> dict:
     ledger = ledger or {}
-    today = today or datetime.now(NEW_YORK).date()
+    # "today" is the day the export was taken, so the same export always
+    # gives the same rows (journal_sync rebuilds the last synced export to
+    # see what changed) and a statement carries the date its equity was read
+    today = today or export_day(export) or datetime.now(NEW_YORK).date()
     closed = ledger.get("closed") or []
     oidx = order_index(export.get("orders") or {})
     exp_fills, warnings = expiry_fills(export.get("option_events") or [])
@@ -410,7 +452,8 @@ def build_rows(export: dict, ledger: dict | None = None, today: date | None = No
     realized_total = unrealized_total = fees_total = Decimal(0)
     for t in trades:
         s = summarize(t)
-        rec = ledger_match(t, closed)
+        # a delivery is not the share trade the paper ledger recorded
+        rec = None if t["delivery"] else ledger_match(t, closed)
         stop, target, src = levels(t, oidx, rec)
         reason = exit_reason(t, oidx, rec)
         sym, month = display(t["symbol"])
@@ -420,12 +463,15 @@ def build_rows(export: dict, ledger: dict | None = None, today: date | None = No
         if any(f.get("exercise") for f, _, _ in t["legs"]):
             reason = "Other"
             notes += "; exercised: premium carried into the share trade"
-        if any(f.get("exercise_of") for f, _, _ in t["legs"]):
-            notes += "; includes shares delivered by an exercised call"
+        if t["delivery"]:
+            notes += ("; shares delivered by the exercise of "
+                      f'{t["legs"][0][0]["exercise_of"]}: priced at strike + premium, '
+                      "entry time is the exercise date at 16:00:01 New York")
         mark = marks.get(t["symbol"]) if not t["closed"] else None
         t_rows.append([
             t["id"], ACCOUNT, asset_class(t["symbol"]), sym, month, PLATFORM,
-            STRAT_OPTION if occ(t["symbol"]) else STRAT_STOCK, SETUP,
+            STRAT_OPTION if occ(t["symbol"]) or t["delivery"] else STRAT_STOCK,
+            SETUP_DELIVERY if t["delivery"] else SETUP,
             "Long" if t["dir"] > 0 else "Short", "",
             stop if stop is not None else "", target if target is not None else "",
             "", float(mark) if mark not in (None, "") else "", "",
@@ -477,10 +523,20 @@ def build_rows(export: dict, ledger: dict | None = None, today: date | None = No
     else:
         start_bal, start_src = Decimal(100000), "Alpaca paper default"
 
+    # Broker statements: equity on days the account was flat at the close,
+    # when the journal's realized-only equity must agree to the cent. Only
+    # the first flat day, each flat day whose equity changed, and the
+    # latest one are kept: a run of identical days checks nothing new and
+    # would fill the Sheet's 50 statement rows in a few months.
     flat_days = flat_dates(trades, today)
-    statements = [[d.isoformat(), num(eq)] for d, eq in days if d >= first_day and d in flat_days]
-    if equity_now is not None and today in flat_days and not any(r[0] == today.isoformat() for r in statements):
-        statements.append([today.isoformat(), num(equity_now)])
+    snaps = [(d, eq) for d, eq in days if d >= first_day and d in flat_days]
+    if equity_now is not None and today in flat_days and not any(d == today for d, _ in snaps):
+        snaps.append((today, equity_now))          # equity read when the export ran
+    kept = []
+    for i, (d, eq) in enumerate(snaps):
+        if not kept or eq != kept[-1][1] or i == len(snaps) - 1:
+            kept.append((d, eq))
+    statements = [[d.isoformat(), num(eq)] for d, eq in kept][-STATEMENT_ROWS:]
 
     expected_now = start_bal + realized_total + unrealized_total + cash_total
     return {
@@ -500,6 +556,14 @@ def build_rows(export: dict, ledger: dict | None = None, today: date | None = No
                     "export_errors": export.get("errors") or {},
                     "warnings": warnings},
     }
+
+
+def export_day(export: dict) -> date | None:
+    """New York date on which the export was generated."""
+    try:
+        return datetime.fromisoformat(str(export.get("generated_at"))).astimezone(NEW_YORK).date()
+    except ValueError:
+        return None
 
 
 def flat_dates(trades: list, today: date) -> set:

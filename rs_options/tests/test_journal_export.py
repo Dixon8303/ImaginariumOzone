@@ -299,6 +299,94 @@ def test_exercised_call_carries_premium_into_the_shares():
     assert t["AP-20261001-KO261016C00087500"][18] == "Other"
 
 
+def test_delivered_shares_are_their_own_trade_beside_open_shares():
+    # 53 shares open from a bracket entry; an exercised call then delivers
+    # 300 more; one broker fill sells all 353
+    f = [fill(1, "KO", "buy", 53, 90.00, "2026-10-13T13:32:00Z", "o1"),
+         fill(2, "KO261016C00087500", "buy", 3, 2.77, "2026-09-15T14:00:00Z", "a"),
+         fill(3, "KO", "sell", 353, 94.77, "2026-11-03T14:30:55Z", "x")]
+    ev = [{"id": "x1", "activity_type": "OPEXC", "date": "2026-10-16",
+           "symbol": "KO261016C00087500", "qty": "-3"}]
+    out = jr.build_rows(export(fills=f, option_events=ev, positions=[], cash=[]), {},
+                        today=date(2026, 12, 28))
+    t = {r[0]: r for r in out["trades"]}
+    assert set(t) == {"AP-20260915-KO261016C00087500", "AP-20261013-KO", "AP-20261016-KO"}
+    # the delivery belongs to the option bot and is marked for the session rule
+    assert t["AP-20261016-KO"][6] == jr.STRAT_OPTION and t["AP-20261016-KO"][7] == "Exercise delivery"
+    assert t["AP-20261013-KO"][6] == jr.STRAT_STOCK and t["AP-20261013-KO"][7] == jr.SETUP
+    # the one sell is split oldest first: 53 close the bracket trade, 300 the delivery
+    exits = {r[0]: r[4] for r in out["executions"] if r[3] == "Exit" and r[1] == "2026-11-03"}
+    assert exits == {"AP-20261013-KO": 53, "AP-20261016-KO": 300}
+    assert out["summary"]["open"] == 0
+    # the option leaves at its own premium; the delivery is priced at strike + premium
+    assert out["summary"]["realized_net"] == pytest.approx(
+        53 * (94.77 - 90.00) + 300 * (94.77 - (87.5 + 2.77)))
+
+
+def test_a_fill_split_between_two_trades_keeps_its_fee():
+    f = [fill(1, "KO", "buy", 53, 90.00, "2026-10-13T13:32:00Z", "o1"),
+         fill(2, "KO261016C00087500", "buy", 3, 2.77, "2026-09-15T14:00:00Z", "a"),
+         fill(3, "KO", "sell", 353, 94.77, "2026-11-03T14:30:55Z", "x"),
+         fill(4, "PFE", "sell", 5, 30.00, "2026-11-03T14:31:00Z", "y"),
+         fill(5, "PFE", "buy", 5, 29.00, "2026-11-02T14:31:00Z", "z")]
+    ev = [{"id": "x1", "activity_type": "OPEXC", "date": "2026-10-16",
+           "symbol": "KO261016C00087500", "qty": "-3"}]
+    fees = [{"id": "f1", "activity_type": "FEE", "date": "2026-11-03", "net_amount": "-0.77",
+             "description": "REG fee for proceed of $33600 on 2026-11-03 by [account]"},
+            {"id": "f2", "activity_type": "FEE", "date": "2026-11-03", "net_amount": "-0.05",
+             "description": "CAT fee for proceed of 2 trades on 2026-11-03 by [account]"}]
+    whole = jr.build_rows(export(fills=[f[0], f[2], f[3], f[4]], positions=[], cash=fees), {},
+                          today=date(2026, 12, 28))
+    split = jr.build_rows(export(fills=f, option_events=ev, positions=[], cash=fees), {},
+                          today=date(2026, 12, 28))
+    fee = lambda out, note: sum(r[7] for r in out["executions"] if r[10].startswith(note))  # noqa: E731
+    ko = [r[7] for r in split["executions"] if r[1] == "2026-11-03" and r[0].endswith("KO")]
+    assert len(ko) == 2 and sum(ko) == pytest.approx(fee(whole, "alpaca fill act3"))
+    assert fee(split, "alpaca fill act4") == fee(whole, "alpaca fill act4")
+    assert sum(r[7] for r in split["executions"]) == pytest.approx(0.82)
+
+
+def test_scale_in_while_a_delivery_is_open_adds_to_the_bot_trade():
+    f = [fill(1, "KO", "buy", 10, 90.00, "2026-10-13T13:32:00Z", "o1"),
+         fill(2, "KO261016C00087500", "buy", 1, 2.00, "2026-09-15T14:00:00Z", "a"),
+         fill(3, "KO", "buy", 5, 91.00, "2026-10-19T13:40:00Z", "o5")]
+    ev = [{"id": "x1", "activity_type": "OPEXC", "date": "2026-10-16",
+           "symbol": "KO261016C00087500", "qty": "-1"}]
+    out = jr.build_rows(export(fills=f, option_events=ev, positions=[], cash=[]), {},
+                        today=date(2026, 12, 28))
+    entries = [(r[0], r[4]) for r in out["executions"] if r[3] == "Entry" and "KO2610" not in r[0]]
+    assert entries == [("AP-20261013-KO", 10), ("AP-20261013-KO", 5), ("AP-20261016-KO", 100)]
+
+
+def test_long_option_stop_is_not_applicable_short_option_is_answered():
+    c = {r[0]: r for r in rows()["compliance"]}
+    opt = c["AP-20260910-NVDA260918C00220000"]
+    assert (opt[4], opt[7]) == ("N/A", "")               # premium is the risk; target unknown
+    stock = c["AP-20260904-F"]
+    assert stock[4] in ("Yes", "No") and stock[7] in ("Yes", "No")
+    f = [fill(1, "AAPL260923P00330000", "sell", 2, 0.02, "2026-09-23T14:01:10Z", "s")]
+    out = jr.build_rows(export(fills=f, positions=[], cash=[]), {}, today=date(2026, 12, 28))
+    assert (out["compliance"][0][4], out["compliance"][0][7]) == ("No", "No")
+
+
+def test_statements_keep_changes_and_the_latest_day_only():
+    f = [fill(1, "KO", "buy", 10, 60, "2026-10-01T14:00:00Z", "a"),
+         fill(2, "KO", "sell", 10, 61, "2026-10-02T15:00:00Z", "b")]
+    ts = [1790827200 + 86400 * i for i in range(6)]   # 2026-10-01 .. 10-06 (NY)
+    ph = {"timestamp": ts, "equity": [100000, 100010, 100010, 100010, 100013, 100013],
+          "base_value": 1e5}
+    out = jr.build_rows(export(fills=f, positions=[], portfolio_history=ph,
+                               account={"equity": "100013"}), {}, today=date(2026, 10, 8))
+    assert out["statements"] == [["2026-10-02", 100010], ["2026-10-05", 100013],
+                                 ["2026-10-08", 100013]]
+
+
+def test_rows_are_dated_by_the_export_not_the_clock():
+    ex = export(generated_at="2026-12-28T19:37:18+00:00", positions=[])
+    assert jr.export_day(ex) == date(2026, 12, 28)
+    assert jr.build_rows(ex, LEDGER) == jr.build_rows(ex, LEDGER, today=date(2026, 12, 28))
+
+
 def test_fees_spread_over_the_days_fills_to_the_cent():
     f = [fill(1, "KO", "buy", 10, 60, "2026-10-01T14:00:00Z", "a"),
          fill(2, "KO", "sell", 10, 61, "2026-10-02T15:00:00Z", "b"),
