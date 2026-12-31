@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-31T12:35:14Z",
+  "last_synced": "2026-12-31T13:35:14Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8190,27 +8190,27 @@
       "id": "EP143",
       "number": 143,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -8254,7 +8254,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-07T15:35:09Z"
+      "updated_at": "2026-12-31T13:35:14Z"
     },
     {
       "id": "EP144",
