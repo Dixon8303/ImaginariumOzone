@@ -1,5 +1,5 @@
 {
-  "last_synced": "2026-12-31T00:35:14Z",
+  "last_synced": "2026-12-31T01:35:13Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8502,7 +8502,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "voice_ssml",
@@ -8534,7 +8534,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T10:05:15Z"
+      "updated_at": "2026-12-31T01:35:13Z"
     },
     {
       "id": "EP148",
@@ -8680,7 +8680,7 @@
       "id": "EP150",
       "number": 150,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -8744,7 +8744,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T00:35:14Z"
+      "updated_at": "2026-12-31T01:35:13Z"
     },
     {
       "id": "EP151",
@@ -9062,7 +9062,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "voice_ssml",
@@ -9094,7 +9094,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T12:05:21Z"
+      "updated_at": "2026-12-31T01:35:13Z"
     },
     {
       "id": "EP156",
@@ -9132,7 +9132,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "voice_ssml",
@@ -9164,7 +9164,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T12:05:21Z"
+      "updated_at": "2026-12-31T01:35:13Z"
     },
     {
       "id": "EP157",
@@ -9202,7 +9202,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "voice_ssml",
@@ -9234,7 +9234,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-30T13:05:14Z"
+      "updated_at": "2026-12-31T01:35:13Z"
     },
     {
       "id": "EP158",
