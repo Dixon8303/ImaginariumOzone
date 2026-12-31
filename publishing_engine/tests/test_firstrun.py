@@ -121,3 +121,31 @@ def test_the_kill_switch_is_respected(con, capsys):
     config.kill_switch().write_text("stop")
     assert main(["first-run", "--no-open"]) == 1
     assert "disabled" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is not installed")
+def test_a_second_try_plans_fresh_work_after_every_script_was_stopped(
+        con, model, voice, monkeypatch, capsys):
+    pytest.importorskip("PIL")
+    from publishing_engine import llm
+    working = llm.complete_json
+
+    def strict(system, user, cfg=None, task="", **kw):
+        out, stub = working(system, user, cfg=cfg, task=task, **kw)
+        if task == "inspect":
+            out = dict(out, unsupported=["An invented credential."])
+        return out, stub
+    monkeypatch.setattr(llm, "complete_json", strict)
+    assert main(["first-run", "--no-open"]) == 1
+    first = capsys.readouterr().out
+    assert "NO VIDEO YET" in first and "Stopped:" in first
+    stopped = con.execute("SELECT COUNT(*) n FROM content").fetchone()["n"]
+    assert stopped and not con.execute(
+        "SELECT 1 FROM content WHERE state != 'rejected'").fetchone()
+
+    monkeypatch.setattr(llm, "complete_json", working)
+    assert main(["first-run", "--no-open"]) == 0
+    second = capsys.readouterr().out
+    assert "VIDEOS MADE" in second
+    assert "Stopped:" not in second          # the first run's are not repeated
+    assert con.execute("SELECT COUNT(*) n FROM content").fetchone()["n"] > stopped

@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from publishing_engine import config, db, llm, qa, sources
+from publishing_engine import config, creative, db, llm, qa, sources
 
 from .conftest import brief, good_script, make_content
 
@@ -215,3 +215,88 @@ def test_sample_grading_marks_the_piece_as_sample(con, monkeypatch):
 
 def test_rubric_adds_to_one_hundred():
     assert sum(top for _k, _l, top in config.RUBRIC) == 100
+
+
+# --- what the inspector is shown, and how its findings are weighed --------
+
+TAGLINE = "Big feelings deserve more than 'calm down.'"
+
+
+def _spy(monkeypatch, unsupported=()):
+    seen = {}
+
+    def fake(system, user, cfg=None, task="", **kw):
+        seen["user"] = user
+        out = {k: int(top * 0.9) for k, _l, top in config.RUBRIC}
+        out["unsupported"] = list(unsupported)
+        return out, False
+    monkeypatch.setattr(llm, "complete_json", fake)
+    return seen
+
+
+def test_the_inspector_reads_the_source_text_the_writer_had(con, monkeypatch):
+    seen = _spy(monkeypatch)
+    qa.inspect(con, _fm(con))
+    assert "SOURCE TEXT" in seen["user"]
+    row = con.execute("SELECT text FROM passages WHERE property_id="
+                      "'feelings_messengers' LIMIT 1").fetchone()
+    assert row["text"][:60] in seen["user"]
+    assert "The Feelings Messengers" in seen["user"]
+
+
+def test_a_line_that_restates_the_sales_copy_is_not_an_invention(
+        con, monkeypatch):
+    assert con.execute("SELECT 1 FROM passages WHERE text LIKE ?",
+                       ("%" + TAGLINE + "%",)).fetchone()
+    cid = _fm(con, beat1_narration=TAGLINE + " Some days a feeling arrives "
+              "early, and it helps to name it out loud together.")
+    ids = [r["id"] for r in con.execute(
+        "SELECT id FROM passages WHERE text LIKE ?", ("%" + TAGLINE + "%",))]
+    s = db.unj(_state(con, cid)["script"])
+    s["source_passage_ids"] = ids
+    creative.set_state(con, cid, "scripted", script=db.j(s))
+    _spy(monkeypatch, [{"quote": TAGLINE, "why": "A prescriptive claim."}])
+    out = qa.inspect(con, cid)
+    assert out["approved"], out
+    checks = {k["name"]: k for k in db.unj(_state(con, cid)["checks"])}
+    assert TAGLINE in checks["inspector findings set aside"]["detail"]
+
+
+@pytest.mark.parametrize("finding", [
+    {"quote": "It was written by a child psychologist.", "why": "No source."},
+    {"quote": "Few were told.", "why": "Not in the source text."},
+    "The script claims the author is a licensed therapist.",
+    {"quote": "", "why": "It implies the book cures tantrums."},
+])
+def test_other_findings_still_reject(con, monkeypatch, finding):
+    _spy(monkeypatch, [finding])
+    cid = _fm(con)
+    assert not qa.inspect(con, cid)["approved"]
+    assert "unsupported" in _state(con, cid)["block_reason"]
+
+
+def test_history_gets_no_such_allowance(con, claims, monkeypatch):
+    claim = con.execute("SELECT id, claim FROM claims WHERE status='verified' "
+                        "AND claim LIKE '%Woods%'").fetchone()
+    script = good_script(brief(claim=(claim["id"], claim["claim"])))
+    script["offered_claim_ids"] = [claim["id"]]
+    cid = make_content(con, "black_genius_files", script, topic="Woods")
+    _spy(monkeypatch)
+    assert qa.inspect(con, cid)["approved"]
+    creative.set_state(con, cid, "scripted")
+    _spy(monkeypatch, [{"quote": claim["claim"], "why": "Check this."}])
+    assert not qa.inspect(con, cid)["approved"]
+
+
+def test_weighing_is_exact_about_new_words():
+    source = "Big feelings deserve more than 'calm down.' A picture book."
+    script = "Big feelings deserve more than calm down. Doctors agree."
+    stand, aside = qa.weigh_findings(
+        [{"quote": "Big feelings deserve more than calm down."},
+         {"quote": "Doctors agree."}], script, source, strict=False)
+    assert aside == ["Big feelings deserve more than calm down."]
+    assert stand == ["Doctors agree."]
+    stand, aside = qa.weigh_findings(
+        [{"quote": "Big feelings deserve more than calm down."}],
+        script, source, strict=True)
+    assert stand and not aside

@@ -88,7 +88,7 @@ There is no human approval step for TikTok, so the gate is code.
 | History: every figure and every named person or institution appears in a cited claim | compared | §4 |
 | A working destination exists for the property | checked daily | §15 |
 | Inspector: eight-part rubric, 100 points, threshold 75 | judged | §25 |
-| Inspector lists no unsupported factual statement | judged | §3 |
+| Inspector, shown the source text the writer had, lists no unsupported factual statement | judged, then weighed (R21) | §3 |
 
 A mechanical failure cannot be outvoted by the score.
 
@@ -118,6 +118,8 @@ constant in `config.py` marked RESOLUTION. Change one there and here together.
 | R17 | Comments are stored as text only, with no author | §12: protect commenter identities |
 | R18 | A blocked job is retried once a day; a job out of attempts closes its video as `failed` with the reason | §24: retry under a controlled policy, never silently discard |
 | R19 | The first run looks for the model server when the configured address is silent: ports named by the Mac's own MLX launch agents, then a short list of common ones, never Ollama's. It changes that one line of the settings file and keeps a copy of the file as it was. At most 3 rounds of work | A wrong port is the likeliest first failure, and the operator should not have to find it by hand |
+| R20 | The writer is given a word count for each beat, and a rewrite is told why the last draft was rejected. A narrated beat's length is computed from its words; the writer's own figure is kept on the record and not used | The voice sets the pace at render, so the checks must measure what will be rendered. A length in seconds alone was not followed by the local model |
+| R21 | An inspector finding is set aside in one case only: it quotes a line that is in the script, every content word of that line is in the source text the writer was given, and the property is not history. It is recorded as set aside, never dropped. Every other finding rejects the script | The inspector flagged the book's own sales line as an invention. A line built only from the source's words restates the source. History keeps the strict rule |
 
 ## 6. What is not built
 

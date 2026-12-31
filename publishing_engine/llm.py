@@ -125,6 +125,26 @@ def _stub(task: str, user: str):
              "first_frame_text": "The usual answer",
              "first_frame_visual": "SAMPLE crossed-out sentence on paper"},
         ], "chosen": 0, "why": "SAMPLE choice"}
+    if task == "script" and re.search(r"Length \d+ to (\d+) seconds", user) \
+            and int(re.search(r"Length \d+ to (\d+) seconds", user).group(1)) <= 15:
+        lines = (("hook", "SAMPLE nobody told you this.", "Nobody told you"),
+                 ("development", "SAMPLE here is the plain situation.",
+                  "The situation"),
+                 ("escalation", "SAMPLE then one detail changes it.",
+                  "One detail"),
+                 ("payoff", "SAMPLE this is the promised payoff.", "The payoff"),
+                 ("conversion", "SAMPLE follow for the next part.",
+                  "Follow for part two"))
+        return {"stub": True, "concept": "SAMPLE concept about " + topic,
+                "viewer": "SAMPLE viewer", "hook": "SAMPLE: nobody told you",
+                "first_frame": {"text": "Nobody told you",
+                                "visual": "SAMPLE close shot of a closed book"},
+                "beats": [{"role": r, "seconds": 2, "narration": n,
+                           "on_screen": o, "visual": "SAMPLE plate"}
+                          for r, n, o in lines],
+                "audio": "narration, no music", "cta": "Follow for the next part",
+                "caption": "SAMPLE caption about " + topic,
+                "hashtags": ["sample"], "quotes": [], "assertions": []}
     if task == "script":
         return {"stub": True, "concept": "SAMPLE concept about " + topic,
                 "viewer": "SAMPLE viewer", "hook": "SAMPLE: nobody told you "

@@ -45,7 +45,8 @@ has the wrong address, runs the work, and opens the folder of finished videos. N
 engine first-run
 ```
 
-It can take a while on the local model. If it stops, it says why in plain words. To load
+It can take a while on the local model. If it stops, it says why in plain words. If it ends with
+NO VIDEO YET, every script was rejected by the checks; run it again and it starts a fresh set. To load
 manuscripts and claims, work down the audit until nothing says FAIL:
 
 | Audit line | What to do |

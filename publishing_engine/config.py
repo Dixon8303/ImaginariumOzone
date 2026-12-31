@@ -121,6 +121,15 @@ WORDS_PER_SECOND = 2.5
 # Below it the video would render shorter than its length bucket.
 MIN_NARRATION_FILL = 0.6
 LENGTH_TOLERANCE_SEC = 3
+# RESOLUTION (SPEC R20): the share of a script's words each beat gets, in the
+# order hook, development, escalation, payoff, conversion. The writer is given
+# a word count per beat, because "10 to 15 seconds" alone is not followed.
+BEAT_WORD_SHARE = (0.16, 0.24, 0.22, 0.22, 0.16)
+# RESOLUTION (SPEC R20): the shortest a beat can be on screen.
+MIN_BEAT_SEC = 1.5
+# RESOLUTION (SPEC R21): an inspector finding is weighed against the script
+# only when at least this share of the words it quotes are in the script.
+FINDING_QUOTE_MATCH = 0.7
 
 # An experiment arm needs at least this many measured posts before the
 # engine will call a result anything but "inconclusive" (§19: "Do not

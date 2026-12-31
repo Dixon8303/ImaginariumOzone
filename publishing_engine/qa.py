@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from . import config, creative, db, llm, render, roles
+from . import config, creative, db, llm, render, roles, sources
 
 ROLES_IN_ORDER = ("hook", "development", "escalation", "payoff", "conversion")
 _WORDS = re.compile(r"[A-Za-z0-9][A-Za-z0-9'\u2019-]*")
@@ -235,6 +235,81 @@ def mechanical(con, c) -> list:
     return checks
 
 
+def _stems(text: str) -> list:
+    """Content words, lower case, plural s dropped, common words left out."""
+    out = []
+    for w in _WORDS.findall(str(text).lower()):
+        w = w.strip("'\u2019-").replace("\u2019", "'")
+        if w.endswith("'s"):
+            w = w[:-2]
+        if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+            w = w[:-1]
+        if len(w) > 1 and w not in sources._STOP:
+            out.append(w)
+    return out
+
+
+def weigh_findings(findings, script_text: str, source_text: str,
+                   strict: bool) -> tuple:
+    """Split the inspector's `unsupported` list into findings that stand and
+    findings set aside.
+
+    One kind is set aside, and only for a property that is not history: the
+    finding quotes a line that is in the script, and every content word of
+    that line is in the source text the writer was given. Such a line
+    restates the source; it is not an invention. Everything else stands,
+    including any finding the inspector did not put in the asked-for form.
+    """
+    script_words = set(_stems(script_text))
+    source_words = set(_stems(source_text))
+    stand, aside = [], []
+    for f in findings or []:
+        if isinstance(f, dict):
+            quote = str(f.get("quote", "")).strip()
+            why = str(f.get("why", "")).strip()
+        else:
+            quote, why = str(f).strip(), ""
+        if not quote and not why:
+            continue
+        label = (quote + (" (" + why + ")" if why else ""))[:160]
+        words = _stems(quote)
+        in_script = bool(words) and (
+            sum(w in script_words for w in words) / len(words)
+            >= config.FINDING_QUOTE_MATCH)
+        from_source = bool(words) and all(w in source_words for w in words)
+        if not strict and in_script and from_source:
+            aside.append(label)
+        else:
+            stand.append(label)
+    return stand, aside
+
+
+def _source_text(con, c, script: dict, prop) -> tuple:
+    """What the writer was given, for the inspector to read and for
+    `weigh_findings` to compare against."""
+    shown, words = [], [prop["name"]]
+    title = con.execute("SELECT title, subtitle FROM titles WHERE id=?",
+                        (c["title_id"],)).fetchone()
+    if title:
+        words += [title["title"] or "", title["subtitle"] or ""]
+    for pid in script.get("source_passage_ids") or []:
+        row = con.execute("SELECT text FROM passages WHERE id=?",
+                          (pid,)).fetchone()
+        if row:
+            shown.append("[%s] %s" % (pid, row["text"][:700]))
+            words.append(row["text"])
+    for kid in script.get("offered_claim_ids") or []:
+        row = con.execute("SELECT claim, source FROM claims WHERE id=? AND "
+                          "status='verified'", (kid,)).fetchone()
+        if row:
+            shown.append("[claim %s] %s (source: %s)" % (
+                kid, row["claim"], row["source"]))
+            words.append(row["claim"])
+    words += creative.CTAS.get(c["cta_stage"], [])
+    return ("\n".join(shown) or "none on file",
+            title["title"] if title else prop["name"], " ".join(words))
+
+
 def inspect(con, content_id: int) -> dict:
     """Run both layers and move the script to approved or rejected."""
     c = con.execute("SELECT * FROM content WHERE id=?", (content_id,)).fetchone()
@@ -243,20 +318,31 @@ def inspect(con, content_id: int) -> dict:
     script = db.unj(c["script"], {})
     rubric = "\n".join("- %s (%s): 0-%d" % (key, label, top)
                        for key, label, top in config.RUBRIC)
-    prop = con.execute("SELECT name, voice_direction FROM properties WHERE id=?",
+    prop = con.execute("SELECT name, voice_direction, requires_claim_ledger "
+                       "FROM properties WHERE id=?",
                        (c["property_id"],)).fetchone()
+    shown, book, source_words = _source_text(con, c, script, prop)
     user = (
-        "BOOK PROPERTY: %s\nVOICE IT MUST HAVE: %s\nSCRIPT:\n%s\n\n"
-        "Score each part:\n%s\nAlso return `unsupported` (a list of any "
-        "factual statements in the narration that the script gives no source "
-        "for; empty if none) and `notes` (two sentences). JSON only."
-        % (prop["name"], prop["voice_direction"], db.j({
+        "BOOK PROPERTY: %s\nBOOK: %s\nVOICE IT MUST HAVE: %s\n\n"
+        "SOURCE TEXT (what the writer was given; the script may restate any "
+        "of it):\n%s\n\nSCRIPT:\n%s\n\n"
+        "Score each part:\n%s\n"
+        "Also return `unsupported`: a list of {\"quote\": the exact words "
+        "from the script, \"why\": one sentence}. List a line only if it "
+        "states as fact something the SOURCE TEXT does not say: a number, a "
+        "date, a named person or organisation, an event, what the book "
+        "contains, who wrote it or what they have done, an award, a review, "
+        "or a result a reader will get. Do not list an opinion, a question, "
+        "an invitation, a description of a feeling, the call to action, the "
+        "book's title, or any line that restates the SOURCE TEXT. An empty "
+        "list if there are none. And `notes` (two sentences). JSON only."
+        % (prop["name"], book, prop["voice_direction"], shown, db.j({
             k: script.get(k) for k in ("concept", "viewer", "hook",
                                        "first_frame", "beats", "cta",
                                        "caption")}), rubric))
     out, stub = llm.complete_json(roles.system("supervisor"), user,
                                   cfg=config.inspector_llm(), task="inspect",
-                                  temperature=0.1, max_tokens=700)
+                                  temperature=0.1, max_tokens=900)
     parts, score = {}, 0
     for key, _label, top in config.RUBRIC:
         try:
@@ -264,12 +350,26 @@ def inspect(con, content_id: int) -> dict:
         except (TypeError, ValueError):
             parts[key] = 0
         score += parts[key]
-    unsupported = [str(x)[:120] for x in (out.get("unsupported") or [])
-                   if str(x).strip()]
+    found = out.get("unsupported") or []
+    if not isinstance(found, list):
+        found = [found]
+    spoken = " ".join(
+        " ".join(str(b.get(k, "")) for k in ("narration", "on_screen"))
+        for b in script.get("beats") or [] if isinstance(b, dict))
+    spoken += " " + " ".join(str(script.get(k, "")) for k in (
+        "hook", "caption", "cta")) + " " + str(
+            (script.get("first_frame") or {}).get("text", ""))
+    unsupported, aside = weigh_findings(
+        found, spoken, source_words, bool(prop["requires_claim_ledger"]))
     if unsupported:
         checks.append({"name": "inspector found no unsupported statements",
                        "ok": False, "detail": "; ".join(unsupported)})
         failed.append(checks[-1])
+    if aside:
+        # Kept on the record: a finding is never dropped without a trace.
+        checks.append({"name": "inspector findings set aside",
+                       "ok": True, "detail": "restates the source text: "
+                       + "; ".join(aside)})
     parts["notes"] = str(out.get("notes", ""))[:400]
     ok = not failed and score >= config.PUBLISH_THRESHOLD
     reason = ""

@@ -23,7 +23,7 @@ from .jobs import Blocked, Retry
 
 CAPTION_WORDS = 5
 PAD_SEC = 0.25
-NARRATED_FORMATS = ("narrated_story",)
+NARRATED_FORMATS = creative.NARRATED_FORMATS
 IMAGE_TYPES = (".png", ".jpg", ".jpeg", ".webp")
 
 
