@@ -46,8 +46,19 @@ engine first-run
 ```
 
 It can take a while on the local model. If it stops, it says why in plain words. If it ends with
-NO VIDEO YET, every script was rejected by the checks; run it again and it starts a fresh set. To load
-manuscripts and claims, work down the audit until nothing says FAIL:
+NO VIDEO YET, every script was rejected by the checks; run it again and it starts a fresh set.
+
+To watch the videos from your phone, connect the engine to Google Drive. It needs Google Drive
+for desktop on the Mac, signed in. Every finished video is then copied to the folder
+`EAT_ENGINE_EXCHANGE/review/` in your Drive, with a short text card saying what it is and what is
+said in it. The folder is for watching: nothing in it is sent anywhere.
+
+```bash
+engine exchange connect
+engine exchange show
+```
+
+To load manuscripts and claims, work down the audit until nothing says FAIL:
 
 | Audit line | What to do |
 |---|---|
@@ -102,9 +113,9 @@ engine publish receipt --post 12 --id 123456789
 engine publish receipt --post 13 --state failed --note "video rejected: too short"
 ```
 
-For an agent to do step 2 without you, set `EAT_ENGINE_EXCHANGE_DIR` to a folder inside Google
-Drive for desktop. Requests and videos are copied there; receipts and analytics come back the same
-way.
+For an agent to do step 2 without you, run `engine exchange connect` (above). Once the engine is
+live, requests and their videos are copied to `outbox/` in that Drive folder; receipts and
+analytics come back the same way. A rehearsal puts nothing in `outbox/`.
 
 Metricool's free plan allows 20 posts a month, so `EAT_ENGINE_MONTHLY_POST_CAP=20` and the engine
 makes only as many videos as that allowance can carry. Raise the number if you change plans.
@@ -135,6 +146,7 @@ continuing and the case for changing course from the same numbers.
 
 ```bash
 engine first-run
+engine exchange connect
 engine status
 engine doctor
 engine dashboard
@@ -166,6 +178,7 @@ repository is public; manuscripts, sales figures, account ids and keys never ent
 | `reports/` | `dashboard.html`, weekly and monthly reviews |
 | `automation_logs/` | One line per tick: every job, who ran it, how it ended |
 | `system_config/engine.env` | Your settings |
+| `EAT_ENGINE_EXCHANGE/` in Google Drive | Once connected: `review/` holds the newest 30 finished videos to watch; `outbox/`, `receipts/`, `analytics/` and `trends/` are how work crosses to the publishing agent |
 
 ## For developers
 

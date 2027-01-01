@@ -39,6 +39,9 @@ ESCALATE: Never spend, boost or promote. Never publish to YouTube as public. Nev
 [{"topic": "What it is", "source": "Where you saw it", "observed_at": "2026-12-28", "tier": 2}]
 ```
 
+The folder `review/` is not yours. It holds copies for the owner to watch, and a video there is
+not a request: schedule only what is in `outbox/`.
+
 ## What you report
 
 One line per request: scheduled with its id, failed with the reason, or left alone and why. Then

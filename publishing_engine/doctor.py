@@ -122,9 +122,10 @@ def run() -> list:
         out.append(_line(
             "ok" if ex and ex.exists() else "warn", "Exchange folder",
             str(ex) if ex else "not set",
-            "" if ex and ex.exists() else "set EAT_ENGINE_EXCHANGE_DIR to a "
-            "synced folder so an agent with the publishing connection can "
-            "pick up requests and leave receipts"))
+            "" if ex and ex.exists() else "run \"exchange connect\" to use "
+            "a folder in Google Drive: finished videos are then copied "
+            "there to watch, and an agent with the publishing connection "
+            "can pick up requests and leave receipts"))
         waiting = len(list(config.path("publishing_queue").glob("post_*.json")))
         out.append(_line("warn" if waiting else "ok", "Outbox",
                          "%d request(s) waiting for a receipt" % waiting,

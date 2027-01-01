@@ -167,6 +167,12 @@ def h_render_video(con, p):
 def h_quality_control(con, p):
     out = render.quality_control(con, p["content"])
     if out["ready"]:
+        try:
+            out["review_copy"] = exchange.push_review(con, p["content"])
+        except OSError as exc:
+            # A synced folder that is away must not hold up the line.
+            db.log_error(con, "exchange", "review copy of content %s not "
+                         "made: %s" % (p["content"], exc))
         jobs.enqueue(con, "publish", {"content": p["content"]},
                      roles.owner("publish"), "publish:%d" % p["content"])
     return out

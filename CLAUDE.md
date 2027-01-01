@@ -449,7 +449,11 @@ for the agent that holds the publishing connection.
   monthly cap holds output inside the publishing plan's allowance.
 - **The first run is one command.** `first-run` finds the model server when the configured address
   is silent (never Ollama's port), corrects that one line of `engine.env` with a copy kept, runs
-  the work and reports in plain words. It is the only code that edits the operator's settings file.
+  the work and reports in plain words. Only it and `exchange connect` edit the operator's settings
+  file, one line at a time through `firstrun.save_setting`, which keeps a copy of the file as it was.
+- **The review folder is for watching.** With an exchange folder set, every finished video is
+  copied to `review/` in any publish mode (SPEC R22). Nothing reads that folder back, and a rehearsal
+  still puts nothing in `outbox/`. Never treat a file in `review/` as a request.
 - **The repo is public; the engine home is not.** Manuscripts, the database, sales, analytics,
   account and brand ids, and `engine.env` live in `~/EAT_MEDIA_AUTONOMOUS/`.
   `tests/test_catalog.py` scans the package for identifiers and keys.

@@ -10,6 +10,10 @@ an API:
     <exchange>/receipts/   operator writes: what the publishing tool confirmed
     <exchange>/analytics/  operator writes: platform numbers
     <exchange>/trends/     operator writes: trend observations
+    <exchange>/review/     engine writes: every finished video and a card
+                           saying what it is, in any publish mode, so it can
+                           be watched from a phone. Nothing reads this folder
+                           back, and nothing in it is a request to publish.
 
 Set EAT_ENGINE_EXCHANGE_DIR to turn it on. Unset, nothing here runs and the
 local outbox in publishing_queue/ is the only hand-off.
@@ -27,12 +31,46 @@ from pathlib import Path
 
 from . import config, db
 
-DIRS = ("outbox", "receipts", "analytics", "trends")
+DIRS = ("outbox", "receipts", "analytics", "trends", "review")
+REVIEWABLE = ("ready", "queued", "published")
 
 
 def root():
     raw = config.env("EAT_ENGINE_EXCHANGE_DIR")
     return Path(raw).expanduser() if raw else None
+
+
+def drive_roots() -> list:
+    """Every "My Drive" that Google Drive for desktop keeps on this Mac."""
+    found = []
+    for pattern in config.DRIVE_ROOT_PATTERNS:
+        found += sorted(p for p in Path.home().glob(pattern) if p.is_dir())
+    return found
+
+
+def choose(path: str = "") -> dict:
+    """Where the exchange folder should live. Nothing is created or saved
+    here; the answer says what was found and, when it is unambiguous, which
+    folder to use.
+
+    With several Google accounts on the Mac, the one that already holds the
+    exchange folder wins: that is the account the publishing agent created
+    it in.
+    """
+    name = config.EXCHANGE_FOLDER_NAME
+    if path:
+        return {"status": "ok", "folder": str(Path(path).expanduser())}
+    roots = drive_roots()
+    if not roots:
+        return {"status": "no_drive", "roots": []}
+    holding = [r for r in roots if (r / name).is_dir()]
+    if len(holding) == 1:
+        return {"status": "ok", "folder": str(holding[0] / name),
+                "found_existing": True}
+    if len(roots) == 1 and not holding:
+        return {"status": "ok", "folder": str(roots[0] / name),
+                "found_existing": False}
+    return {"status": "choose", "roots": [str(r / name) for r in roots]}
 
 
 def ensure():
@@ -61,6 +99,73 @@ def push_request(request: dict, name: str) -> bool:
     tmp.write_text(db.j(shared), encoding="utf-8")
     tmp.rename(out / name)  # the request appears whole or not at all
     return True
+
+
+def _card(con, c) -> str:
+    """What a finished video is, in plain text a phone can open."""
+    from . import publish  # late: publish imports this module
+    script = db.unj(c["script"], {})
+    prop = con.execute("SELECT name FROM properties WHERE id=?",
+                       (c["property_id"],)).fetchone()
+    said = [" ".join(str(b.get("narration", "")).split())
+            for b in script.get("beats", []) if isinstance(b, dict)]
+    lines = [
+        "%s, video %d" % (prop["name"] if prop else c["property_id"], c["id"]),
+        "Score: %s of 100 (%d to pass)" % (c["score"], config.PUBLISH_THRESHOLD),
+        "Length slot: %s seconds" % c["length_bucket"],
+    ]
+    if c["stub"]:
+        lines.append("SAMPLE: written by the test model. It cannot be "
+                     "published.")
+    lines += ["", "WHAT IS SAID", ""] + [s for s in said if s]
+    lines += ["", "CAPTION", "", publish.caption_for(
+        con, c, publish.networks()[0])]
+    lines += ["", "This folder is for watching. Nothing here is sent "
+              "anywhere, and deleting a file here changes nothing."]
+    return "\n".join(lines) + "\n"
+
+
+def push_review(con, content_id: int) -> bool:
+    """Copy one finished video and its card to the review folder, then keep
+    only the newest config.REVIEW_KEEP. True when a copy was made."""
+    base = ensure()
+    if base is None:
+        return False
+    c = con.execute("SELECT * FROM content WHERE id=?",
+                    (content_id,)).fetchone()
+    if c is None or not c["video_path"]:
+        return False
+    video = Path(c["video_path"])
+    if not video.is_file():
+        return False
+    out = base / "review"
+    stem = "content_%05d" % content_id
+    target = out / (stem + video.suffix)
+    tmp = out / (stem + video.suffix + ".part")
+    shutil.copyfile(video, tmp)
+    tmp.replace(target)  # the video appears whole or not at all
+    (out / (stem + ".txt")).write_text(_card(con, c), encoding="utf-8")
+    videos = sorted(p for p in out.glob("content_*")
+                    if p.suffix not in (".txt", ".part"))
+    for old in videos[:-config.REVIEW_KEEP]:
+        for f in (old, old.with_suffix(".txt")):
+            try:
+                f.unlink()
+            except OSError:
+                pass
+    return True
+
+
+def catch_up(con) -> int:
+    """Put the newest finished videos in the review folder: what the engine
+    made before the folder was connected."""
+    if ensure() is None:
+        return 0
+    rows = con.execute(
+        "SELECT id FROM content WHERE state IN (%s) AND video_path != '' "
+        "ORDER BY id DESC LIMIT ?" % ",".join("?" * len(REVIEWABLE)),
+        REVIEWABLE + (config.REVIEW_KEEP,)).fetchall()
+    return sum(1 for r in reversed(rows) if push_review(con, r["id"]))
 
 
 def clear(post_id: int) -> None:
