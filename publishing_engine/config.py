@@ -168,6 +168,17 @@ MODEL_PORT_CANDIDATES = (8080, 8000, 8081, 8082, 1234, 9000, 10240)
 MODEL_PORTS_NEVER = (11434,)
 MODEL_PROBE_TIMEOUT_SEC = 3
 
+# RESOLUTION (SPEC R22): the name of the exchange folder inside a synced
+# drive, and where Google Drive for desktop keeps "My Drive" on a Mac.
+EXCHANGE_FOLDER_NAME = "EAT_ENGINE_EXCHANGE"
+# RESOLUTION (SPEC R22): how many finished videos the review folder keeps.
+# The originals stay in rendered_videos/; this only bounds the synced copy.
+REVIEW_KEEP = 30
+DRIVE_ROOT_PATTERNS = (
+    "Library/CloudStorage/GoogleDrive-*/My Drive",
+    "Google Drive/My Drive",
+)
+
 # Recurring work: name -> minimum minutes between runs.
 CADENCE_MIN = {
     "trend_scan": 6 * 60,

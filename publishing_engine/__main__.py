@@ -15,8 +15,8 @@ import sys
 from pathlib import Path
 
 from . import (__version__, catalog, commerce, config, dashboard, db, doctor,
-               firstrun, intelligence, jobs, learn, measure, orchestrator,
-               publish, roles, sources)
+               exchange, firstrun, intelligence, jobs, learn, measure,
+               orchestrator, publish, roles, sources)
 
 
 def _print(obj) -> None:
@@ -52,6 +52,60 @@ def cmd_first_run(a):
     else:
         print(firstrun.render_text(out))
     return 0 if out["status"] == "video" else 1
+
+
+def cmd_exchange(a):
+    if a.action == "show":
+        base = exchange.root()
+        if base is None:
+            print("No exchange folder is set. Finished videos are in %s.\n"
+                  "To watch them from your phone: exchange connect"
+                  % config.path("rendered_videos"))
+            return 1
+        print("Exchange folder: %s" % base)
+        for d in exchange.DIRS:
+            n = len([p for p in (base / d).glob("*") if p.is_file()]) \
+                if (base / d).is_dir() else 0
+            print("  %-10s %d file(s)" % (d, n))
+        return 0
+    found = exchange.choose(a.path or "")
+    if found["status"] == "no_drive":
+        print("Google Drive for desktop was not found on this Mac.\n"
+              "  Install it from Google (it is free), sign in, and run this "
+              "again.\n  Or name any synced folder yourself:\n"
+              "    exchange connect \"/path/to/a/synced/folder\"\n"
+              "Nothing was changed.")
+        return 1
+    if found["status"] == "choose":
+        print("More than one Google account is on this Mac. Run this again "
+              "with the one to use:")
+        for r in found["roots"]:
+            print('    exchange connect "%s"' % r)
+        print("Nothing was changed.")
+        return 1
+    copy = firstrun.save_setting("EAT_ENGINE_EXCHANGE_DIR", found["folder"])
+    exchange.ensure()
+    shown = exchange.catch_up(db.open_db())
+    print("Exchange folder: %s%s" % (
+        found["folder"], " (it was already there)"
+        if found.get("found_existing") else ""))
+    if copy:
+        print("Saved in %s (a copy from before the engine's first change "
+              "to it is kept at %s)" % (firstrun.settings_file(), copy))
+    else:
+        print("Not saved: there is no settings file at %s, so this holds "
+              "for this run only. Run install.sh first."
+              % firstrun.settings_file())
+    print("Finished videos copied to review/ there: %d. Each new one is "
+          "added as it is made, so you can watch them from your phone."
+          % shown)
+    print("Once the engine is live, a video it hands over is copied to "
+          "outbox/ there, and receipts, analytics and trends left there are "
+          "read on each tick.\nPublish mode: %s. %s" % (
+              config.publish_mode(),
+              "Nothing is handed over until you set it to live."
+              if config.publish_mode() != "live" else ""))
+    return 0
 
 
 def cmd_tick(a):
@@ -249,6 +303,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-open", action="store_true",
                     help="do not open the videos folder")
     sp.add_argument("--json", action="store_true")
+    sp = add("exchange", cmd_exchange,
+             "connect or show the folder shared with the publishing agent")
+    sp.add_argument("action", choices=["connect", "show"])
+    sp.add_argument("path", nargs="?")
     sp = add("tick", cmd_tick, "run queued work once (the scheduler calls this)")
     sp.add_argument("--max-jobs", type=int)
     sp.add_argument("--budget", type=int, help="seconds")

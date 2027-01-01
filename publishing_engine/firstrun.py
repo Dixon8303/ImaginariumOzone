@@ -101,7 +101,9 @@ def save_setting(name: str, value: str) -> str:
     if not backup.exists():
         shutil.copy2(path, backup)
     lines = path.read_text("utf-8").splitlines()
-    new = "%s=%s" % (name, value)
+    # The file is read by the shell, so a value with a space needs quotes.
+    shown = '"%s"' % value if any(ch.isspace() for ch in value) else value
+    new = "%s=%s" % (name, shown)
     for i, line in enumerate(lines):
         if line.startswith(name + "="):
             lines[i] = new
