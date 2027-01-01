@@ -170,6 +170,13 @@ MODEL_PROBE_TIMEOUT_SEC = 3
 
 # RESOLUTION (SPEC R22): the name of the exchange folder inside a synced
 # drive, and where Google Drive for desktop keeps "My Drive" on a Mac.
+# RESOLUTION (SPEC R23): the line a voice must say before it is saved, and
+# how far from WORDS_PER_SECOND its pace may be before the test says so.
+# The line is about the test itself, so it quotes no book.
+NARRATOR_TEST_LINE = ("This is a test of the narration voice. If this "
+                      "sounds right, the engine is ready to use it.")
+NARRATOR_PACE_TOLERANCE = 0.2
+
 EXCHANGE_FOLDER_NAME = "EAT_ENGINE_EXCHANGE"
 # RESOLUTION (SPEC R22): how many finished videos the review folder keeps.
 # The originals stay in rendered_videos/; this only bounds the synced copy.
@@ -310,6 +317,12 @@ def voice_cmd() -> str:
     fails quality control for any format that needs a voice).
     """
     return env("EAT_VOICE_CMD")
+
+
+def voice_name() -> str:
+    """ENV: what fills {voice} in the voice command, for a tool that takes
+    the name or id of a voice. Empty when the command needs none."""
+    return env("EAT_VOICE_NAME")
 
 
 def media_upload_cmd() -> str:

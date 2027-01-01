@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import plistlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -101,9 +102,8 @@ def save_setting(name: str, value: str) -> str:
     if not backup.exists():
         shutil.copy2(path, backup)
     lines = path.read_text("utf-8").splitlines()
-    # The file is read by the shell, so a value with a space needs quotes.
-    shown = '"%s"' % value if any(ch.isspace() for ch in value) else value
-    new = "%s=%s" % (name, shown)
+    # The file is read by the shell: quote anything it would not take as is.
+    new = "%s=%s" % (name, shlex.quote(value))
     for i, line in enumerate(lines):
         if line.startswith(name + "="):
             lines[i] = new

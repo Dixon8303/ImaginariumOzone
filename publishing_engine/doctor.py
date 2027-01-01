@@ -81,7 +81,7 @@ def run() -> list:
         "macOS say" if shutil.which("say") else "")
     out.append(_line("ok" if config.voice_cmd() else ("warn" if voice else "fail"),
                      "Narration voice", voice or "none",
-                     "set EAT_VOICE_CMD to the VoiceStudio command; without a "
+                     "set your own voice with \"narrator set\"; without a "
                      "voice, narrated videos fail quality control"))
     if comfy.enabled():
         alive = comfy.alive()

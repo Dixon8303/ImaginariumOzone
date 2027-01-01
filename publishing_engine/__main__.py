@@ -11,12 +11,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
 from . import (__version__, catalog, commerce, config, dashboard, db, doctor,
                exchange, firstrun, intelligence, jobs, learn, measure,
-               orchestrator, publish, roles, sources)
+               narrator, orchestrator, publish, roles, sources)
 
 
 def _print(obj) -> None:
@@ -52,6 +53,78 @@ def cmd_first_run(a):
     else:
         print(firstrun.render_text(out))
     return 0 if out["status"] == "video" else 1
+
+
+def _say_voice(d) -> str:
+    if d["source"] == "command":
+        return "your voice command%s" % (
+            " (voice: %s)" % d["voice"] if d["voice"] else "")
+    if d["source"] == "say":
+        return "the Mac's built-in voice (no voice command is set)"
+    return "none"
+
+
+def _print_voice_test(out, opened=True) -> None:
+    if not out["ok"]:
+        print("THE VOICE DID NOT SPEAK.\n  %s" % out["error"])
+        return
+    print("The voice spoke: %.1f seconds for %d words (%.2f words a second)."
+          % (out["seconds"], out["words"], out["words_per_second"]))
+    print("  Listen: %s" % out["file"])
+    if out.get("pace_off"):
+        print("  Its pace is more than %d%% from the %.1f words a second "
+              "scripts are sized for, so videos may miss their length slot. "
+              "Report this figure so script sizing can be matched to the "
+              "voice."
+              % (config.NARRATOR_PACE_TOLERANCE * 100,
+                 config.WORDS_PER_SECOND))
+    if opened and sys.platform == "darwin":
+        subprocess.run(["open", out["file"]], check=False)
+
+
+def cmd_narrator(a):
+    if a.action == "show":
+        d = narrator.describe()
+        print("Narration voice: %s" % _say_voice(d))
+        if d["command"]:
+            print("  Command: %s" % d["command"])
+        return 0
+    if a.action == "test":
+        out = narrator.test()
+        print("Narration voice: %s" % _say_voice(out))
+        _print_voice_test(out, not a.no_open)
+        return 0 if out["ok"] else 1
+    if a.action == "set":
+        if not a.command:
+            print('Give the command in quotes, with {text_file} and '
+                  '{out_file} in it:\n    narrator set "<your voice tool> '
+                  '... {text_file} ... {out_file}"')
+            return 1
+        out = narrator.set_command(a.command, a.voice)
+        if not out["saved"]:
+            print("NOT SAVED. %s\nNothing was changed."
+                  % out.get("error", ""))
+            return 1
+        _print_voice_test(out, not a.no_open)
+        if out["backup"]:
+            print("Saved in %s" % firstrun.settings_file())
+        else:
+            print("Not saved: there is no settings file at %s, so this "
+                  "holds for this run only. Run install.sh first."
+                  % firstrun.settings_file())
+        print("New videos are narrated with it. To re-voice the ones already "
+              "finished:  narrator redo")
+        return 0
+    con = db.open_db()
+    out = narrator.redo(con)
+    print("Queued for a new render in the current voice: %d video(s)%s"
+          % (len(out["queued"]), " (%s)" % ", ".join(
+              "content %d" % i for i in out["queued"]) if out["queued"] else ""))
+    for row in out["left"]:
+        print("  Left alone: content %d, %s" % (row["content"], row["why"]))
+    if out["queued"]:
+        print("They are rendered on the next tick, or now with:  first-run")
+    return 0
 
 
 def cmd_exchange(a):
@@ -303,6 +376,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-open", action="store_true",
                     help="do not open the videos folder")
     sp.add_argument("--json", action="store_true")
+    sp = add("narrator", cmd_narrator,
+             "show, test or set the narration voice; re-voice finished videos")
+    sp.add_argument("action", choices=["show", "test", "set", "redo"])
+    sp.add_argument("command", nargs="?")
+    sp.add_argument("--voice", default=None,
+                    help="what fills {voice} in the command")
+    sp.add_argument("--no-open", action="store_true")
     sp = add("exchange", cmd_exchange,
              "connect or show the folder shared with the publishing agent")
     sp.add_argument("action", choices=["connect", "show"])

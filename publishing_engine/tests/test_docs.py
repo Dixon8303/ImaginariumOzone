@@ -67,6 +67,7 @@ def test_the_documents_quote_the_real_numbers():
     assert "default 20" in spec and "CAP=20" in readme
     assert "needs %d measured videos" % config.MIN_POSTS_PER_ARM in spec
     assert "four attempts" in spec and config.JOB_MAX_ATTEMPTS == 4
+    assert "more than %d%% from" % (config.NARRATOR_PACE_TOLERANCE * 100) in spec
     assert "newest %d" % config.REVIEW_KEEP in spec
     assert "newest %d" % config.REVIEW_KEEP in readme
 

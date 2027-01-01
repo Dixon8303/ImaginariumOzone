@@ -190,8 +190,10 @@ def speak(text: str, out_wav: Path, voice: str = "") -> bool:
     txt.write_text(text, encoding="utf-8")
     template = config.voice_cmd()
     if template:
+        # Paths are quoted by the template's author; the engine home may sit
+        # on a volume with a space in its name.
         cmd = template.format(text_file=str(txt), out_file=str(out_wav),
-                              voice=voice)
+                              voice=voice or config.voice_name())
         res = subprocess.run(cmd, shell=True, capture_output=True, text=True,
                              timeout=600)
         if res.returncode or not out_wav.exists():
