@@ -429,3 +429,19 @@ def test_account_number_in_any_string_is_redacted():
     blob = repr(out)
     assert "PA123SECRET" not in blob and "PAZZ99XX88" not in blob
     assert out["cash"][0]["description"].endswith("by [account]")
+
+
+def test_exit_per_strategy_judges_only_the_adverse_side_of_the_stop():
+    """A stop exit the bot sent is No only when it filled more than half the
+    planned risk BEYOND the stop; a fill well short of the stop is Partial."""
+    def answer(direction, avg_in, stop, avg_out):
+        t = {"id": "T", "symbol": "XYZ", "dir": direction, "closed": True,
+             "legs": [({"order_id": "o1"}, None, "Entry"), ({"order_id": "o2"}, None, "Exit")]}
+        s = {"avg_in": avg_in, "avg_out": avg_out}
+        return jr.compliance_row(t, stop, None, "Stop hit", {}, s)[8]
+
+    assert answer(1, 100, 98, 96.9) == "No"          # long, 0.55R past the stop
+    assert answer(1, 100, 98, 97.2) == "Partial"     # long, 0.4R past the stop
+    assert answer(1, 100, 98, 99.5) == "Partial"     # long, out 0.75R short of the stop
+    assert answer(-1, 100, 102, 103.2) == "No"       # short, 0.6R past the stop
+    assert answer(-1, 100, 102, 100.5) == "Partial"  # short, out well before the stop

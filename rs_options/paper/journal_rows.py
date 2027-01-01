@@ -377,9 +377,12 @@ def compliance_row(t: dict, stop, target, reason: str, oidx: dict, s: dict) -> l
         if exit_role in ("stop_leg", "target_leg", "oco_target"):
             row[8] = "Yes"                               # the broker's own leg closed it
         elif reason == "Stop hit" and stop:
+            # A stop exit the bot sent itself: No when it filled more than
+            # half the planned risk BEYOND the stop (the adverse side); a
+            # fill at, short of, or only a little past the stop is Partial.
             risk = abs(float(s["avg_in"]) - stop)
-            slip = abs(float(s["avg_out"]) - stop)
-            row[8] = "No" if risk and slip > 0.5 * risk else "Partial"
+            beyond = t["dir"] * (stop - float(s["avg_out"]))
+            row[8] = "No" if risk and beyond > 0.5 * risk else "Partial"
     row[26] = ("Auto-filled from the Alpaca record: stop set, target set and, where the "
                "fills prove it, whether the exit followed the plan. Other answers are yours.")
     return row
