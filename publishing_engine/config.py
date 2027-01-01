@@ -177,6 +177,16 @@ NARRATOR_TEST_LINE = ("This is a test of the narration voice. If this "
                       "sounds right, the engine is ready to use it.")
 NARRATOR_PACE_TOLERANCE = 0.2
 
+# RESOLUTION (SPEC R24): VoiceStudio. The address is the app's documented
+# default; the waits are how long a closed app and a cold model may take.
+VOICESTUDIO_DEFAULT_URL = "http://127.0.0.1:3900"
+VOICESTUDIO_DEFAULT_MODEL = "tts-1"
+VOICESTUDIO_OUTPUT_FORMAT = "wav"
+VOICESTUDIO_PROBE_TIMEOUT_SEC = 4
+VOICESTUDIO_START_WAIT_SEC = 90
+VOICE_TIMEOUT_SEC = 600
+VOICE_SPEED_RANGE = (0.5, 2.0)
+
 EXCHANGE_FOLDER_NAME = "EAT_ENGINE_EXCHANGE"
 # RESOLUTION (SPEC R22): how many finished videos the review folder keeps.
 # The originals stay in rendered_videos/; this only bounds the synced copy.
@@ -317,6 +327,49 @@ def voice_cmd() -> str:
     fails quality control for any format that needs a voice).
     """
     return env("EAT_VOICE_CMD")
+
+
+def voice_provider() -> str:
+    """ENV: how narration is made. "voicestudio": the VoiceStudio app's local
+    API. "command": the EAT_VOICE_CMD template. Unset: the template when one
+    is set, else the Mac's built-in voice."""
+    raw = env("EAT_VOICE_PROVIDER").lower()
+    if raw in ("voicestudio", "command"):
+        return raw
+    return "command" if voice_cmd() else ""
+
+
+def voice_speed() -> float:
+    """ENV: a speaking-speed factor passed to VoiceStudio (1.0 is the voice's
+    own pace). 0 when unset or unreadable: nothing is passed."""
+    try:
+        v = float(env("EAT_VOICE_SPEED") or 0)
+    except ValueError:
+        return 0.0
+    return v if VOICE_SPEED_RANGE[0] <= v <= VOICE_SPEED_RANGE[1] else 0.0
+
+
+def voicestudio_url() -> str:
+    return env("EAT_VOICESTUDIO_URL", VOICESTUDIO_DEFAULT_URL)
+
+
+def voicestudio_model() -> str:
+    """ENV: the speech model named to VoiceStudio. The default is the name
+    its API maps to whichever engine is active in the app."""
+    return env("EAT_VOICESTUDIO_MODEL", VOICESTUDIO_DEFAULT_MODEL)
+
+
+def voicestudio_app() -> str:
+    return env("EAT_VOICESTUDIO_APP", "VoiceStudio")
+
+
+def voicestudio_data_dir() -> str:
+    return env("EAT_VOICESTUDIO_DATA_DIR") or str(
+        Path.home() / "Library" / "Application Support" / "VoiceStudio")
+
+
+def voicestudio_autostart() -> bool:
+    return env("EAT_VOICESTUDIO_AUTOSTART", "1") not in ("0", "no", "off")
 
 
 def voice_name() -> str:

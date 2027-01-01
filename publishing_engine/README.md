@@ -58,17 +58,31 @@ engine exchange connect
 engine exchange show
 ```
 
-To narrate in your own voice, give the engine the command that makes your voice tool speak. The
+To narrate in your own voice from the VoiceStudio app, run one command. The engine finds the app on
+this Mac, picks your saved voice, says one test line and saves the choice only if audio comes back.
+With more than one saved voice it lists them and asks you to name one. Then re-voice the videos
+already finished; one that was handed over for publishing is left alone.
+
+```bash
+engine narrator use voicestudio
+engine narrator use voicestudio --voice "your voice name"
+engine narrator voices
+engine narrator redo
+```
+
+VoiceStudio has to be installed and your voice saved in it. The engine opens the app when it is
+closed. If the app cannot be reached, the video waits and the audit says why; it is never narrated
+in another voice instead. Only a VoiceStudio on this Mac is used, so a script never leaves it.
+
+For any other voice tool, give the engine the command that makes it speak. The
 command must contain `{text_file}` (the words to say) and `{out_file}` (where the audio goes);
 `{voice}` is there for a tool that takes a voice by name. The engine says one test line with it
-and saves the command only if audio comes back, so a wrong command changes nothing. Then re-voice
-the videos already finished; one that was handed over for publishing is left alone.
+and saves the command only if audio comes back, so a wrong command changes nothing.
 
 ```bash
 engine narrator show
 engine narrator set "/path/to/your/voice/tool --text-file {text_file} --out {out_file} --voice {voice}" --voice "your voice name"
 engine narrator test
-engine narrator redo
 ```
 
 A cloned voice is still a synthetic voice, so these videos keep the platform's AI-content label.
@@ -78,7 +92,7 @@ To load manuscripts and claims, work down the audit until nothing says FAIL:
 | Audit line | What to do |
 |---|---|
 | Language model | Open `~/EAT_MEDIA_AUTONOMOUS/system_config/engine.env` and set `EAT_LLM_BASE_URL` to the address of your MLX server, ending in `/v1` |
-| Narration voice | Run `engine narrator set` with your voice tool's command (above). Without it the Mac's built-in voice is used |
+| Narration voice | Run `engine narrator use voicestudio`, or `engine narrator set` with another tool's command (above). Without either the Mac's built-in voice is used |
 | Property: ... manuscript not loaded | Copy each manuscript (`.docx`, `.txt` or `.md`) into `~/EAT_MEDIA_AUTONOMOUS/manuscripts/<property>/`, then run the two commands below |
 | Property: Black Genius Files, claim ledger empty | Fill in a copy of `publishing_engine/templates/claims.csv` and import it |
 

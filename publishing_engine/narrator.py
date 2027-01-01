@@ -22,13 +22,16 @@ import time
 from . import config, creative, db, jobs, render, roles
 
 REQUIRED = ("{text_file}", "{out_file}")
+SETTINGS = ("EAT_VOICE_CMD", "EAT_VOICE_NAME", "EAT_VOICE_PROVIDER")
 # Finished, and not yet handed to anyone: safe to render again.
 REDOABLE = ("ready", "queued")
 
 
 def describe() -> dict:
     template = config.voice_cmd()
-    if template:
+    if config.voice_provider() == "voicestudio":
+        source = "voicestudio"
+    elif template:
         source = "command"
     elif shutil.which("say"):
         source = "say"
@@ -69,7 +72,7 @@ def test() -> dict:
         wav.unlink()
     try:
         spoke = render.speak(config.NARRATOR_TEST_LINE, wav)
-    except jobs.Retry as exc:
+    except (jobs.Retry, jobs.Blocked) as exc:
         out["error"] = str(exc)
         return out
     except Exception as exc:  # a broken template, a timeout, a missing tool
@@ -97,8 +100,9 @@ def set_command(template: str, voice: str = None) -> dict:
     problem = check_template(template)
     if problem:
         return {"ok": False, "saved": False, "error": problem}
-    before = {k: os.environ.get(k) for k in ("EAT_VOICE_CMD", "EAT_VOICE_NAME")}
+    before = {k: os.environ.get(k) for k in SETTINGS}
     os.environ["EAT_VOICE_CMD"] = template
+    os.environ["EAT_VOICE_PROVIDER"] = "command"
     if voice is not None:
         os.environ["EAT_VOICE_NAME"] = voice
     out = test()
@@ -111,8 +115,43 @@ def set_command(template: str, voice: str = None) -> dict:
         out["saved"] = False
         return out
     out["backup"] = firstrun.save_setting("EAT_VOICE_CMD", template)
+    firstrun.save_setting("EAT_VOICE_PROVIDER", "command")
     if voice is not None:
         firstrun.save_setting("EAT_VOICE_NAME", voice)
+    out["saved"] = True
+    return out
+
+
+def use_voicestudio(wanted: str = "") -> dict:
+    """Point the engine at a cloned voice in VoiceStudio: find the app, pick
+    the voice, say the test line, and save only if it spoke."""
+    from . import firstrun, voicestudio  # late: firstrun imports the orchestrator
+    try:
+        url = voicestudio.ready()
+        picked = voicestudio.choose(wanted, url)
+    except (jobs.Blocked, OSError, ValueError) as exc:
+        return {"ok": False, "saved": False, "status": "unreachable",
+                "error": str(exc), "clones": []}
+    if picked["status"] != "ok":
+        return {"ok": False, "saved": False, "status": picked["status"],
+                "error": "", "clones": picked["clones"], "url": url}
+    voice = picked["voice"]
+    before = {k: os.environ.get(k) for k in SETTINGS}
+    os.environ["EAT_VOICE_PROVIDER"] = "voicestudio"
+    os.environ["EAT_VOICE_NAME"] = voice["id"]
+    out = test()
+    out.update({"status": "ok" if out["ok"] else "silent",
+                "picked": voice, "clones": picked["clones"], "url": url})
+    if not out["ok"]:
+        for k, v in before.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        out["saved"] = False
+        return out
+    out["backup"] = firstrun.save_setting("EAT_VOICE_PROVIDER", "voicestudio")
+    firstrun.save_setting("EAT_VOICE_NAME", voice["id"])
     out["saved"] = True
     return out
 
