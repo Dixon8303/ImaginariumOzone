@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-01T06:35:15Z",
+  "last_synced": "2027-01-01T10:35:18Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2344,6 +2344,76 @@
       "updated_at": "2026-11-17T14:36:35Z"
     },
     {
+      "id": "EP56",
+      "number": 56,
+      "topic": "Unreleased episode",
+      "status": "running",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "done"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "done"
+        },
+        {
+          "name": "research",
+          "status": "done"
+        },
+        {
+          "name": "outline",
+          "status": "done"
+        },
+        {
+          "name": "script",
+          "status": "running"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "pending"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "running"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-01T10:35:17Z"
+    },
+    {
       "id": "EP57",
       "number": 57,
       "topic": "Unreleased episode",
@@ -2490,7 +2560,7 @@
       "id": "EP59",
       "number": 59,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "halted",
       "stages": [
         {
           "name": "batch_primer",
@@ -2522,15 +2592,15 @@
         },
         {
           "name": "ken_burns",
-          "status": "done"
+          "status": "halted"
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -2554,7 +2624,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-23T09:05:11Z"
+      "updated_at": "2027-01-01T10:35:17Z"
     },
     {
       "id": "EP60",
@@ -3931,7 +4001,7 @@
         },
         {
           "name": "script",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "storyboard",
@@ -3943,7 +4013,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "running"
+          "status": "halted"
         },
         {
           "name": "voice_ssml",
@@ -3975,7 +4045,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T01:05:20Z"
+      "updated_at": "2027-01-01T10:35:17Z"
     },
     {
       "id": "EP82",
