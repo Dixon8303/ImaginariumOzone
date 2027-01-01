@@ -449,8 +449,8 @@ for the agent that holds the publishing connection.
   monthly cap holds output inside the publishing plan's allowance.
 - **The first run is one command.** `first-run` finds the model server when the configured address
   is silent (never Ollama's port), corrects that one line of `engine.env` with a copy kept, runs
-  the work and reports in plain words. Only it, `exchange connect`, `narrator set` and
-  `narrator use` edit the operator's settings file, one line at a time through `firstrun.save_setting`, which keeps a copy
+  the work and reports in plain words. Only it, `exchange connect`, `narrator set`,
+  `narrator use` and `narrator tune` edit the operator's settings file, one line at a time through `firstrun.save_setting`, which keeps a copy
   of the file as it was.
 - **The voice is the operator's tool.** The engine calls it through one template (`EAT_VOICE_CMD`)
   and saves a command only after it has spoken a test line (SPEC R23). `narrator redo` re-renders a
@@ -460,7 +460,8 @@ for the agent that holds the publishing connection.
   asks the app on this Mac, over its local speech API, for each line in a voice the operator saved
   there (SPEC R24). Keep it to a loopback address, keep the check that the saved voice is still
   listed before every line, and never fall back to another voice when the app is silent: the render
-  waits and says why.
+  waits and says why. `narrator tune` saves a speed only after measuring that it brings the voice to
+  the pace scripts are sized for (SPEC R25); do not save one on arithmetic alone.
 - **The review folder is for watching.** With an exchange folder set, every finished video is
   copied to `review/` in any publish mode (SPEC R22). Nothing reads that folder back, and a rehearsal
   still puts nothing in `outbox/`. Never treat a file in `review/` as a request.

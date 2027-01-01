@@ -70,6 +70,10 @@ def test_the_documents_quote_the_real_numbers():
     assert "more than %d%% from" % (config.NARRATOR_PACE_TOLERANCE * 100) in spec
     assert "waits up to %d seconds" % config.VOICESTUDIO_START_WAIT_SEC in spec
     assert config.VOICESTUDIO_DEFAULT_URL in spec
+    assert "at most %d times" % config.NARRATOR_TUNE_ROUNDS in spec
+    assert "within %d%% of the target" % (
+        config.NARRATOR_TUNE_TOLERANCE * 100) in spec
+    assert "between %.1f and %.1f" % config.VOICE_SPEED_RANGE in spec
     assert "newest %d" % config.REVIEW_KEEP in spec
     assert "newest %d" % config.REVIEW_KEEP in readme
 

@@ -7,8 +7,8 @@ import sys
 
 import pytest
 
-from publishing_engine import (__main__ as cli, config, firstrun, narrator,
-                               orchestrator, render)
+from publishing_engine import (__main__ as cli, config, creative, firstrun,
+                               narrator, orchestrator, render)
 
 from .test_pipeline import _run
 
@@ -145,3 +145,19 @@ def test_redo_leaves_a_video_that_was_handed_over(con, claims, model, voice,
     assert not out["queued"] and out["left"][0]["content"] == c["id"]
     assert con.execute("SELECT state FROM content").fetchone()["state"] == "queued"
     assert cli.main(["narrator", "redo"]) == 0
+
+
+def test_a_video_stopped_at_the_render_checks_can_be_redone(
+        con, claims, model, voice, monkeypatch):
+    monkeypatch.setenv("EAT_ENGINE_DAILY_TARGET", "1")
+    _run()
+    c = con.execute("SELECT * FROM content").fetchone()
+    # As after a re-render in a voice at the wrong pace: the length check
+    # failed, and the video is no longer "ready".
+    creative.set_state(con, c["id"], "render_failed", "duration in bucket")
+    out = narrator.redo(con)
+    assert out["queued"] == [c["id"]] and not out["left"]
+    _run()
+    assert con.execute("SELECT state FROM content").fetchone()["state"] == \
+        "queued"
+    assert con.execute("SELECT COUNT(*) n FROM posts").fetchone()["n"] == 1

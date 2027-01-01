@@ -67,8 +67,15 @@ already finished; one that was handed over for publishing is left alone.
 engine narrator use voicestudio
 engine narrator use voicestudio --voice "your voice name"
 engine narrator voices
+engine narrator tune
 engine narrator redo
 ```
+
+Scripts are sized for a voice that speaks 2.5 words a second. If your voice is faster or slower, the
+engine matches it in the same step: it reads a short passage, measures the pace, changes
+VoiceStudio's speed for your voice and measures again, and saves a speed only when the pace is
+right. `engine narrator tune` does that by itself at any time. `engine narrator redo` also picks up
+a video whose last render failed its checks.
 
 VoiceStudio has to be installed and your voice saved in it. The engine opens the app when it is
 closed. If the app cannot be reached, the video waits and the audit says why; it is never narrated

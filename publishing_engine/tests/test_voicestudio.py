@@ -23,8 +23,8 @@ CLONE = {"voice_id": "vp_7c1", "name": "D Antione", "type": "profile"}
 STOCK = {"voice_id": "alloy", "name": "Alloy", "type": "openai_alias"}
 
 
-def _wav(words: int) -> bytes:
-    rate, seconds = 44100, max(1.0, words / 2.5)
+def _wav(words: int, pace: float = 2.5) -> bytes:
+    rate, seconds = 44100, max(1.0, words / pace)
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)
@@ -67,7 +67,12 @@ class _Studio(BaseHTTPRequestHandler):
                 "message": "no such model"}}).encode(), "application/json")
         # Like some versions of the app: an unknown voice is spoken anyway,
         # in a stock voice. The engine must not rely on a refusal here.
-        self._send(200, _wav(len(body.get("input", "").split())), "audio/wav")
+        # Speed is the engine's own: here it bends a little, as a real one
+        # may, so one step from a ratio does not land exactly.
+        pace = self.server.base_wps * float(body.get("speed", 1.0)) ** \
+            self.server.bend
+        self._send(200, _wav(len(body.get("input", "").split()), pace),
+                   "audio/wav")
 
 
 def _free_port() -> int:
@@ -82,6 +87,7 @@ def _free_port() -> int:
 def studio(home, tmp_path, monkeypatch):
     server = HTTPServer(("127.0.0.1", 0), _Studio)
     server.voices, server.seen, server.refuse = [STOCK, CLONE], [], 0
+    server.base_wps, server.bend = 2.5, 1.0
     threading.Thread(target=server.serve_forever, daemon=True).start()
     monkeypatch.setenv("EAT_VOICESTUDIO_URL",
                        "http://127.0.0.1:%d" % server.server_port)
@@ -288,3 +294,75 @@ def test_the_voices_command_lists_what_the_app_has(studio, capsys):
     assert cli.main(["narrator", "voices"]) == 0
     said = capsys.readouterr().out
     assert "yours    D Antione" in said and "stock    Alloy" in said
+
+
+def _speeds(server):
+    return [b.get("speed") for _, b in _posts(server)
+            if b["input"] == config.NARRATOR_PACE_PASSAGE]
+
+
+@needs_ffmpeg
+def test_a_fast_voice_is_slowed_until_its_measured_pace_matches(
+        studio, capsys, monkeypatch):
+    settings = _settings()
+    studio.base_wps, studio.bend = 4.45, 0.8
+    monkeypatch.setenv("EAT_VOICE_PROVIDER", "voicestudio")
+    monkeypatch.setenv("EAT_VOICE_NAME", "vp_7c1")
+    assert cli.main(["narrator", "tune", "--no-open"]) == 0
+    said = capsys.readouterr().out
+    speeds = _speeds(studio)
+    assert speeds[0] == 1.0 and len(speeds) >= 2 and speeds[-1] < 0.6
+    assert "speed 1.00: 4.4" in said and "Saved speed %.2f" % speeds[-1] in said
+    read = subprocess.run(
+        ["bash", "-c", '. "$0"; printf "%s" "$EAT_VOICE_SPEED"',
+         str(settings)], capture_output=True, text=True).stdout
+    assert read == "%.2f" % speeds[-1]
+    # The saved speed is what a render now asks for, and the pace is right.
+    out = narrator.test()
+    assert not out["pace_off"]
+    assert _posts(studio)[-1][1]["speed"] == speeds[-1]
+
+
+@needs_ffmpeg
+def test_a_voice_already_at_pace_is_left_alone(studio, capsys, monkeypatch):
+    settings = _settings()
+    before = settings.read_text()
+    monkeypatch.setenv("EAT_VOICE_PROVIDER", "voicestudio")
+    monkeypatch.setenv("EAT_VOICE_NAME", "vp_7c1")
+    assert cli.main(["narrator", "tune", "--no-open"]) == 0
+    assert "already speaks at that pace" in capsys.readouterr().out
+    assert settings.read_text() == before and len(_speeds(studio)) == 1
+
+
+@needs_ffmpeg
+def test_a_voice_no_speed_can_fix_changes_nothing(studio, capsys, monkeypatch):
+    settings = _settings()
+    before = settings.read_text()
+    studio.base_wps = 9.0   # the slowest allowed speed still leaves it fast
+    monkeypatch.setenv("EAT_VOICE_PROVIDER", "voicestudio")
+    monkeypatch.setenv("EAT_VOICE_NAME", "vp_7c1")
+    monkeypatch.setenv("EAT_VOICE_SPEED", "")
+    assert cli.main(["narrator", "tune", "--no-open"]) == 1
+    said = capsys.readouterr().out
+    assert "NOT SAVED" in said and "Nothing was changed" in said
+    assert settings.read_text() == before
+    assert config.voice_speed() == 0.0
+    assert len(_speeds(studio)) <= config.NARRATOR_TUNE_ROUNDS
+
+
+@needs_ffmpeg
+def test_choosing_a_fast_voice_tunes_it_in_the_same_step(studio, capsys):
+    settings = _settings()
+    studio.base_wps = 4.45
+    assert cli.main(["narrator", "use", "voicestudio", "--no-open"]) == 0
+    said = capsys.readouterr().out
+    assert "Matching the voice" in said and "Saved speed 0.56" in said
+    assert "EAT_VOICE_SPEED=0.56" in settings.read_text()
+
+
+def test_a_command_voice_is_not_tuned(home, monkeypatch, capsys):
+    monkeypatch.setenv("EAT_VOICE_PROVIDER", "")
+    monkeypatch.setenv("EAT_VOICE_CMD", "true {text_file} {out_file}")
+    assert cli.main(["narrator", "tune", "--no-open"]) == 1
+    assert "only set the speed of a VoiceStudio voice" in \
+        capsys.readouterr().out

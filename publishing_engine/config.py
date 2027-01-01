@@ -176,6 +176,18 @@ MODEL_PROBE_TIMEOUT_SEC = 3
 NARRATOR_TEST_LINE = ("This is a test of the narration voice. If this "
                       "sounds right, the engine is ready to use it.")
 NARRATOR_PACE_TOLERANCE = 0.2
+# RESOLUTION (SPEC R25): matching a voice's pace to the scripts. The passage
+# is longer than the test line so sentence breaks count, as they do in a
+# script. A speed is saved only when the measured pace is inside the tune
+# tolerance, within this many tries.
+NARRATOR_PACE_PASSAGE = (
+    "This passage measures how fast the narration voice speaks. It has "
+    "several sentences, because a real script pauses between thoughts. "
+    "Listen for every word. Nothing should be rushed, and nothing should be "
+    "cut off at the end. When the pace sounds natural, the engine keeps this "
+    "setting for every video.")
+NARRATOR_TUNE_TOLERANCE = 0.08
+NARRATOR_TUNE_ROUNDS = 4
 
 # RESOLUTION (SPEC R24): VoiceStudio. The address is the app's documented
 # default; the waits are how long a closed app and a cold model may take.
