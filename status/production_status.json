@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-01T20:35:20Z",
+  "last_synced": "2027-01-01T21:35:18Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8470,7 +8470,7 @@
       "id": "EP146",
       "number": 146,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -8518,11 +8518,11 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "qa_gates",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "shorts",
@@ -8534,7 +8534,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T20:35:19Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP147",
@@ -8580,7 +8580,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -8604,7 +8604,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T20:35:19Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP148",
@@ -8650,7 +8650,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -8674,7 +8674,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T20:35:19Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP149",
@@ -8720,7 +8720,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -8744,7 +8744,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T20:35:19Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP150",
@@ -8790,7 +8790,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "titles_seo",
@@ -8814,7 +8814,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T20:35:19Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP151",
@@ -9280,7 +9280,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9304,7 +9304,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T07:35:13Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP158",
@@ -9350,7 +9350,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9374,7 +9374,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T07:35:13Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP159",
@@ -9420,7 +9420,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9444,7 +9444,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T07:35:13Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP160",
@@ -9490,7 +9490,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9514,7 +9514,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T07:35:13Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP161",
@@ -9560,7 +9560,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9584,7 +9584,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T08:35:13Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP162",
@@ -9630,7 +9630,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9654,7 +9654,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T17:05:14Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP163",
@@ -9700,7 +9700,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9724,7 +9724,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T12:35:14Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP164",
@@ -9770,7 +9770,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9794,7 +9794,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T12:35:14Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP165",
@@ -9840,7 +9840,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9864,7 +9864,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T11:35:14Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     },
     {
       "id": "EP166",
@@ -9910,7 +9910,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9934,7 +9934,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-31T11:35:14Z"
+      "updated_at": "2027-01-01T21:35:18Z"
     }
   ]
 }
