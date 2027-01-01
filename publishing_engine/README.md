@@ -118,6 +118,10 @@ answers for the link, records that as the evidence, loads the manuscript, and as
 to draft who the book is for from the book's own text. A book added to a property that already has
 a reader profile keeps that profile. Correct a drafted profile by editing the shelf.
 
+A book that becomes ready is given its topics straight away and joins the next day's plan. The
+plan is made once a day and shares the day's videos between the books that are ready, so a new
+book's first video appears within a day of the timer's next run, not the moment it is added.
+
 Three rules hold whatever the shelf says:
 
 | Rule | Why |

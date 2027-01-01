@@ -393,7 +393,11 @@ def cmd_voice(a):
 
 def cmd_claims(a):
     con = db.open_db()
-    _print(sources.import_claims(con, Path(a.csv)))
+    out = sources.import_claims(con, Path(a.csv))
+    if out["added"] and catalog.publishable(con):
+        # New sourced facts are new subjects: look for them now.
+        library.find_topics(con)
+    _print(out)
 
 
 def cmd_trends(a):
