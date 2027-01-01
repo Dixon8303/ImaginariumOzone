@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-01T22:35:19Z",
+  "last_synced": "2027-01-01T23:35:20Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -8470,7 +8470,7 @@
       "id": "EP146",
       "number": 146,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "approved",
       "stages": [
         {
           "name": "batch_primer",
@@ -8530,11 +8530,11 @@
         },
         {
           "name": "upload",
-          "status": "pending"
+          "status": "done"
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T22:35:19Z"
+      "updated_at": "2027-01-01T23:35:20Z"
     },
     {
       "id": "EP147",
@@ -9000,7 +9000,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9024,7 +9024,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T22:35:19Z"
+      "updated_at": "2027-01-01T23:35:20Z"
     },
     {
       "id": "EP154",
@@ -9070,7 +9070,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9094,7 +9094,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T20:35:19Z"
+      "updated_at": "2027-01-01T23:35:20Z"
     },
     {
       "id": "EP155",
@@ -9136,7 +9136,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -9164,7 +9164,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T20:35:19Z"
+      "updated_at": "2027-01-01T23:35:20Z"
     },
     {
       "id": "EP156",
@@ -9280,7 +9280,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "titles_seo",
@@ -9304,7 +9304,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T21:35:18Z"
+      "updated_at": "2027-01-01T23:35:20Z"
     },
     {
       "id": "EP158",
