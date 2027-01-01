@@ -76,13 +76,51 @@ def _print_voice_test(out, opened=True) -> None:
     print("  Listen: %s" % out["file"])
     if out.get("pace_off"):
         print("  Its pace is more than %d%% from the %.1f words a second "
-              "scripts are sized for, so videos may miss their length slot. "
-              "Report this figure so script sizing can be matched to the "
-              "voice."
+              "scripts are sized for, so videos may miss their length slot.%s"
               % (config.NARRATOR_PACE_TOLERANCE * 100,
-                 config.WORDS_PER_SECOND))
+                 config.WORDS_PER_SECOND,
+                 "\n  To match it:  narrator tune"
+                 if out.get("source") == "voicestudio" else
+                 " Set your voice tool to speak nearer that pace."))
     if opened and sys.platform == "darwin":
         subprocess.run(["open", out["file"]], check=False)
+
+
+def _print_tune(out, opened=True) -> int:
+    if out["status"] == "not_tunable":
+        print("The engine can only set the speed of a VoiceStudio voice. "
+              "Set your voice tool to speak at about %.1f words a second."
+              % out["target"])
+        return 1
+    print("Matching the voice to the %.1f words a second scripts are sized "
+          "for:" % out["target"])
+    for s in out["steps"]:
+        print("  speed %.2f: %.2f words a second"
+              % (s["speed"], s["words_per_second"]))
+    if out["status"] == "silent":
+        print("NOT SAVED. THE VOICE DID NOT SPEAK.\n  %s\nNothing was "
+              "changed." % out["error"])
+        return 1
+    if out["status"] == "not_matched":
+        print("NOT SAVED. No speed between %.1f and %.1f brought this voice "
+              "within %d%% of that pace. Nothing was changed."
+              % (config.VOICE_SPEED_RANGE + (
+                  config.NARRATOR_TUNE_TOLERANCE * 100,)))
+        return 1
+    if out["saved"] and out["backup"]:
+        print("Saved speed %.2f in %s" % (out["speed"],
+                                          firstrun.settings_file()))
+    elif out["saved"]:
+        print("Speed %.2f holds for this run only: there is no settings "
+              "file at %s. Run install.sh first."
+              % (out["speed"], firstrun.settings_file()))
+    else:
+        print("The voice already speaks at that pace. Nothing was changed.")
+    print("  Listen: %s\n  You should hear every word of the passage, at a "
+          "natural pace." % out["file"])
+    if opened and sys.platform == "darwin":
+        subprocess.run(["open", out["file"]], check=False)
+    return 0
 
 
 def cmd_narrator(a):
@@ -97,6 +135,8 @@ def cmd_narrator(a):
         print("Narration voice: %s" % _say_voice(out))
         _print_voice_test(out, not a.no_open)
         return 0 if out["ok"] else 1
+    if a.action == "tune":
+        return _print_tune(narrator.tune(), not a.no_open)
     if a.action == "voices":
         from . import voicestudio
         try:
@@ -139,6 +179,8 @@ def cmd_narrator(a):
             print("Not saved: there is no settings file at %s, so this "
                   "holds for this run only. Run install.sh first."
                   % firstrun.settings_file())
+        if out.get("tune"):
+            _print_tune(out["tune"], not a.no_open)
         print("New videos are narrated in this voice. VoiceStudio must be "
               "installed; the engine opens it when it is closed.\nTo "
               "re-voice the videos already finished:  narrator redo")
@@ -428,7 +470,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = add("narrator", cmd_narrator,
              "show, test or set the narration voice; re-voice finished videos")
     sp.add_argument("action", choices=["show", "test", "set", "use",
-                                       "voices", "redo"])
+                                       "voices", "tune", "redo"])
     sp.add_argument("command", nargs="?")
     sp.add_argument("--voice", default=None,
                     help="what fills {voice} in the command")

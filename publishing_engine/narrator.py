@@ -23,8 +23,9 @@ from . import config, creative, db, jobs, render, roles
 
 REQUIRED = ("{text_file}", "{out_file}")
 SETTINGS = ("EAT_VOICE_CMD", "EAT_VOICE_NAME", "EAT_VOICE_PROVIDER")
-# Finished, and not yet handed to anyone: safe to render again.
-REDOABLE = ("ready", "queued")
+# Finished and not yet handed to anyone, or stopped at the render checks
+# (a voice at the wrong pace fails the length check): safe to render again.
+REDOABLE = ("ready", "queued", "render_failed")
 
 
 def describe() -> dict:
@@ -55,10 +56,12 @@ def check_template(template: str) -> str:
     return ""
 
 
-def test() -> dict:
-    """Say the test line with the configured voice and measure the result."""
+def test(text: str = "") -> dict:
+    """Say the test line (or `text`) with the configured voice and measure
+    the result."""
+    text = text or config.NARRATOR_TEST_LINE
     out = dict(describe())
-    words = len(config.NARRATOR_TEST_LINE.split())
+    words = len(text.split())
     out.update({"ok": False, "file": "", "seconds": 0.0, "words": words,
                 "words_per_second": 0.0, "error": ""})
     if out["source"] == "none":
@@ -71,7 +74,7 @@ def test() -> dict:
     if wav.exists():
         wav.unlink()
     try:
-        spoke = render.speak(config.NARRATOR_TEST_LINE, wav)
+        spoke = render.speak(text, wav)
     except (jobs.Retry, jobs.Blocked) as exc:
         out["error"] = str(exc)
         return out
@@ -153,6 +156,59 @@ def use_voicestudio(wanted: str = "") -> dict:
     out["backup"] = firstrun.save_setting("EAT_VOICE_PROVIDER", "voicestudio")
     firstrun.save_setting("EAT_VOICE_NAME", voice["id"])
     out["saved"] = True
+    if out.get("pace_off"):
+        out["tune"] = tune()
+    return out
+
+
+def _restore(before: dict) -> None:
+    for k, v in before.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+
+
+def tune() -> dict:
+    """Match the voice's pace to the pace scripts are sized for, by the
+    voice tool's own speed control. Each try speaks the pace passage and
+    measures it; a speed is saved only when the measured pace is inside the
+    tolerance. Otherwise nothing is changed."""
+    from . import firstrun  # late: firstrun imports the orchestrator
+    target = config.WORDS_PER_SECOND
+    out = {"ok": False, "saved": False, "status": "", "error": "",
+           "steps": [], "target": target, "file": "", "speed": 0.0}
+    if config.voice_provider() != "voicestudio":
+        out["status"] = "not_tunable"
+        return out
+    before = {"EAT_VOICE_SPEED": os.environ.get("EAT_VOICE_SPEED")}
+    started = config.voice_speed()
+    speed = started or 1.0
+    lo, hi = config.VOICE_SPEED_RANGE
+    for _ in range(config.NARRATOR_TUNE_ROUNDS):
+        os.environ["EAT_VOICE_SPEED"] = "%.2f" % speed
+        m = test(config.NARRATOR_PACE_PASSAGE)
+        if not m["ok"]:
+            _restore(before)
+            out.update({"status": "silent", "error": m["error"]})
+            return out
+        rate = m["words_per_second"]
+        out["steps"].append({"speed": speed, "words_per_second": rate})
+        out["file"] = m["file"]
+        if abs(rate - target) / target <= config.NARRATOR_TUNE_TOLERANCE:
+            out.update({"ok": True, "status": "matched", "speed": speed})
+            if abs(speed - (started or 1.0)) < 0.005:
+                return out  # already at this pace: nothing to write
+            out["backup"] = firstrun.save_setting("EAT_VOICE_SPEED",
+                                                  "%.2f" % speed)
+            out["saved"] = True
+            return out
+        nxt = round(min(hi, max(lo, speed * target / rate)), 2)
+        if abs(nxt - speed) < 0.005:
+            break  # at the end of the speed range, or no longer moving
+        speed = nxt
+    _restore(before)
+    out["status"] = "not_matched"
     return out
 
 
