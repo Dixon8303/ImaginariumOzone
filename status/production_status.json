@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-01T11:35:18Z",
+  "last_synced": "2027-01-01T12:35:16Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -2347,7 +2347,7 @@
       "id": "EP56",
       "number": 56,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -2371,7 +2371,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "generation",
@@ -2383,7 +2383,7 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "pending"
         },
         {
           "name": "audio_prod",
@@ -2411,7 +2411,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T10:35:17Z"
+      "updated_at": "2027-01-01T12:35:15Z"
     },
     {
       "id": "EP57",
@@ -4001,7 +4001,7 @@
         },
         {
           "name": "script",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -4017,11 +4017,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -4045,7 +4045,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T11:35:17Z"
+      "updated_at": "2027-01-01T12:35:16Z"
     },
     {
       "id": "EP82",
