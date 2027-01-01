@@ -225,6 +225,30 @@ def test_the_shelf_corrects_a_seeded_title(con, tmp_path):
     assert ready(con, "architecture_of_ideas")["ready"]
 
 
+def test_a_shelf_entry_keeps_what_it_does_not_mention(con, tmp_path):
+    """Naming only a seeded book's manuscript loads the text and leaves its
+    status, evidence, subtitle and store links exactly as they were."""
+    before = dict(con.execute("SELECT * FROM titles WHERE id='fm_book1'"
+                              ).fetchone())
+    src = make_epub(tmp_path / "story.epub", BOOK)
+    shelve([], [{"id": "fm_book1", "manuscript": [str(src)]}])
+    out = library.sync(con)
+    assert out["problems"] == [] and out["books"] == []
+    assert out["read"][0]["file"] == "story.epub"
+    assert dict(con.execute("SELECT * FROM titles WHERE id='fm_book1'"
+                            ).fetchone()) == before
+    assert "manuscript" in ready(con, "feelings_messengers")["source_tiers"]
+
+
+def test_a_changed_status_does_not_inherit_the_old_evidence(con):
+    shelve([], [{"id": "whb_vol2", "status": "published"}])
+    out = library.sync(con)
+    assert "without evidence" in out["problems"][0]
+    row = con.execute("SELECT status, verified FROM titles WHERE "
+                      "id='whb_vol2'").fetchone()
+    assert (row["status"], row["verified"]) == ("in_preparation", 0)
+
+
 def test_loading_the_book_does_not_replace_the_claim_ledger(con, tmp_path):
     src = make_epub(tmp_path / "history.epub", BOOK)
     shelve([{"id": "black_genius_files", "requires_claim_ledger": False}],

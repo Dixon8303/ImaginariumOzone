@@ -167,27 +167,49 @@ def _links(b: dict) -> list:
 
 
 def _apply_book(con, b: dict, report: dict) -> None:
-    bid, pid = str(b.get("id") or ""), str(b.get("property") or "")
-    if not _ID.match(bid) or not b.get("title"):
+    """One book from the shelf. The shelf wins for what it says; what it
+    leaves out of a book the catalog already holds stays as it was."""
+    bid = str(b.get("id") or "")
+    row = con.execute("SELECT * FROM titles WHERE id=?", (bid,)).fetchone()
+
+    def said(key: str):
+        if b.get(key) is not None:
+            return b[key]
+        return row[key] if row is not None else ""
+
+    pid = str(b.get("property") or (row["property_id"] if row else ""))
+    if not _ID.match(bid) or not said("title"):
         report["problems"].append("a book needs an id and a title: %r" % bid)
         return
     if not con.execute("SELECT 1 FROM properties WHERE id=?", (pid,)).fetchone():
         report["problems"].append("%s: its property %r is not in the catalog; "
                                   "add the property to the shelf" % (bid, pid))
         return
-    status = b.get("status") or "unknown"
-    evidence = str(b.get("status_evidence") or "").strip()
+    status = b.get("status") or (row["status"] if row else "unknown")
+    same = row is not None and status == row["status"]
+    # Evidence belongs to the status it was given for: a changed status
+    # starts with none.
+    evidence = str(b.get("status_evidence")
+                   or (row["status_evidence"] if same else "") or "").strip()
     links = _links(b)
     on_sale = status == sources.ON_SALE
-    if on_sale and not (evidence and any(k["kind"] in BUY_KINDS for k in links)):
+    can_buy = any(k["kind"] in BUY_KINDS for k in links) or con.execute(
+        "SELECT 1 FROM destinations WHERE title_id=? AND kind IN (%s)"
+        % ",".join("?" * len(BUY_KINDS)), (bid,) + tuple(BUY_KINDS)).fetchone()
+    if on_sale and not (evidence and can_buy):
         report["problems"].append(
             "%s is marked published without evidence and a place to buy it; "
             "left as it was" % bid)
         return
-    row = con.execute("SELECT * FROM titles WHERE id=?", (bid,)).fetchone()
-    new = (pid, b["title"], b.get("subtitle", ""), b.get("author", ""),
-           b.get("genre", ""), status, evidence, b.get("core_promise", ""),
-           int(on_sale), db.j(b.get("detail") or {}))
+    if same and not b.get("status_evidence"):
+        verified = int(row["verified"])
+    else:
+        verified = int(bool(evidence))
+    detail = db.j(b["detail"]) if b.get("detail") is not None else (
+        row["detail"] if row is not None else db.j({}))
+    new = (pid, said("title"), said("subtitle"), said("author"),
+           said("genre"), status, evidence, said("core_promise"),
+           verified, detail)
     if row is None or tuple(row[k] for k in (
             "property_id", "title", "subtitle", "author", "genre", "status",
             "status_evidence", "core_promise", "verified", "detail")) != new:
@@ -203,6 +225,9 @@ def _apply_book(con, b: dict, report: dict) -> None:
             "detail=excluded.detail", (bid,) + new)
         report["books"].append({"id": bid, "status": status,
                                 "change": "added" if row is None else "updated"})
+        # A book that moves to a property of its own takes its links along.
+        con.execute("UPDATE OR IGNORE destinations SET property_id=? WHERE "
+                    "title_id=?", (pid, bid))
     for link in links:
         con.execute(
             "INSERT OR IGNORE INTO destinations (property_id, title_id, kind, "
