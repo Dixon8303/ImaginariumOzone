@@ -19,8 +19,8 @@ import traceback
 from datetime import datetime, timedelta, timezone
 
 from . import (catalog, commerce, config, creative, db, exchange,
-               intelligence, jobs, learn, measure, publish, qa, render, roles,
-               sources)
+               intelligence, jobs, learn, library, measure, publish, qa,
+               render, roles, sources)
 
 CONTENT_KINDS = ("develop_hooks", "write_script", "inspect_script",
                  "render_video", "quality_control", "publish")
@@ -230,6 +230,14 @@ def h_build_voice(con, p):
     return sources.build_voice(con, p["property"])
 
 
+def h_library_sync(con, p):
+    return library.sync(con)
+
+
+def h_profile_book(con, p):
+    return library.profile_book(con, p["property"])
+
+
 def h_classify_comments(con, p):
     return {"classified": intelligence.classify_comments(con)}
 
@@ -243,6 +251,7 @@ HANDLERS = {
     "link_check": h_link_check, "review_48h": h_review_48h,
     "weekly_review": h_weekly_review, "monthly_audit": h_monthly_audit,
     "build_voice": h_build_voice, "classify_comments": h_classify_comments,
+    "library_sync": h_library_sync, "profile_book": h_profile_book,
 }
 
 

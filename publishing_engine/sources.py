@@ -6,20 +6,29 @@ engine therefore reads the book before it writes about it. Manuscripts live
 in the engine home (`manuscripts/<property>/`), never in the repository.
 
 Two tiers of source:
-  manuscript   the book itself (.txt, .md, .docx)
+  manuscript   the book itself (.txt, .md, .docx, .epub, .html, .pdf)
   site_copy    the public sales-page copy recorded in the catalog seed
 
 A script built on site_copy may describe the book but may not quote it.
+
+A manuscript kept in `manuscripts/<property>/<title id>/` belongs to that one
+book, and is read only while the book is on sale: the text of a book that
+cannot be bought yet is held back from the writers (SPEC R26).
 """
 
 from __future__ import annotations
 
 import csv
+import html.parser
+import posixpath
 import re
+import shutil
 import statistics
+import subprocess
 import zipfile
 from collections import Counter
 from pathlib import Path
+from urllib.parse import unquote
 from xml.etree import ElementTree
 
 from . import config, db, llm, roles
@@ -38,9 +47,119 @@ until up very was we were what when where which while who whom why will with
 would you your one two also may might must shall us said like""".split())
 
 
+MANUSCRIPT_TYPES = (".txt", ".md", ".docx", ".epub", ".html", ".htm", ".pdf")
+ON_SALE = "published"
+
+_BLOCKS = {"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote",
+           "section", "article", "tr", "br", "hr", "figcaption", "dt", "dd",
+           "pre", "title"}
+_SKIPPED = {"script", "style", "head", "nav", "svg", "math"}
+
+
+class _Prose(html.parser.HTMLParser):
+    """The readable text of a page, one paragraph per block element."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts, self.buf, self.skip = [], [], 0
+
+    def _flush(self):
+        text = " ".join("".join(self.buf).split())
+        if text:
+            self.parts.append(text)
+        self.buf = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in _SKIPPED:
+            self.skip += 1
+        elif tag in _BLOCKS:
+            self._flush()
+
+    def handle_endtag(self, tag):
+        if tag in _SKIPPED:
+            self.skip = max(0, self.skip - 1)
+        elif tag in _BLOCKS:
+            self._flush()
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.buf.append(data)
+
+
+def html_text(markup: str) -> str:
+    parser = _Prose()
+    parser.feed(markup)
+    parser.close()
+    parser._flush()
+    return "\n\n".join(parser.parts)
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def epub_text(p: Path) -> str:
+    """An EPUB's chapters in reading order. The table of contents page is
+    left out: it repeats every heading and says nothing."""
+    with zipfile.ZipFile(p) as z:
+        box = ElementTree.fromstring(z.read("META-INF/container.xml"))
+        opf = next(e.get("full-path") for e in box.iter()
+                   if _local(e.tag) == "rootfile")
+        pkg = ElementTree.fromstring(z.read(opf))
+        base = posixpath.dirname(opf)
+        items = {}
+        for e in pkg.iter():
+            if _local(e.tag) == "item":
+                items[e.get("id")] = (e.get("href", ""),
+                                      e.get("properties") or "")
+        chapters = []
+        for e in pkg.iter():
+            if _local(e.tag) != "itemref" or e.get("idref") not in items:
+                continue
+            href, props = items[e.get("idref")]
+            if "nav" in props.split():
+                continue
+            name = posixpath.normpath(posixpath.join(base, unquote(href)))
+            try:
+                raw = z.read(name)
+            except KeyError:
+                continue
+            text = html_text(raw.decode("utf-8", errors="replace"))
+            if text:
+                chapters.append(text)
+    return "\n\n".join(chapters)
+
+
+def pdf_text(p: Path) -> str:
+    """A PDF through `pdftotext`, when this machine has it. The engine does
+    not carry a PDF reader of its own."""
+    tool = shutil.which("pdftotext")
+    if not tool:
+        raise RuntimeError(
+            "cannot read a PDF here: the pdftotext tool is not installed. "
+            "Give the EPUB or Word file of the book instead")
+    done = subprocess.run([tool, "-enc", "UTF-8", "-nopgbrk", str(p), "-"],
+                          capture_output=True, timeout=config.PDF_TIMEOUT_SEC)
+    if done.returncode:
+        raise RuntimeError("pdftotext could not read %s: %s" % (
+            p.name, done.stderr.decode("utf-8", "replace").strip()[:200]))
+    text = done.stdout.decode("utf-8", errors="replace")
+    # Lines inside a paragraph are joined; a blank line still ends one.
+    paras = [" ".join(block.split()) for block in re.split(r"\n\s*\n", text)]
+    return "\n\n".join(x for x in paras if x)
+
+
 def read_text(p: Path) -> str:
-    """Plain text from .txt, .md or .docx. Standard library only."""
-    if p.suffix.lower() == ".docx":
+    """Plain text from a manuscript file. Standard library only, except a PDF,
+    which needs the machine's own `pdftotext`."""
+    kind = p.suffix.lower()
+    if kind == ".epub":
+        return epub_text(p)
+    if kind in (".html", ".htm"):
+        return html_text(p.read_text(encoding="utf-8", errors="replace"))
+    if kind == ".pdf":
+        return pdf_text(p)
+    if kind == ".docx":
         with zipfile.ZipFile(p) as z:
             root = ElementTree.fromstring(z.read("word/document.xml"))
         ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -71,6 +190,49 @@ def split_passages(text: str, size: int = PASSAGE_WORDS) -> list:
     return out
 
 
+def manuscript_files(folder: Path) -> list:
+    return sorted(p for p in folder.rglob("*") if p.is_file()
+                  and p.suffix.lower() in MANUSCRIPT_TYPES
+                  and not p.name.startswith("."))
+
+
+def held_title(con, property_id: str, rel: str) -> str:
+    """The title a manuscript file is held for, or "".
+
+    `rel` is the file's path under manuscripts/. A file in a folder named
+    after one of the property's titles belongs to that book, and a book that
+    is not on sale gives the writers nothing to quote or describe."""
+    parts = Path(rel).parts
+    if len(parts) < 3:
+        return ""
+    row = con.execute("SELECT id, status, verified FROM titles WHERE id=? AND "
+                      "property_id=?", (parts[1], property_id)).fetchone()
+    if row and not (row["status"] == ON_SALE and row["verified"]):
+        return row["id"]
+    return ""
+
+
+def drop_file(con, property_id: str, rel: str) -> int:
+    return con.execute("DELETE FROM passages WHERE property_id=? AND "
+                       "source_file=?", (property_id, rel)).rowcount
+
+
+def ingest_file(con, property_id: str, path: Path, rel: str) -> int:
+    """Replace one file's passages with its current text."""
+    text = read_text(path)
+    chunks = split_passages(text)
+    if not chunks:
+        raise RuntimeError("no readable text in %s" % path.name)
+    with db.tx(con):
+        drop_file(con, property_id, rel)
+        for i, chunk in enumerate(chunks):
+            con.execute(
+                "INSERT INTO passages (property_id, tier, source_file, "
+                "ordinal, text) VALUES (?,?,?,?,?)",
+                (property_id, "manuscript", rel, i, chunk))
+    return len(chunks)
+
+
 def ingest_manuscripts(con, property_id: str = None) -> dict:
     """Load every manuscript file under manuscripts/<property>/ into passages."""
     root = config.path("manuscripts")
@@ -81,26 +243,22 @@ def ingest_manuscripts(con, property_id: str = None) -> dict:
             continue
         folder = root / pid
         folder.mkdir(parents=True, exist_ok=True)
-        files = sorted(p for p in folder.rglob("*")
-                       if p.suffix.lower() in (".txt", ".md", ".docx"))
-        added = 0
+        files = manuscript_files(folder)
+        added, held = 0, []
         for f in files:
+            rel = str(f.relative_to(root))
+            waiting = held_title(con, pid, rel)
+            if waiting:
+                drop_file(con, pid, rel)
+                held.append(waiting)
+                continue
             try:
-                text = read_text(f)
+                added += ingest_file(con, pid, f, rel)
             except Exception as exc:
                 db.log_error(con, "ingest_manuscripts", "%s: %s" % (f.name, exc))
-                continue
-            rel = str(f.relative_to(root))
-            with db.tx(con):
-                con.execute("DELETE FROM passages WHERE property_id=? AND "
-                            "source_file=?", (pid, rel))
-                for i, chunk in enumerate(split_passages(text)):
-                    con.execute(
-                        "INSERT INTO passages (property_id, tier, source_file, "
-                        "ordinal, text) VALUES (?,?,?,?,?)",
-                        (pid, "manuscript", rel, i, chunk))
-                    added += 1
         report[pid] = {"files": len(files), "passages": added}
+        if held:
+            report[pid]["held_until_on_sale"] = sorted(set(held))
     return report
 
 

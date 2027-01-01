@@ -199,6 +199,21 @@ VOICESTUDIO_START_WAIT_SEC = 90
 VOICE_TIMEOUT_SEC = 600
 VOICE_SPEED_RANGE = (0.5, 2.0)
 
+# RESOLUTION (SPEC R26): the library. The shelf is the operator's list of
+# books in the engine home. A book added with no profile is classified as
+# growth, so it is marketed once it is on sale and has text; its plates use
+# the neutral palette until the shelf gives it one. A drafted reader profile
+# must carry this many situations, each short enough to be a video topic.
+LIBRARY_SHELF = "shelf.json"
+LIBRARY_NEW_CLASSIFICATION = "growth"
+LIBRARY_DEFAULT_PALETTE = {"bg": "#14161c", "panel": "#242833",
+                           "text": "#f7f3ea", "accent": "#d9a441"}
+LIBRARY_PROFILE_SITUATIONS = (4, 8)
+LIBRARY_SITUATION_MAX_WORDS = 16
+LIBRARY_PROFILE_SAMPLES = 6
+LIBRARY_PROFILE_CHARS = 7000
+PDF_TIMEOUT_SEC = 300
+
 EXCHANGE_FOLDER_NAME = "EAT_ENGINE_EXCHANGE"
 # RESOLUTION (SPEC R22): how many finished videos the review folder keeps.
 # The originals stay in rendered_videos/; this only bounds the synced copy.
@@ -215,6 +230,9 @@ CADENCE_MIN = {
     "measure": 6 * 60,
     "sales_inbox": 24 * 60,
     "link_check": 24 * 60,
+    # RESOLUTION (SPEC R26): the shelf and the manuscripts are looked at this
+    # often. A sync that finds nothing changed does no work.
+    "library_sync": 6 * 60,
     "review_48h": 48 * 60,
     "weekly_review": 7 * 24 * 60,
     "monthly_audit": 30 * 24 * 60,

@@ -28,6 +28,9 @@ def test_one_tick_takes_an_idea_to_a_rendered_video_and_a_request(
         con, claims, model, voice, monkeypatch):
     monkeypatch.setenv("EAT_ENGINE_PUBLISH_MODE", "live")
     monkeypatch.setenv("EAT_ENGINE_DAILY_TARGET", "2")
+    # No monthly allowance here: with one, the day's count depends on how
+    # much of the month is left, and this test must pass on any date.
+    monkeypatch.setenv("EAT_ENGINE_MONTHLY_POST_CAP", "0")
     kinds = _run()
     done = [k for k, state in kinds if state == "done"]
     for stage in ("trend_scan", "score_opportunity", "plan_day",

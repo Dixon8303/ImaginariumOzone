@@ -1,0 +1,56 @@
+{
+  "_comment": "The shelf: the books the engine markets. Copy this file to ~/EAT_MEDIA_AUTONOMOUS/catalog/shelf.json and replace the example. A property is a book or a series; leave `properties` out for a book added to a property that already exists. A book is marketed only with status `published`, its evidence, and a link where it can be bought. `manuscript` is the book's own file on this Mac (.epub, .docx, .txt, .md, .html or .pdf).",
+  "properties": [
+    {
+      "id": "example_book",
+      "name": "Example Book",
+      "classification": "growth",
+      "voice_direction": "How short videos about this book should sound, in two sentences.",
+      "pillars": [
+        "A subject the book returns to",
+        "Another subject"
+      ],
+      "series": [
+        "A recurring video series name"
+      ],
+      "audiences": [
+        {
+          "role": "primary",
+          "description": "Who the book is for, in one sentence",
+          "situations": [
+            "A moment in that reader's life when this book helps",
+            "Another such moment"
+          ],
+          "objections": [
+            "A reason that reader might hesitate"
+          ]
+        }
+      ],
+      "site_copy": [
+        "The book's public description, as it appears on its store page."
+      ]
+    }
+  ],
+  "books": [
+    {
+      "id": "example_book",
+      "property": "example_book",
+      "title": "Example Book",
+      "subtitle": "Its Subtitle",
+      "author": "Author Name",
+      "genre": "Its genre",
+      "core_promise": "What the book promises its reader, in one line.",
+      "status": "published",
+      "status_evidence": "Where and when the listing was seen, for example: store page checked 2027-01-01",
+      "links": [
+        {
+          "kind": "amazon",
+          "url": "https://www.example.com/the-book"
+        }
+      ],
+      "manuscript": [
+        "~/Documents/Books/Example Book/Example_Book.epub"
+      ]
+    }
+  ]
+}

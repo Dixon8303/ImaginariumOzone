@@ -94,64 +94,52 @@ engine narrator test
 
 A cloned voice is still a synthetic voice, so these videos keep the platform's AI-content label.
 
-To load manuscripts and claims, work down the audit until nothing says FAIL:
+## The books
 
-| Audit line | What to do |
-|---|---|
-| Language model | Open `~/EAT_MEDIA_AUTONOMOUS/system_config/engine.env` and set `EAT_LLM_BASE_URL` to the address of your MLX server, ending in `/v1` |
-| Narration voice | Run `engine narrator use voicestudio`, or `engine narrator set` with another tool's command (above). Without either the Mac's built-in voice is used |
-| Property: ... manuscript not loaded | Copy each manuscript (`.docx`, `.txt` or `.md`) into `~/EAT_MEDIA_AUTONOMOUS/manuscripts/<property>/`, then run the two commands below |
-| Property: Black Genius Files, claim ledger empty | Fill in a copy of `publishing_engine/templates/claims.csv` and import it |
+The engine keeps a shelf: one file, `~/EAT_MEDIA_AUTONOMOUS/catalog/shelf.json`, that lists each
+book, the proof that it is on sale, where to buy it and where its manuscript is on this Mac
+(`.epub`, `.docx`, `.txt`, `.md`, `.html`, or `.pdf` when the Mac has `pdftotext`). A filled-in
+example is in `publishing_engine/templates/shelf.json`.
 
 ```bash
-engine sources ingest
-engine voice build feelings_messengers
+engine library show
+engine library sync
+engine library add --title "Example Book" --link https://www.example.com/the-book --manuscript ~/Documents/Books/Example.epub
+```
+
+`engine library show` lists every book: whether it is on sale, whether its text is loaded, and
+whether it is being marketed or why not. `engine library sync` applies the shelf: it copies each
+manuscript into the engine home, reads the ones that changed and builds the book's voice profile.
+The timer runs the same sync every six hours, so a corrected manuscript or an edited shelf is picked
+up without a command.
+
+`engine library add` is the short way to put a new book on the shelf. It checks that the store
+answers for the link, records that as the evidence, loads the manuscript, and asks the strategist
+to draft who the book is for from the book's own text. A book added to a property that already has
+a reader profile keeps that profile. Correct a drafted profile by editing the shelf.
+
+Three rules hold whatever the shelf says:
+
+| Rule | Why |
+|---|---|
+| A book is marked on sale only with evidence and a link where it can be bought | Nothing is marketed that a viewer cannot buy |
+| The manuscript of a book that is not on sale is kept but not read | A video cannot quote or describe a book before it is out. The text is read by itself once the shelf says the book is on sale |
+| Black Genius Files still needs its claim ledger | History is made from sourced claims. Loading the book does not replace them |
+
+For the claim ledger, fill in a copy of `publishing_engine/templates/claims.csv` and import it:
+
+```bash
 engine claims import ~/Desktop/claims.csv
 engine catalog show
 ```
 
-The property folder names are `feelings_messengers`, `black_genius_files`, `for_her`,
-`path_to_greatness` and `young_owners`.
+A manuscript can also be copied by hand into `~/EAT_MEDIA_AUTONOMOUS/manuscripts/<property>/`
+(the property folder names are `feelings_messengers`, `black_genius_files`, `for_her`,
+`path_to_greatness` and `young_owners`); the next sync reads it.
 
-## Rehearse, then go live
-
-The engine starts in rehearsal. It does everything except hand a video to the publisher.
-
-```bash
-engine tick
-engine status
-engine dashboard
-```
-
-`engine tick` does one round of work. The first one scores ideas, writes and checks scripts, and
-renders. Watch the videos it leaves in `~/EAT_MEDIA_AUTONOMOUS/rendered_videos/`. When they are
-what you want, open `engine.env`, change `EAT_ENGINE_PUBLISH_MODE=dry_run` to `live`, and put the
-engine on its timer:
-
-```bash
-bash publishing_engine/install.sh --schedule
-```
-
-## How a video gets posted
-
-The engine does not log in to TikTok. It writes a request and waits for proof.
-
-1. A finished video becomes a request file in `~/EAT_MEDIA_AUTONOMOUS/publishing_queue/`.
-2. Whoever holds your Metricool connection schedules it. That is an agent following
-   `operator/OPERATOR.md`, or you in the Metricool planner.
-3. The id Metricool returns is filed as a receipt. Only then does the engine call the post scheduled.
-4. When the video shows up in TikTok's own numbers, the engine marks it published. A post still
-   missing a day after its time is flagged `unconfirmed`.
-
-```bash
-engine publish outbox
-engine publish receipt --post 12 --id 123456789
-engine publish receipt --post 13 --state failed --note "video rejected: too short"
-```
-
-For an agent to do step 2 without you, run `engine exchange connect` (above). Once the engine is
-live, requests and their videos are copied to `outbox/` in that Drive folder; receipts and
-analytics come back the same way. A rehearsal puts nothing in `outbox/`.
+If the audit says the language model is unreachable, open
+`~/EAT_MEDIA_AUTONOMOUS/system_config/engine.env` and set `EAT_LLM_BASE_URL` to the address of your
+MLX server, ending in `/v1`, or run `engine first-run`, which finds it.
 
 Metricool's free plan allows 20 posts a month, so `EAT_ENGINE_MONTHLY_POST_CAP=20` and the engine
 makes only as many videos as that allowance can carry. Raise the number if you change plans.
@@ -164,6 +152,7 @@ makes only as many videos as that allowance can carry. Raise the number if you c
 | TikTok numbers from Metricool | A `.json` file in `analytics/inbox/` (shape: `templates/analytics_tiktok.json`) | Nothing |
 | A Payhip or KDP sales export | `sales_data/inbox/payhip__december.csv` (the channel, two underscores, any name) | Nothing |
 | A new sourced fact | A row in your claims CSV | `engine claims import ~/Desktop/claims.csv` |
+| A new book, or a new edition of one | Its entry on the shelf (`catalog/shelf.json`) | Nothing, or `engine library sync` to load it now |
 
 ## Experiments
 
@@ -189,6 +178,7 @@ engine doctor
 engine dashboard
 engine review --days 7
 engine catalog show
+engine library show
 engine catalog classify for_her growth
 engine roles
 engine run trend_scan
