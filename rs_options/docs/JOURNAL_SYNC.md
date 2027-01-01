@@ -41,7 +41,10 @@ Run from the repository root.
    connector (get_values). B16 is the marker, C16 the fingerprint.
 3. Is there an export from the last 6 hours?
    `cd rs_options && python3 -m paper.journal_sync newest` prints the
-   newest `generated_at` on any fetched branch. If it is older than 6 hours:
+   newest `generated_at` on any fetched branch. On weekdays the export
+   workflow runs from main at 22:40 UTC and commits to main, so a session
+   started after that normally finds a fresh export on `origin/main` and
+   skips the rest of this step. If it is older than 6 hours:
    write the current UTC time into `rs_options/docs/reports/journal_request.txt`,
    commit it ("Journal export request") on
    `claude/architectural-drift-assessment-wseflz` and push (no force; on a
@@ -74,6 +77,20 @@ Run from the repository root.
    realized P&L, equity, and the paper trader's state from
    `rs_options/docs/reports/paper_trading.txt` on `origin/main` (for
    example the drawdown freeze that blocks new entries).
+
+## How the Sheet measures risk (for reading the report)
+
+Planned risk is the distance to the stop times the quantity. A long
+option with no stop is measured by the premium paid, the most it can lose,
+so it has an R and is checked against the 1% / $1,000 per-trade limits.
+Any other position with no stop (shares, ETFs, a short option, shares
+delivered by an exercise) has no measured risk and is flagged NO STOP.
+The import answers "Exit per strategy?" from the fills: Yes when the
+broker's own stop or target order closed the trade; for a stop exit the
+bot sent itself, No when it filled more than half the planned risk beyond
+the stop and Partial otherwise; every other exit is left blank for the
+trader. Trades answered No lost more than about 1.5R by construction, so
+the Sheet says so next to the compliant / non-compliant comparison.
 
 ## Changing the row code
 
