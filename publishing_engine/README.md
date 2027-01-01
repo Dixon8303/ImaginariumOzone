@@ -58,12 +58,27 @@ engine exchange connect
 engine exchange show
 ```
 
+To narrate in your own voice, give the engine the command that makes your voice tool speak. The
+command must contain `{text_file}` (the words to say) and `{out_file}` (where the audio goes);
+`{voice}` is there for a tool that takes a voice by name. The engine says one test line with it
+and saves the command only if audio comes back, so a wrong command changes nothing. Then re-voice
+the videos already finished; one that was handed over for publishing is left alone.
+
+```bash
+engine narrator show
+engine narrator set "/path/to/your/voice/tool --text-file {text_file} --out {out_file} --voice {voice}" --voice "your voice name"
+engine narrator test
+engine narrator redo
+```
+
+A cloned voice is still a synthetic voice, so these videos keep the platform's AI-content label.
+
 To load manuscripts and claims, work down the audit until nothing says FAIL:
 
 | Audit line | What to do |
 |---|---|
 | Language model | Open `~/EAT_MEDIA_AUTONOMOUS/system_config/engine.env` and set `EAT_LLM_BASE_URL` to the address of your MLX server, ending in `/v1` |
-| Narration voice | Set `EAT_VOICE_CMD` to your VoiceStudio command. Without it the Mac's built-in voice is used |
+| Narration voice | Run `engine narrator set` with your voice tool's command (above). Without it the Mac's built-in voice is used |
 | Property: ... manuscript not loaded | Copy each manuscript (`.docx`, `.txt` or `.md`) into `~/EAT_MEDIA_AUTONOMOUS/manuscripts/<property>/`, then run the two commands below |
 | Property: Black Genius Files, claim ledger empty | Fill in a copy of `publishing_engine/templates/claims.csv` and import it |
 
@@ -147,6 +162,7 @@ continuing and the case for changing course from the same numbers.
 ```bash
 engine first-run
 engine exchange connect
+engine narrator test
 engine status
 engine doctor
 engine dashboard

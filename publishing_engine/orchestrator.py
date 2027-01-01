@@ -157,10 +157,24 @@ def h_inspect_script(con, p):
     return out
 
 
+def _take(p) -> str:
+    """A second render of a finished video (narrator.redo) carries a take,
+    so its later steps are new jobs and not repeats of the first render's."""
+    return ":%s" % p["take"] if p.get("take") else ""
+
+
+def _again(p) -> dict:
+    out = {"content": p["content"]}
+    if p.get("take"):
+        out["take"] = p["take"]
+    return out
+
+
 def h_render_video(con, p):
     out = render.render(con, p["content"])
-    jobs.enqueue(con, "quality_control", {"content": p["content"]},
-                 roles.owner("quality_control"), "qc:%d" % p["content"])
+    jobs.enqueue(con, "quality_control", _again(p),
+                 roles.owner("quality_control"), "qc:%d" % p["content"]
+                 + _take(p))
     return out
 
 
@@ -173,8 +187,9 @@ def h_quality_control(con, p):
             # A synced folder that is away must not hold up the line.
             db.log_error(con, "exchange", "review copy of content %s not "
                          "made: %s" % (p["content"], exc))
-        jobs.enqueue(con, "publish", {"content": p["content"]},
-                     roles.owner("publish"), "publish:%d" % p["content"])
+        jobs.enqueue(con, "publish", _again(p),
+                     roles.owner("publish"), "publish:%d" % p["content"]
+                     + _take(p))
     return out
 
 
