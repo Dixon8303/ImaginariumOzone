@@ -188,6 +188,12 @@ def speak(text: str, out_wav: Path, voice: str = "") -> bool:
     """Narration for one beat. True when an audio file was written."""
     txt = out_wav.with_suffix(".txt")
     txt.write_text(text, encoding="utf-8")
+    provider = config.voice_provider()
+    if provider == "voicestudio":
+        # Never falls through to another voice: a render in the wrong voice
+        # is worse than a render that waits.
+        from . import voicestudio
+        return voicestudio.speak(text, out_wav, voice)
     template = config.voice_cmd()
     if template:
         # Paths are quoted by the template's author; the engine home may sit
@@ -195,7 +201,7 @@ def speak(text: str, out_wav: Path, voice: str = "") -> bool:
         cmd = template.format(text_file=str(txt), out_file=str(out_wav),
                               voice=voice or config.voice_name())
         res = subprocess.run(cmd, shell=True, capture_output=True, text=True,
-                             timeout=600)
+                             timeout=config.VOICE_TIMEOUT_SEC)
         if res.returncode or not out_wav.exists():
             raise Retry("voice command failed: " + (res.stderr or "")[-300:])
         return True

@@ -68,6 +68,8 @@ def test_the_documents_quote_the_real_numbers():
     assert "needs %d measured videos" % config.MIN_POSTS_PER_ARM in spec
     assert "four attempts" in spec and config.JOB_MAX_ATTEMPTS == 4
     assert "more than %d%% from" % (config.NARRATOR_PACE_TOLERANCE * 100) in spec
+    assert "waits up to %d seconds" % config.VOICESTUDIO_START_WAIT_SEC in spec
+    assert config.VOICESTUDIO_DEFAULT_URL in spec
     assert "newest %d" % config.REVIEW_KEEP in spec
     assert "newest %d" % config.REVIEW_KEEP in readme
 

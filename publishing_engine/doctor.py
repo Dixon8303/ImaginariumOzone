@@ -77,9 +77,21 @@ def run() -> list:
                      "EAT_INSPECTOR_BASE_URL / EAT_INSPECTOR_MODEL" if same else ""))
 
     # Voice and images.
+    if config.voice_provider() == "voicestudio":
+        from . import voicestudio
+        up = voicestudio.find()
+        out.append(_line(
+            "ok" if up and config.voice_name() else "warn",
+            "Narration voice", "VoiceStudio, voice %s%s" % (
+                config.voice_name() or "not chosen",
+                "" if up else " (the app is not answering)"),
+            "" if up and config.voice_name() else "open VoiceStudio, or run "
+            "\"narrator use voicestudio\" to choose a voice"))
     voice = "EAT_VOICE_CMD" if config.voice_cmd() else (
         "macOS say" if shutil.which("say") else "")
-    out.append(_line("ok" if config.voice_cmd() else ("warn" if voice else "fail"),
+    if config.voice_provider() != "voicestudio":
+        out.append(_line(
+            "ok" if config.voice_cmd() else ("warn" if voice else "fail"),
                      "Narration voice", voice or "none",
                      "set your own voice with \"narrator set\"; without a "
                      "voice, narrated videos fail quality control"))

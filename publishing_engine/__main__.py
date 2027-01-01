@@ -56,6 +56,9 @@ def cmd_first_run(a):
 
 
 def _say_voice(d) -> str:
+    if d["source"] == "voicestudio":
+        return "VoiceStudio%s" % (
+            ", voice %s" % d["voice"] if d["voice"] else ", no voice chosen")
     if d["source"] == "command":
         return "your voice command%s" % (
             " (voice: %s)" % d["voice"] if d["voice"] else "")
@@ -94,6 +97,52 @@ def cmd_narrator(a):
         print("Narration voice: %s" % _say_voice(out))
         _print_voice_test(out, not a.no_open)
         return 0 if out["ok"] else 1
+    if a.action == "voices":
+        from . import voicestudio
+        try:
+            rows = voicestudio.voices()
+        except (jobs.Blocked, OSError, ValueError) as exc:
+            print("VoiceStudio could not be asked: %s" % exc)
+            return 1
+        print("Voices in VoiceStudio:")
+        for v in rows:
+            print("  %-8s %s  (id %s)" % (
+                "yours" if v["saved"] else "stock", v["name"], v["id"]))
+        return 0
+    if a.action == "use":
+        if a.command != "voicestudio":
+            print("Say which tool:  narrator use voicestudio")
+            return 1
+        out = narrator.use_voicestudio(a.voice or "")
+        if out["status"] == "unreachable":
+            print("NOT SAVED. %s\nNothing was changed." % out["error"])
+            return 1
+        if out["status"] in ("none", "choose", "unknown"):
+            print({"none": "VoiceStudio has no saved voice yet. Save your "
+                           "cloned voice in the app, then run this again.",
+                   "choose": "VoiceStudio has more than one saved voice. "
+                             "Run this again with the one to use:",
+                   "unknown": "VoiceStudio has no saved voice by that name. "
+                              "The ones it has:"}[out["status"]])
+            for v in out["clones"]:
+                print('    narrator use voicestudio --voice "%s"' % v["name"])
+            print("Nothing was changed.")
+            return 1
+        print("VoiceStudio voice: %s" % out["picked"]["name"])
+        if not out["saved"]:
+            print("NOT SAVED. %s\nNothing was changed." % out["error"])
+            return 1
+        _print_voice_test(out, not a.no_open)
+        if out["backup"]:
+            print("Saved in %s" % firstrun.settings_file())
+        else:
+            print("Not saved: there is no settings file at %s, so this "
+                  "holds for this run only. Run install.sh first."
+                  % firstrun.settings_file())
+        print("New videos are narrated in this voice. VoiceStudio must be "
+              "installed; the engine opens it when it is closed.\nTo "
+              "re-voice the videos already finished:  narrator redo")
+        return 0
     if a.action == "set":
         if not a.command:
             print('Give the command in quotes, with {text_file} and '
@@ -378,7 +427,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true")
     sp = add("narrator", cmd_narrator,
              "show, test or set the narration voice; re-voice finished videos")
-    sp.add_argument("action", choices=["show", "test", "set", "redo"])
+    sp.add_argument("action", choices=["show", "test", "set", "use",
+                                       "voices", "redo"])
     sp.add_argument("command", nargs="?")
     sp.add_argument("--voice", default=None,
                     help="what fills {voice} in the command")
