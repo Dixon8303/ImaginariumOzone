@@ -150,6 +150,19 @@ def ingest_inbox(con) -> dict:
 from .catalog import BROKEN  # noqa: E402
 
 
+def probe(url: str) -> int:
+    """The status a destination answers with; 0 when it cannot be reached."""
+    try:
+        req = urllib.request.Request(url, method="GET", headers={
+            "user-agent": "Mozilla/5.0 (link check)"})
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            return resp.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+    except (urllib.error.URLError, OSError):
+        return 0
+
+
 def link_check(con) -> dict:
     """§15 stage 7: 'functional sales link'. Checked daily.
 
@@ -158,19 +171,8 @@ def link_check(con) -> dict:
     answers at all the fault is this machine's network, and nothing is
     recorded: an outage here must not mark every sales link dead.
     """
-    results = []
-    for d in con.execute("SELECT * FROM destinations").fetchall():
-        status = 0
-        try:
-            req = urllib.request.Request(d["url"], method="GET", headers={
-                "user-agent": "Mozilla/5.0 (link check)"})
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                status = resp.status
-        except urllib.error.HTTPError as exc:
-            status = exc.code
-        except (urllib.error.URLError, OSError):
-            status = 0
-        results.append((d, status))
+    results = [(d, probe(d["url"])) for d in
+               con.execute("SELECT * FROM destinations").fetchall()]
     if results and all(status == 0 for _, status in results):
         db.log_error(con, "link_check", "no destination could be reached; "
                      "treated as a network fault, nothing recorded")

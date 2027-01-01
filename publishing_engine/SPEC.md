@@ -10,8 +10,8 @@ the record of every decision the engine makes where that prompt is silent or con
 TASK:     Publishing engine for the E.A.T. Media catalog.
 TRIGGER:  Every 15 minutes (launchd). Each tick runs queued jobs until the queue is empty,
           12 jobs have run, or 25 minutes have passed.
-INPUT:    The catalog (seed/catalog.json plus the operator's corrections), manuscripts in
-          manuscripts/<property>/, the claim ledger, the trend inbox, the analytics inbox,
+INPUT:    The catalog (seed/catalog.json plus the operator's shelf, catalog/shelf.json),
+          manuscripts in manuscripts/<property>/, the claim ledger, the trend inbox, the analytics inbox,
           the sales inbox, receipts.
 RULES:    The master prompt's §3 prohibitions and §24 boundaries; brand-voice.md; the repository
           hard rules (keys in env only, YouTube behind a human gate, no private data in the repo).
@@ -38,10 +38,10 @@ owns. Roles never call each other; each finishes its job and queues the next one
 
 | Role (§14) | Owns |
 |---|---|
-| Chief Publishing Strategist | `plan_day`, `monthly_audit` |
+| Chief Publishing Strategist | `plan_day`, `monthly_audit`, `profile_book` |
 | Trend Intelligence Analyst | `trend_scan`, `score_opportunity` |
 | Audience Research Analyst | `classify_comments` |
-| Literary Voice Specialist | `build_voice` |
+| Literary Voice Specialist | `build_voice`, `library_sync` |
 | Creative Director | `develop_hooks` |
 | Scriptwriter and Story Editor | `write_script` |
 | Video Production Agent | `render_video` |
@@ -124,6 +124,7 @@ constant in `config.py` marked RESOLUTION. Change one there and here together.
 | R23 | A voice command is saved only after it has said a test line into a file that decodes; otherwise the settings file is left as it was. The test reports the voice's pace and says so when it is more than 20% from the speaking rate in R13. `narrator redo` renders a finished video again only while every post for it is a rehearsal; one with a request out, a receipt or a live post is left alone. A cloned voice keeps the AI-content flag (R14) | The operator's voice tool is theirs and the engine cannot see it, so the only proof a command works is audio. A video already handed over may be scheduled, and changing its file would make the receipt describe something else |
 | R24 | With `EAT_VOICE_PROVIDER=voicestudio` narration is made by the VoiceStudio app through its own local speech API, at `http://127.0.0.1:3900` or the address the app publishes in its data folder. Only an address on this machine is used. Only a voice saved in the app is chosen, and every line first confirms that voice is still listed. `narrator use voicestudio` saves the choice only after the test line of R23 has been spoken. When the app does not answer, the engine opens it and waits up to 90 seconds; after that the render is blocked with the reason, and no other voice is used in its place | The operator's cloned voice lives in that app. A script is unpublished writing and stays on the Mac. Some versions of the app answer an unknown voice in a stock one, so a refusal cannot be relied on. A video in the wrong voice would pass every other check, so waiting is the safer failure |
 | R25 | `narrator tune` matches a VoiceStudio voice to the speaking rate in R13 through the app's own speed control. It speaks a fixed passage, measures the pace, sets speed to the old speed times target over measured, and repeats, at most 4 times. A speed is saved only when the measured pace is within 8% of the target, and only between 0.5 and 2.0; otherwise nothing is changed. `narrator use voicestudio` runs it when the test line is off pace. `narrator redo` also takes a video stopped at the render checks, under the same rehearsal-only rule as R23 | A clone speaks at the pace of its reference recording, which can be far from the pace scripts are sized for. Sizing scripts to a rushed voice would make narration too fast to follow, so the voice is matched to the scripts. Only a measurement can say a speed worked |
+| R26 | The catalog changes through the operator's shelf, `catalog/shelf.json` in the engine home, applied by `library sync` on demand and every 6 hours. The shelf wins over the seed. A title is marked published only with evidence and a link where it can be bought; otherwise the entry is refused and the title stays as it was. `library add` records as evidence that the store answered for the link on that date. Each manuscript is copied into `manuscripts/<property>/<title>/` and read only when its contents change, so a script keeps pointing at the passages it was written from. The manuscript of a title that is not on sale is kept and not read. Manuscripts may be .txt, .md, .docx, .epub or .html; a .pdf is read only through the machine's own `pdftotext`. A property with text and no reader situations gets a profile drafted by the strategist from that text, with 4 to 8 situations of at most 16 words each, marked as drafted; one written by the operator is never replaced, and sample output is never saved. The shelf can switch the claim-ledger rule on for a property and cannot switch it off | §4: the manuscripts are the authority on what each book says, and the catalog must follow the books as they are released. A shelf in the engine home keeps file paths and unreleased text out of the public repository |
 
 ## 6. What is not built
 

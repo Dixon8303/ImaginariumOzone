@@ -102,10 +102,20 @@ def readiness(con) -> list:
             # History is made from sourced claims or not at all.
             missing.append("claim ledger empty: import sourced claims before "
                            "any history video is made")
+        if not p["requires_claim_ledger"] and tiers and not any(
+                db.unj(a["situations"], []) for a in con.execute(
+                    "SELECT situations FROM audiences WHERE property_id=?",
+                    (pid,))):
+            # Topics come from the moments in a reader's life the book
+            # speaks to. With none recorded there is nothing to plan.
+            missing.append("no reader situations: nothing to make videos "
+                           "about until a reader profile is written on the "
+                           "shelf or drafted")
         notes = []
         if "manuscript" not in tiers and tiers:
             notes.append("manuscript not loaded: scripts use sales-page copy "
-                         "and cannot quote the book")
+                         "and cannot quote the book. List it on the shelf "
+                         "and run `library sync`")
         if not voice:
             notes.append("voice profile not built")
         out.append({

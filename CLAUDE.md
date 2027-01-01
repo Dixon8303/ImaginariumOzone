@@ -462,6 +462,12 @@ for the agent that holds the publishing connection.
   listed before every line, and never fall back to another voice when the app is silent: the render
   waits and says why. `narrator tune` saves a speed only after measuring that it brings the voice to
   the pace scripts are sized for (SPEC R25); do not save one on arithmetic alone.
+- **The catalog changes through the shelf.** `catalog/shelf.json` in the engine home lists each book,
+  the evidence that it is on sale, where to buy it and where its manuscript is; `library sync` applies
+  it, on demand and from the timer (SPEC R26). A title is marked published only with evidence and a
+  buy link, the text of a book that is not on sale is kept but never read, and the shelf cannot switch
+  the claim-ledger rule off. A drafted reader profile is marked as drafted and never replaces one the
+  operator wrote. The shelf names files on the operator's Mac, so it never enters the repository.
 - **The review folder is for watching.** With an exchange folder set, every finished video is
   copied to `review/` in any publish mode (SPEC R22). Nothing reads that folder back, and a rehearsal
   still puts nothing in `outbox/`. Never treat a file in `review/` as a request.

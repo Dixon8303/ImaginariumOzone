@@ -17,7 +17,7 @@ from pathlib import Path
 
 from . import (__version__, catalog, commerce, config, dashboard, db, doctor,
                exchange, firstrun, intelligence, jobs, learn, measure,
-               narrator, orchestrator, publish, roles, sources)
+               library, narrator, orchestrator, publish, roles, sources)
 
 
 def _print(obj) -> None:
@@ -33,8 +33,8 @@ def cmd_init(a):
     master = catalog.write_master(con)
     _print({"home": str(config.home()), "database": str(config.db_path()),
             "catalog": seeded, "catalog_master": master})
-    print("\nNext: put manuscripts in %s/<property>/ and run `sources ingest`."
-          % config.path("manuscripts"))
+    print("\nNext: list the books and their manuscripts in %s and run "
+          "`library sync`." % library.shelf_path())
 
 
 def cmd_doctor(a):
@@ -332,6 +332,55 @@ def cmd_catalog(a):
         print("updated %d title(s)" % cur.rowcount)
 
 
+def cmd_library(a):
+    con = db.open_db()
+    if a.action == "show":
+        rows = library.status(con)
+        _print(rows) if a.json else print(library.render_status(rows))
+        return 0
+    if a.action == "add":
+        if not a.title or not a.link:
+            print("library add needs --title and --link (the store page of "
+                  "the book)")
+            return 2
+        out = library.add(con, a.title, a.link, a.manuscript or "",
+                          a.property or "", a.subtitle or "", a.author or "",
+                          a.genre or "", a.promise or "")
+        if a.json:
+            _print(out)
+            return 0 if out["status"] == "added" else 1
+        if out["status"] != "added":
+            print("NOT ADDED. " + out["why"] + ". Nothing was changed.")
+            return 1
+        print("Added to the shelf: %s (%s)" % (a.title, out["shelf"]))
+        _print_sync(out["sync"])
+        return 0
+    out = library.sync(con)
+    _print(out) if a.json else _print_sync(out)
+    return 0
+
+
+def _print_sync(out) -> None:
+    if out["shelf"] == "none":
+        print("No shelf file yet. Manuscripts already in the engine home "
+              "were checked.")
+    for b in out["books"]:
+        print("Book %s: %s (%s)" % (b["change"], b["id"], b["status"]))
+    for r in out["read"]:
+        print("Read %s: %d passages for %s" % (r["file"], r["passages"],
+                                               r["property"]))
+    for h in out["held"]:
+        print("Held until the book is on sale: %s (%s)" % (h["file"],
+                                                           h["book"]))
+    for q in out["queued"]:
+        print("Queued: " + q)
+    for prob in out["problems"]:
+        print("PROBLEM: " + prob)
+    if not (out["books"] or out["read"] or out["queued"] or out["problems"]):
+        print("Nothing has changed since the last sync.")
+    print("The catalog as it stands: " + out["catalog_master"])
+
+
 def cmd_sources(a):
     con = db.open_db()
     _print(sources.ingest_manuscripts(con, a.property))
@@ -489,6 +538,20 @@ def build_parser() -> argparse.ArgumentParser:
                                        "verify-title"])
     sp.add_argument("property", nargs="?")
     sp.add_argument("value", nargs="?")
+    sp = add("library", cmd_library, "the books: sync the shelf, show it, "
+             "or add a book")
+    sp.add_argument("action", choices=["sync", "show", "add"])
+    sp.add_argument("--title")
+    sp.add_argument("--link", help="the store page where the book is sold")
+    sp.add_argument("--manuscript", help="the book's EPUB, Word, text or "
+                    "PDF file")
+    sp.add_argument("--property", help="an existing property to add it to")
+    sp.add_argument("--subtitle")
+    sp.add_argument("--author")
+    sp.add_argument("--genre")
+    sp.add_argument("--promise", help="the book's promise to its reader, in "
+                    "one line")
+    sp.add_argument("--json", action="store_true")
     sp = add("sources", cmd_sources, "read manuscripts into source passages")
     sp.add_argument("action", choices=["ingest"])
     sp.add_argument("property", nargs="?")
