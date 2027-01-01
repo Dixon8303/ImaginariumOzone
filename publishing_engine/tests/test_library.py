@@ -128,6 +128,24 @@ def test_a_book_on_the_shelf_is_loaded_and_marketed(con, tmp_path):
     assert found and found[0]["tier"] == "manuscript"
 
 
+def test_a_book_that_becomes_ready_gets_its_topics_at_once(con, tmp_path):
+    """Without this a new book waits for the next scheduled scan before the
+    day's plan can include it."""
+    shelve([PROPERTY], [book(tmp_path)])
+    out = library.sync(con)
+    assert "trend_scan" in out["queued"]
+    job = jobs.lease(con)
+    while job and job["kind"] != "trend_scan":
+        jobs.finish(con, job["id"])
+        job = jobs.lease(con)
+    assert orchestrator.run_job(con, job)["state"] == "done"
+    topics = [r["topic"] for r in con.execute(
+        "SELECT topic FROM opportunities WHERE property_id='lantern_book'")]
+    assert "A morning that starts before light" in topics
+    # Nothing became ready the second time, so nothing is scanned again.
+    assert "trend_scan" not in library.sync(con)["queued"]
+
+
 def test_a_book_is_never_put_on_sale_without_evidence_and_a_link(con, tmp_path):
     shelve([PROPERTY], [book(tmp_path, status_evidence="")])
     out = library.sync(con)
@@ -359,6 +377,8 @@ def test_a_new_book_gets_a_profile_drafted_from_its_own_text(
                     "'the_lantern_book'").fetchone()
     assert a["source"].startswith("drafted by the engine from the manuscript")
     assert "the_lantern_book" in catalog.publishable(con)
+    assert con.execute("SELECT COUNT(*) n FROM jobs WHERE kind='trend_scan' "
+                       "AND state='queued'").fetchone()["n"] == 1
     # Once it has a profile, it is not drafted again.
     assert not library.profile_book(con, "the_lantern_book")["drafted"]
 

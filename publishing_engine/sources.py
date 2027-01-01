@@ -440,6 +440,35 @@ def import_claims(con, csv_path: Path) -> dict:
     return {"added": added, "refused": refused}
 
 
+QUOTE_ENDS = " .,;:!?\"'\u2026\u2014\u2013-"
+
+
+def plain(text: str) -> str:
+    """Text as it is compared: straight quotes, one case, single spaces."""
+    text = text.replace("\u2019", "'").replace("\u2018", "'")
+    text = text.replace("\u201c", '"').replace("\u201d", '"')
+    return " ".join(text.lower().split())
+
+
+def manuscript_plain(con, property_id: str) -> str:
+    return plain(" ".join(r["text"] for r in con.execute(
+        "SELECT text FROM passages WHERE property_id=? AND tier='manuscript'",
+        (property_id,))))
+
+
+def misquotes(quotes, book: str) -> list:
+    """The quotes that are not the book's words, in order, with none skipped.
+    The mark a quote ends on is the writer's: a line may stop where the
+    book's sentence runs on."""
+    bad = []
+    for qt in quotes or []:
+        text = plain(str(qt.get("text", "") if isinstance(qt, dict) else qt))
+        text = text.strip(QUOTE_ENDS)
+        if not text or text not in book:
+            bad.append(text or "(empty)")
+    return bad
+
+
 def find_claims(con, property_id: str, topic: str, limit: int = 8) -> list:
     rows = con.execute(
         "SELECT id, claim, source FROM claims WHERE property_id=? AND "

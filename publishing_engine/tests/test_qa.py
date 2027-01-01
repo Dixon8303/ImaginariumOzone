@@ -108,6 +108,16 @@ def test_a_quote_must_be_word_for_word_from_the_manuscript(con, home):
     s["quotes"] = [{"text": "The feeling came to teach her a lesson."}]
     cid = make_content(con, script=s, tier="manuscript", topic="second")
     assert "quotes are word for word" in _failed(con, cid)
+    # A quote may stop where the book's sentence runs on: the words are the
+    # book's, in order, and only the closing mark is the writer's.
+    s["quotes"] = [{"text": "Mira sat on the stair."},
+                   {"text": "\u201cThe feeling had come to tell her\u2014\u201d"}]
+    cid = make_content(con, script=s, tier="manuscript", topic="third")
+    assert _failed(con, cid) == []
+    # Words skipped in the middle are still a misquote.
+    s["quotes"] = [{"text": "Mira sat and counted her breaths."}]
+    cid = make_content(con, script=s, tier="manuscript", topic="fourth")
+    assert "quotes are word for word" in _failed(con, cid)
 
 
 # --- history ---------------------------------------------------------------
@@ -124,6 +134,45 @@ def _bgf(con, mutate=None, topic="Granville Woods and the induction telegraph"):
 
 def test_a_history_script_resting_on_a_sourced_claim_passes(con, claims):
     assert _failed(con, _bgf(con)) == []
+
+
+def _money(con, narration, amount="$5,000"):
+    """A history script whose cited claim gives a dollar amount."""
+    con.execute(
+        "INSERT INTO claims (added_at, property_id, claim, source, "
+        "source_url, status) VALUES (?, 'black_genius_files', ?, "
+        "'Act of Congress', '', 'verified')",
+        (db.now(), "Congress awarded Robert Smalls %s in 1900." % amount))
+    claim = con.execute("SELECT id, claim FROM claims WHERE claim LIKE "
+                        "'Congress awarded%'").fetchone()
+    s = good_script(brief(claim=(claim["id"], claim["claim"])))
+    s["offered_claim_ids"] = [claim["id"]]
+    s["beats"][2]["narration"] = narration
+    return make_content(con, "black_genius_files", s,
+                        topic="Robert Smalls and the Planter " + narration[:20])
+
+
+def test_a_dollar_amount_from_a_cited_claim_is_history_not_a_price(con, claims):
+    assert _failed(con, _money(con, "Congress awarded him $5,000.")) == []
+
+
+@pytest.mark.parametrize("line", [
+    "Congress awarded him $9,000.", "The book is $12 today.",
+    "It cost him $ a great deal."])
+def test_any_other_dollar_amount_in_history_is_still_refused(con, claims, line):
+    assert "no price stated" in _failed(con, _money(con, line))
+
+
+def test_the_length_check_says_it_in_words_a_writer_can_count(con):
+    s = good_script(brief())
+    for b in s["beats"]:
+        b["seconds"] = 20
+    c = con.execute("SELECT * FROM content WHERE id=?",
+                    (make_content(con, script=s),)).fetchone()
+    note = [k["detail"] for k in qa.mechanical(con, c)
+            if k["name"] == "length in bucket"][0]
+    few, many = creative.word_range("20-35")
+    assert "words of narration, %d to %d allowed" % (few, many) in note
 
 
 def test_history_with_no_cited_claim_is_refused(con, claims):

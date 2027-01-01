@@ -246,6 +246,14 @@ CTA_MIX = (("discovery", 6), ("interest", 3), ("purchase", 1))
 
 # A rejected script gets this many rewrites before the idea is dropped.
 MAX_REWRITES = 1
+# RESOLUTION (SPEC R27): before a draft goes to the gate the writer counts
+# what can be counted (words in total, words on the opening screen, ids left
+# in the copy) and is asked to put it right this many times. The gate still
+# judges the result; this only stops a render slot being lost to arithmetic.
+SCRIPT_REPAIRS = 2
+# RESOLUTION (SPEC R27): a history script is built on at most this many
+# sourced claims. A short video that tries to carry more runs long.
+LEDGER_CLAIMS_PER_SCRIPT = 3
 # Unscored opportunities rated per trend scan.
 SCORE_BATCH = 12
 

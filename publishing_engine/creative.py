@@ -82,9 +82,17 @@ def _pack(con, c) -> dict:
 def develop_hooks(con, content_id: int) -> dict:
     c = con.execute("SELECT * FROM content WHERE id=?", (content_id,)).fetchone()
     pack = _pack(con, c)
+    record = ""
+    if pack["prop"]["requires_claim_ledger"]:
+        # A history opening is a statement of record like any other line:
+        # the director sees the sourced claims the writer will have to cite.
+        record = ("SOURCED CLAIMS (an opening line may state only what these "
+                  "say; no fact, figure or name from anywhere else):\n%s\n\n"
+                  % ("\n".join("- " + k["claim"] for k in pack["claims"])
+                     or "none on this topic"))
     user = (
         "TOPIC: %s\nBOOK: %s%s\nVIEWER: %s\nSERIES: %s\nVOICE:\n%s\n\n"
-        "SOURCE TEXT (the only facts you may use):\n%s\n\n%s"
+        "SOURCE TEXT (the only facts you may use):\n%s\n\n%s%s"
         "Propose %d opening concepts that differ in kind. Use these kinds, one "
         "each: curiosity, emotional, intellectual, story, commercial (pick the "
         "%d that suit the topic). Return JSON: {\"hooks\": [{\"type\", "
@@ -97,6 +105,7 @@ def develop_hooks(con, content_id: int) -> dict:
            and pack["title"]["subtitle"] else "",
            pack["viewer"], c["series"] or "none", pack["voice"],
            "\n".join("- " + p["text"][:500] for p in pack["passages"][:3]),
+           record,
            ("OPENINGS THAT HAVE WORKED BEFORE:\n" + "\n".join(
                "- " + w for w in pack["wins"]) + "\n\n") if pack["wins"] else "",
            config.MIN_HOOK_CONCEPTS, config.MIN_HOOK_CONCEPTS,
@@ -162,6 +171,135 @@ def time_beats(script: dict) -> None:
                                     words / config.WORDS_PER_SECOND), 1)
 
 
+_ID_MARK = re.compile(r"\s*\[\s*(?:claim|passage)?\s*#?\d+\s*\]\s*", re.I)
+_ID_DIGITS = re.compile(r"\d+")
+_COPY_KEYS = ("narration", "on_screen")
+
+
+def _unmark(text: str) -> str:
+    text = _ID_MARK.sub(" ", text).strip()
+    return re.sub(r"\s+([.,;:!?])", r"\1", text)
+
+
+def narration_words(script: dict) -> int:
+    return sum(len(_SPOKEN.findall(str(b.get("narration", ""))))
+               for b in script.get("beats") or [] if isinstance(b, dict))
+
+
+def tidy(script: dict) -> None:
+    """Put a draft's bookkeeping in one form. The brief numbers its passages
+    and claims, and a model copies those numbers in several shapes: "34" for
+    34, and "[34]" left in front of a sentence, where the voice would read
+    it aloud. Nothing a viewer is told is changed here: an id that names no
+    sourced claim is still refused by the gate."""
+    for a in script.get("assertions") or []:
+        if isinstance(a, dict) and isinstance(a.get("claim_id"), str):
+            found = _ID_DIGITS.findall(a["claim_id"])
+            if len(found) == 1:
+                a["claim_id"] = int(found[0])
+    for beat in script.get("beats") or []:
+        if not isinstance(beat, dict):
+            continue
+        for key in _COPY_KEYS:
+            if isinstance(beat.get(key), str):
+                beat[key] = _unmark(beat[key])
+    for key in ("hook", "caption"):
+        if isinstance(script.get(key), str):
+            script[key] = _unmark(script[key])
+
+
+def shortfalls(script: dict, length_bucket: str, book=None) -> list:
+    """What a count can find wrong with a draft, in words a writer can act
+    on. The gate makes the same counts; this is the writer checking its own
+    arithmetic first, not a verdict on the script."""
+    few, many = word_range(length_bucket)
+    words = narration_words(script)
+    out = []
+    if words > many:
+        now = {str(b.get("role", "")): len(_SPOKEN.findall(
+            str(b.get("narration", "")))) for b in script.get("beats") or []
+            if isinstance(b, dict)}
+        out.append("The narration has %d words. The most allowed is %d. Cut "
+                   "%d words or more by saying fewer things, and keep every "
+                   "beat. Words now and words to aim for: %s."
+                   % (words, many, words - many, ", ".join(
+                       "%s %d (aim for %d)" % (role, now.get(role, 0), n)
+                       for role, n in zip(BEAT_ROLES,
+                                          beat_budget(length_bucket)))))
+    elif words < few:
+        out.append("The narration has %d words. The fewest allowed is %d."
+                   % (words, few))
+    first = script.get("first_frame") or {}
+    shown = len(_SPOKEN.findall(str(first.get("text", "")))) \
+        if isinstance(first, dict) else 0
+    if shown > config.FIRST_FRAME_MAX_WORDS:
+        out.append("The opening-screen text has %d words. The most allowed "
+                   "is %d." % (shown, config.FIRST_FRAME_MAX_WORDS))
+    # `book` is the manuscript as compared, "" when only sales copy is
+    # loaded, and None when the caller is not checking quotes.
+    quotes = script.get("quotes") or []
+    if book == "" and quotes:
+        out.append("No manuscript is loaded, so `quotes` must be empty.")
+    elif book:
+        for line in sources.misquotes(quotes, book)[:6]:
+            out.append("`quotes` lists \"%s\", which is not in the passages "
+                       "word for word. Copy the passage's own words exactly, "
+                       "or take the line out of `quotes`: your own sentences "
+                       "are not quotes." % line[:120])
+    roles_got = [str(b.get("role", "")) for b in script.get("beats") or []
+                 if isinstance(b, dict) and str(b.get("narration", "")).strip()]
+    missing = [r for r in BEAT_ROLES if r not in roles_got]
+    if missing:
+        out.append("These beats have no narration: %s. Every beat needs a "
+                   "`role` and a `narration`." % ", ".join(missing))
+    return out
+
+
+def beat_caps(length_bucket: str) -> list:
+    """The most words each beat may have for the whole to fit its length."""
+    many = word_range(length_bucket)[1]
+    caps = [max(3, int(many * share)) for share in config.BEAT_WORD_SHARE]
+    caps[1] += many - sum(caps) if sum(caps) < many else 0
+    return caps
+
+
+def shorten(script: dict, length_bucket: str) -> bool:
+    """Ask for the five spoken lines again, each inside its share of the
+    words. A narrower job than writing the script, for a draft whose only
+    fault is its length. The shorter lines are taken only if every beat
+    still speaks and the whole now fits; otherwise the draft is left as it
+    was for the gate to judge."""
+    beats = [b for b in script.get("beats") or [] if isinstance(b, dict)]
+    lines = {str(b.get("role", "")): str(b.get("narration", "")) for b in beats}
+    caps = dict(zip(BEAT_ROLES, beat_caps(length_bucket)))
+    if any(not lines.get(role) for role in BEAT_ROLES):
+        return False
+    user = ("These five lines are the narration of one short video. Together "
+            "they are too long to say in the time. Write each again in at "
+            "most the number of words given, keeping what it says and the "
+            "order. Say less: drop a detail, never add one. Add no fact, "
+            "name or figure. A line may keep the book's exact words only by "
+            "stopping early, never by skipping words in the middle.\n\n%s\n\n"
+            "Return JSON with exactly these keys: %s."
+            % ("\n".join("%s (at most %d words): %s"
+                         % (role, caps[role], lines[role])
+                         for role in BEAT_ROLES), ", ".join(BEAT_ROLES)))
+    out, stub = llm.complete_json(roles.system("scriptwriter"), user,
+                                  task="script", temperature=0.3,
+                                  max_tokens=600)
+    if stub or not isinstance(out, dict):
+        return False
+    new = {role: _unmark(str(out.get(role) or "")) for role in BEAT_ROLES}
+    total = sum(len(_SPOKEN.findall(v)) for v in new.values())
+    few, many = word_range(length_bucket)
+    if any(not v for v in new.values()) or not few <= total <= many:
+        return False
+    for b in beats:
+        if b.get("role") in new:
+            b["narration"] = new[b["role"]]
+    return True
+
+
 def write_script(con, content_id: int) -> dict:
     c = con.execute("SELECT * FROM content WHERE id=?", (content_id,)).fetchone()
     pack = _pack(con, c)
@@ -189,8 +327,11 @@ def write_script(con, content_id: int) -> dict:
     ]
     if tier == "manuscript":
         rules.append("`quotes`: lines taken word for word from the passages, "
-                     "each as {\"text\", \"passage_id\"}. Anything not word "
-                     "for word is your own copy and stays out of `quotes`.")
+                     "each as {\"text\", \"passage_id\"}. Copy every word in "
+                     "order and skip none; to shorten a sentence, stop where "
+                     "the passage has a comma, a dash or a full stop. Anything "
+                     "not word for word is your own copy and stays out of "
+                     "`quotes`. If you copied nothing, `quotes` is empty.")
     else:
         rules.append("You have sales-page copy, not the manuscript. Do not "
                      "quote the book or describe scenes from it; `quotes` "
@@ -198,9 +339,20 @@ def write_script(con, content_id: int) -> dict:
     if ledger:
         rules.append(
             "This property is history. `assertions`: every statement of "
-            "record in the narration, each as {\"text\", \"claim_id\"} using "
-            "a SOURCED CLAIM id below. A figure, date or historical fact "
-            "with no sourced claim may not appear anywhere in the script.")
+            "record in the narration, each as {\"text\", \"claim_id\"} where "
+            "claim_id is the number of a SOURCED CLAIM above. A passage "
+            "number is not a claim. A figure, date or historical fact with "
+            "no sourced claim may not appear anywhere in the script.")
+        rules.append(
+            "Build the script on at most %d of the sourced claims. Tell one "
+            "thing well; leave the others out."
+            % config.LEDGER_CLAIMS_PER_SCRIPT)
+        rules.append(
+            "A dollar amount may appear only as a sourced claim gives it.")
+    rules.append(
+        "Passage and claim numbers belong in `quotes` and `assertions` only. "
+        "No number in brackets, and no reference to a passage or a claim, in "
+        "the narration, on screen or in the caption.")
     # A rewrite is told what was wrong with the draft it replaces.
     again = ""
     if c["state"] == "rejected" and c["block_reason"]:
@@ -217,10 +369,10 @@ def write_script(con, content_id: int) -> dict:
            pack["title"]["title"] if pack["title"] else pack["prop"]["name"],
            pack["viewer"], hook.get("hook"), hook.get("first_frame_text", ""),
            hook.get("first_frame_visual", ""), pack["voice"],
-           "\n".join("[%d] %s" % (p["id"], p["text"][:700])
+           "\n".join("passage %d: %s" % (p["id"], p["text"][:700])
                      for p in pack["passages"]),
            ("SOURCED CLAIMS:\n" + ("\n".join(
-               "[%d] %s (source: %s)" % (k["id"], k["claim"], k["source"])
+               "claim %d: %s (source: %s)" % (k["id"], k["claim"], k["source"])
                for k in pack["claims"]) or "none on this topic") + "\n\n")
            if ledger else "",
            "\n".join("- " + r for r in rules))) + again
@@ -229,6 +381,31 @@ def write_script(con, content_id: int) -> dict:
                                      max_tokens=2200)
     if not isinstance(script, dict) or not script.get("beats"):
         raise llm.Retry("scriptwriter returned no beats")
+    tidy(script)
+    book = sources.manuscript_plain(con, c["property_id"]) \
+        if tier == "manuscript" else ""
+    repairs = 0
+    while not stub and repairs < config.SCRIPT_REPAIRS:
+        wrong = shortfalls(script, c["length_bucket"], book)
+        if not wrong:
+            break
+        repairs += 1
+        if len(wrong) == 1 and narration_words(script) > many:
+            # Only the length is wrong: the narrow job does it best.
+            if shorten(script, c["length_bucket"]):
+                continue
+        fixed, _ = llm.complete_json(
+            roles.system("scriptwriter"),
+            user + "\n\nYOUR DRAFT:\n" + db.j(script) + "\n\nCOUNTED "
+            "AGAINST THE RULES, THIS DRAFT FAILS:\n" + "\n".join(
+                "- " + w for w in wrong) + "\nReturn the whole script again "
+            "as JSON with the same keys, with exactly this put right and "
+            "every other rule kept. Add no new fact.",
+            task="script", temperature=0.4, max_tokens=2200)
+        if isinstance(fixed, dict) and fixed.get("beats"):
+            tidy(fixed)
+            script = fixed
+    script["repairs"] = repairs
     if c["format"] in NARRATED_FORMATS:
         time_beats(script)
     script["source_passage_ids"] = [p["id"] for p in pack["passages"]]

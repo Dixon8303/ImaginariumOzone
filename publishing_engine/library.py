@@ -358,6 +358,7 @@ def sync(con) -> dict:
         report["shelf"] = "unreadable"
         report["problems"].append(str(exc))
         db.log_error(con, "library_sync", str(exc))
+    was_ready = set(catalog.publishable(con))
     for p in shelf["properties"]:
         if isinstance(p, dict):
             _apply_property(con, p, report)
@@ -377,8 +378,17 @@ def sync(con) -> dict:
                 roles.owner("profile_book"),
                 "profile:%s:%s" % (pid, db.now()[:10])):
             report["queued"].append("profile_book:" + pid)
+    if set(catalog.publishable(con)) - was_ready and find_topics(con):
+        report["queued"].append("trend_scan")
     report["catalog_master"] = catalog.write_master(con)
     return report
+
+
+def find_topics(con) -> bool:
+    """A book that has just become ready gets its subjects now, so the next
+    day's plan can include it, instead of at the next scheduled scan."""
+    return bool(jobs.enqueue(con, "trend_scan", {}, roles.owner("trend_scan"),
+                             "trend_scan:library:%s" % db.now()))
 
 
 # --- adding a book ----------------------------------------------------------
@@ -500,6 +510,8 @@ def profile_book(con, property_id: str) -> dict:
     if direction and not prop["voice_direction"]:
         con.execute("UPDATE properties SET voice_direction=? WHERE id=?",
                     (direction, property_id))
+    if property_id in catalog.publishable(con):
+        find_topics(con)
     return {"property": property_id, "drafted": True,
             "situations": len(situations), "source": source}
 

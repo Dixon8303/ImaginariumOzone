@@ -434,6 +434,8 @@ for the agent that holds the publishing connection.
   The inspector reads the source text the writer had. `qa.weigh_findings` sets one kind of finding
   aside, on the record: a quoted script line made only of the source's own words, and never for a
   history property (SPEC R21). Do not widen it.
+  The writer counts its own draft first and is asked to fix what a count finds (SPEC R27). That
+  count approves nothing: the draft goes to the gate either way.
 - **History is made from the claim ledger or not at all.** A property with `requires_claim_ledger`
   takes its subjects from verified claims, and every figure and name in the narration must appear
   in a cited claim. Never loosen this to get more Black Genius Files output.

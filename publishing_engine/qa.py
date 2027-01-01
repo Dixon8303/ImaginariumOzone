@@ -29,6 +29,7 @@ _SENTENCE_OPENERS = ("the", "a", "an", "and", "but", "then", "so", "when",
                      "this", "it", "he", "she", "they", "his", "her", "their",
                      "because", "yet", "still", "now", "for", "from", "with",
                      "while", "until", "once", "if", "not", "no", "only")
+_DOLLARS = re.compile(r"\$\s?\d[\d,]*(?:\.\d+)?")
 _EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
 
 
@@ -39,10 +40,26 @@ def _magnitude(token: str) -> float:
         return 0.0
 
 
-def _norm(text: str) -> str:
-    text = text.replace("\u2019", "'").replace("\u2018", "'")
-    text = text.replace("\u201c", '"').replace("\u201d", '"')
-    return " ".join(text.lower().split())
+_norm = sources.plain
+
+
+def _cited_claims(con, c, script: dict) -> tuple:
+    """The verified claims a script's assertions rest on, and the assertions
+    that rest on none: an id that is not a verified claim of this property,
+    or one the writer was never offered."""
+    offered = set(script.get("offered_claim_ids") or [])
+    cited, unknown = [], []
+    for a in script.get("assertions") or []:
+        cid = a.get("claim_id") if isinstance(a, dict) else None
+        row = con.execute(
+            "SELECT claim FROM claims WHERE id=? AND property_id=? AND "
+            "status='verified'", (cid, c["property_id"])).fetchone() \
+            if isinstance(cid, int) and not isinstance(cid, bool) else None
+        if row and cid in offered:
+            cited.append(_norm(row["claim"]))
+        else:
+            unknown.append(str(a)[:60])
+    return cited, unknown
 
 
 def _all_text(script: dict) -> str:
@@ -86,9 +103,15 @@ def mechanical(con, c) -> list:
     except (TypeError, ValueError):
         seconds = 0
     tol = config.LENGTH_TOLERANCE_SEC
-    add("length in bucket", lo - tol <= seconds <= hi + tol,
-        "%.0f s against %d-%d s" % (seconds, lo, hi))
     words = sum(len(_WORDS.findall(str(b.get("narration", "")))) for b in beats)
+    length_note = "%.0f s against %d-%d s" % (seconds, lo, hi)
+    if c["format"] in render.NARRATED_FORMATS \
+            and c["length_bucket"] in config.LENGTH_BUCKETS:
+        # Said in words too, because words are what a writer can count.
+        few, many = creative.word_range(c["length_bucket"])
+        length_note += ": %d words of narration, %d to %d allowed" % (
+            words, few, many)
+    add("length in bucket", lo - tol <= seconds <= hi + tol, length_note)
     room = seconds * config.WORDS_PER_SECOND * 1.15
     add("narration fits the time", words <= room,
         "%d words in %.0f s (room for %d)" % (words, seconds, room))
@@ -145,19 +168,26 @@ def mechanical(con, c) -> list:
     if c["source_tier"] != "manuscript" and quotes:
         bad = ["quotes present but no manuscript is loaded"]
     else:
-        manuscript = _norm(" ".join(r["text"] for r in con.execute(
-            "SELECT text FROM passages WHERE property_id=? AND "
-            "tier='manuscript'", (c["property_id"],)))) if quotes else ""
-        for qt in quotes:
-            qtext = _norm(str(qt.get("text", "") if isinstance(qt, dict) else qt))
-            if not qtext or qtext not in manuscript:
-                bad.append(qtext[:60] or "(empty)")
+        bad = [q[:60] for q in sources.misquotes(
+            quotes, sources.manuscript_plain(con, c["property_id"])
+            if quotes else "")]
     add("quotes are word for word", not bad, "; ".join(bad))
 
     # 9. Invented proof, prices, machine-written phrasing, emojis.
     proof = [w for w in config.INVENTED_PROOF if w in low and w not in given]
     add("no invented proof", not proof, ", ".join(proof))
-    add("no price stated", "$" not in text, "")
+    if prop["requires_claim_ledger"]:
+        # History: a dollar amount is a fact of record when a claim the
+        # script cites gives that amount, and a price in every other case.
+        record = " ".join(_cited_claims(con, c, script)[0])
+        loose_money = sorted({m for m in _DOLLARS.findall(text)
+                              if _norm(m).replace(" ", "") not in record})
+        add("no price stated", not loose_money and
+            text.count("$") == len(_DOLLARS.findall(text)),
+            "not in a cited claim: " + ", ".join(loose_money)
+            if loose_money else "")
+    else:
+        add("no price stated", "$" not in text, "")
     tells = [w for w in config.AI_TELLS if w in low]
     add("reads as human copy", not tells, ", ".join(tells))
     add("no emojis", not _EMOJI.search(text))
@@ -177,18 +207,7 @@ def mechanical(con, c) -> list:
 
     # 11. History: every figure and fact rests on a sourced claim.
     if prop["requires_claim_ledger"]:
-        offered = set(script.get("offered_claim_ids") or [])
-        cited, unknown = [], []
-        for a in script.get("assertions") or []:
-            cid = a.get("claim_id") if isinstance(a, dict) else None
-            row = con.execute(
-                "SELECT claim FROM claims WHERE id=? AND property_id=? AND "
-                "status='verified'", (cid, c["property_id"])).fetchone() \
-                if isinstance(cid, int) else None
-            if row and cid in offered:
-                cited.append(_norm(row["claim"]))
-            else:
-                unknown.append(str(a)[:60])
+        cited, unknown = _cited_claims(con, c, script)
         add("assertions cite sourced claims", not unknown, "; ".join(unknown))
         add("rests on a sourced claim", bool(cited),
             "" if cited else "a history script must cite at least one "
