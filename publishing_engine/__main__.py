@@ -106,10 +106,12 @@ def cmd_narrator(a):
                   % out.get("error", ""))
             return 1
         _print_voice_test(out, not a.no_open)
-        print("Saved in %s%s" % (
-            firstrun.settings_file(),
-            "" if out["backup"] else " was not possible (no settings file); "
-            "this holds for this run only"))
+        if out["backup"]:
+            print("Saved in %s" % firstrun.settings_file())
+        else:
+            print("Not saved: there is no settings file at %s, so this "
+                  "holds for this run only. Run install.sh first."
+                  % firstrun.settings_file())
         print("New videos are narrated with it. To re-voice the ones already "
               "finished:  narrator redo")
         return 0
