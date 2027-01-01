@@ -70,7 +70,7 @@ def good_script(user: str) -> dict:
     lo, hi = (int(x) for x in re.search(
         r"Length (\d+) to (\d+) seconds", user).groups())
     cta = re.search(r"taken from: ([^;.]+)", user).group(1).strip()
-    claim = re.search(r"^\[(\d+)\] (.+?) \(source: ", user, flags=re.M)
+    claim = re.search(r"^claim (\d+): (.+?) \(source: ", user, flags=re.M)
     fact = claim.group(2) if claim else "Some days a feeling arrives early."
     lines = ["It was on the record.", fact, "Few were told.",
              "The paper is still there.", cta + "."]
@@ -178,5 +178,5 @@ def brief(length="20-35", cta="Follow for the next part", claim=None) -> str:
     text = ("Length %s to %s seconds; x\nOne call to action, taken from: %s; "
             "other.\n" % (lo, hi, cta))
     if claim:
-        text += "[%d] %s (source: x)\n" % claim
+        text += "claim %d: %s (source: x)\n" % claim
     return text
