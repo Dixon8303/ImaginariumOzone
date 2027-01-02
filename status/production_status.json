@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-02T05:35:16Z",
+  "last_synced": "2027-01-02T07:35:59Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -778,7 +778,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -820,7 +820,7 @@
       "gates": {},
       "video_id": "ECGD3w9GocU",
       "publish_at": "2026-08-22T14:00:00Z",
-      "updated_at": "2026-11-17T12:35:12Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP32",
@@ -851,7 +851,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -893,7 +893,7 @@
       "gates": {},
       "video_id": "PzLVB8gCSLA",
       "publish_at": "2026-08-25T14:00:00Z",
-      "updated_at": "2026-11-05T18:35:04Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP33",
@@ -924,7 +924,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -966,7 +966,7 @@
       "gates": {},
       "video_id": "qGvEBKFHJJM",
       "publish_at": "2026-08-28T14:00:00Z",
-      "updated_at": "2026-11-05T18:35:04Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP34",
@@ -997,7 +997,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1039,7 +1039,7 @@
       "gates": {},
       "video_id": "2BfUsIHkbsw",
       "publish_at": "2026-09-01T14:00:00Z",
-      "updated_at": "2026-11-05T18:35:04Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP35",
@@ -1070,7 +1070,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1112,7 +1112,7 @@
       "gates": {},
       "video_id": "4-ZckC04F50",
       "publish_at": "2026-09-04T14:00:00Z",
-      "updated_at": "2026-11-05T18:35:04Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP36",
@@ -1143,7 +1143,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1185,7 +1185,7 @@
       "gates": {},
       "video_id": "P3rpqmm640I",
       "publish_at": "2026-09-08T14:00:00Z",
-      "updated_at": "2026-11-05T18:35:04Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP37",
@@ -1216,7 +1216,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1258,7 +1258,7 @@
       "gates": {},
       "video_id": "vOEAqJJ_OEU",
       "publish_at": "2026-09-11T14:00:00Z",
-      "updated_at": "2026-11-05T18:35:04Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP38",
@@ -1289,7 +1289,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1331,7 +1331,7 @@
       "gates": {},
       "video_id": "GgN8chUsYPM",
       "publish_at": "2026-09-15T14:00:00Z",
-      "updated_at": "2026-11-26T20:05:08Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP39",
@@ -1362,7 +1362,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1404,7 +1404,7 @@
       "gates": {},
       "video_id": "c8zGB85ZvF4",
       "publish_at": "2026-09-25T14:00:00Z",
-      "updated_at": "2026-11-05T18:35:04Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP40",
@@ -1435,7 +1435,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1477,7 +1477,7 @@
       "gates": {},
       "video_id": "HelFIbVhsIk",
       "publish_at": "2026-09-29T14:00:00Z",
-      "updated_at": "2026-11-05T18:35:04Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP41",
@@ -1508,7 +1508,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1550,7 +1550,7 @@
       "gates": {},
       "video_id": "B-_WpB2iO0o",
       "publish_at": "2026-10-02T18:00:00Z",
-      "updated_at": "2026-11-05T18:35:04Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP43",
@@ -1581,7 +1581,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1623,7 +1623,7 @@
       "gates": {},
       "video_id": "3A6pt8q06KQ",
       "publish_at": "2026-11-20T19:00:00Z",
-      "updated_at": "2026-11-20T19:05:09Z"
+      "updated_at": "2027-01-02T07:35:41Z"
     },
     {
       "id": "EP44",
@@ -1934,7 +1934,7 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -1976,7 +1976,7 @@
       "gates": {},
       "video_id": "OxjVlvBgT9A",
       "publish_at": "2026-11-03T19:00:00Z",
-      "updated_at": "2026-11-05T18:35:04Z"
+      "updated_at": "2027-01-02T07:35:42Z"
     },
     {
       "id": "EP51",
@@ -2371,7 +2371,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -2411,7 +2411,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T12:35:15Z"
+      "updated_at": "2027-01-02T07:35:43Z"
     },
     {
       "id": "EP57",
@@ -2843,7 +2843,7 @@
       "id": "EP63",
       "number": 63,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -2867,7 +2867,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -2907,7 +2907,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T01:05:20Z"
+      "updated_at": "2027-01-02T07:35:43Z"
     },
     {
       "id": "EP64",
@@ -3403,7 +3403,7 @@
       "id": "EP72",
       "number": 72,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "review",
       "stages": [
         {
           "name": "batch_primer",
@@ -3443,7 +3443,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "failed"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -3467,7 +3467,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T05:35:15Z"
+      "updated_at": "2027-01-02T07:35:44Z"
     },
     {
       "id": "EP74",
@@ -3981,7 +3981,7 @@
       "id": "EP81",
       "number": 81,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -4005,7 +4005,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -4045,7 +4045,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T13:35:14Z"
+      "updated_at": "2027-01-02T07:35:45Z"
     },
     {
       "id": "EP82",
@@ -4775,7 +4775,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -4815,81 +4815,11 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T00:05:10Z"
+      "updated_at": "2027-01-02T07:35:46Z"
     },
     {
       "id": "EP93",
       "number": 93,
-      "topic": "Unreleased episode",
-      "status": "running",
-      "stages": [
-        {
-          "name": "batch_primer",
-          "status": "done"
-        },
-        {
-          "name": "topic_scoring",
-          "status": "done"
-        },
-        {
-          "name": "research",
-          "status": "done"
-        },
-        {
-          "name": "outline",
-          "status": "done"
-        },
-        {
-          "name": "script",
-          "status": "done"
-        },
-        {
-          "name": "storyboard",
-          "status": "done"
-        },
-        {
-          "name": "generation",
-          "status": "pending"
-        },
-        {
-          "name": "ken_burns",
-          "status": "done"
-        },
-        {
-          "name": "voice_ssml",
-          "status": "done"
-        },
-        {
-          "name": "audio_prod",
-          "status": "done"
-        },
-        {
-          "name": "titles_seo",
-          "status": "done"
-        },
-        {
-          "name": "assembly",
-          "status": "pending"
-        },
-        {
-          "name": "qa_gates",
-          "status": "pending"
-        },
-        {
-          "name": "shorts",
-          "status": "pending"
-        },
-        {
-          "name": "upload",
-          "status": "pending"
-        }
-      ],
-      "gates": {},
-      "updated_at": "2027-01-02T05:35:15Z"
-    },
-    {
-      "id": "EP94",
-      "number": 94,
       "topic": "Unreleased episode",
       "status": "failed",
       "stages": [
@@ -4915,7 +4845,77 @@
         },
         {
           "name": "storyboard",
+          "status": "done"
+        },
+        {
+          "name": "generation",
           "status": "failed"
+        },
+        {
+          "name": "ken_burns",
+          "status": "done"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "done"
+        },
+        {
+          "name": "audio_prod",
+          "status": "done"
+        },
+        {
+          "name": "titles_seo",
+          "status": "done"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:46Z"
+    },
+    {
+      "id": "EP94",
+      "number": 94,
+      "topic": "Unreleased episode",
+      "status": "running",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "done"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "done"
+        },
+        {
+          "name": "research",
+          "status": "done"
+        },
+        {
+          "name": "outline",
+          "status": "done"
+        },
+        {
+          "name": "script",
+          "status": "done"
+        },
+        {
+          "name": "storyboard",
+          "status": "running"
         },
         {
           "name": "generation",
@@ -4955,7 +4955,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T01:05:20Z"
+      "updated_at": "2027-01-02T07:35:47Z"
     },
     {
       "id": "EP95",
@@ -5001,7 +5001,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "failed"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -5025,13 +5025,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-17T16:35:09Z"
+      "updated_at": "2027-01-02T07:35:47Z"
     },
     {
       "id": "EP96",
       "number": 96,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -5055,7 +5055,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -5095,7 +5095,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T02:05:10Z"
+      "updated_at": "2027-01-02T07:35:47Z"
     },
     {
       "id": "EP97",
@@ -5417,11 +5417,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -5445,7 +5445,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T05:35:16Z"
+      "updated_at": "2027-01-02T07:35:48Z"
     },
     {
       "id": "EP102",
@@ -6641,7 +6641,7 @@
       "id": "EP120",
       "number": 120,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -6665,7 +6665,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -6705,7 +6705,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T02:05:10Z"
+      "updated_at": "2027-01-02T07:35:50Z"
     },
     {
       "id": "EP121",
@@ -7201,7 +7201,7 @@
       "id": "EP128",
       "number": 128,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -7225,7 +7225,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -7265,7 +7265,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-19T02:05:10Z"
+      "updated_at": "2027-01-02T07:35:52Z"
     },
     {
       "id": "EP129",
@@ -8358,7 +8358,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "ken_burns",
@@ -8378,7 +8378,7 @@
         },
         {
           "name": "assembly",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "qa_gates",
@@ -8394,7 +8394,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T04:35:20Z"
+      "updated_at": "2027-01-02T07:35:53Z"
     },
     {
       "id": "EP145",
@@ -8540,7 +8540,7 @@
       "id": "EP147",
       "number": 147,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -8564,7 +8564,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -8604,13 +8604,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T21:35:18Z"
+      "updated_at": "2027-01-02T07:35:54Z"
     },
     {
       "id": "EP148",
       "number": 148,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -8634,7 +8634,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -8674,13 +8674,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T21:35:18Z"
+      "updated_at": "2027-01-02T07:35:54Z"
     },
     {
       "id": "EP149",
       "number": 149,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -8704,7 +8704,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -8744,7 +8744,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T21:35:18Z"
+      "updated_at": "2027-01-02T07:35:54Z"
     },
     {
       "id": "EP150",
@@ -8844,7 +8844,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -8884,13 +8884,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T22:35:19Z"
+      "updated_at": "2027-01-02T07:35:55Z"
     },
     {
       "id": "EP152",
       "number": 152,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -8914,7 +8914,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -8954,13 +8954,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T22:35:19Z"
+      "updated_at": "2027-01-02T07:35:55Z"
     },
     {
       "id": "EP153",
       "number": 153,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -8984,7 +8984,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9024,13 +9024,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T23:35:20Z"
+      "updated_at": "2027-01-02T07:35:55Z"
     },
     {
       "id": "EP154",
       "number": 154,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9054,7 +9054,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9094,13 +9094,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T23:35:20Z"
+      "updated_at": "2027-01-02T07:35:55Z"
     },
     {
       "id": "EP155",
       "number": 155,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9124,7 +9124,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9164,7 +9164,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T04:05:16Z"
+      "updated_at": "2027-01-02T07:35:56Z"
     },
     {
       "id": "EP156",
@@ -9218,7 +9218,7 @@
         },
         {
           "name": "assembly",
-          "status": "failed"
+          "status": "pending"
         },
         {
           "name": "qa_gates",
@@ -9234,13 +9234,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T05:35:16Z"
+      "updated_at": "2027-01-02T07:35:56Z"
     },
     {
       "id": "EP157",
       "number": 157,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9264,7 +9264,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9304,13 +9304,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T00:06:02Z"
+      "updated_at": "2027-01-02T07:35:56Z"
     },
     {
       "id": "EP158",
       "number": 158,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9334,7 +9334,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9374,13 +9374,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T04:05:16Z"
+      "updated_at": "2027-01-02T07:35:56Z"
     },
     {
       "id": "EP159",
       "number": 159,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9404,7 +9404,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9444,13 +9444,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T01:05:15Z"
+      "updated_at": "2027-01-02T07:35:56Z"
     },
     {
       "id": "EP160",
       "number": 160,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9474,7 +9474,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9514,13 +9514,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T01:05:15Z"
+      "updated_at": "2027-01-02T07:35:56Z"
     },
     {
       "id": "EP161",
       "number": 161,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9544,7 +9544,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9560,7 +9560,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9584,13 +9584,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T05:35:16Z"
+      "updated_at": "2027-01-02T07:35:56Z"
     },
     {
       "id": "EP162",
       "number": 162,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9614,7 +9614,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9654,13 +9654,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T05:35:16Z"
+      "updated_at": "2027-01-02T07:35:57Z"
     },
     {
       "id": "EP163",
       "number": 163,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9684,7 +9684,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9724,13 +9724,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T02:05:15Z"
+      "updated_at": "2027-01-02T07:35:57Z"
     },
     {
       "id": "EP164",
       "number": 164,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9754,7 +9754,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9794,13 +9794,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T02:05:15Z"
+      "updated_at": "2027-01-02T07:35:57Z"
     },
     {
       "id": "EP165",
       "number": 165,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9824,7 +9824,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9864,13 +9864,13 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T03:05:17Z"
+      "updated_at": "2027-01-02T07:35:57Z"
     },
     {
       "id": "EP166",
       "number": 166,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -9894,7 +9894,7 @@
         },
         {
           "name": "storyboard",
-          "status": "failed"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9934,7 +9934,707 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T03:05:17Z"
+      "updated_at": "2027-01-02T07:35:57Z"
+    },
+    {
+      "id": "EP167",
+      "number": 167,
+      "topic": "Unreleased episode",
+      "status": "running",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "done"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "done"
+        },
+        {
+          "name": "research",
+          "status": "done"
+        },
+        {
+          "name": "outline",
+          "status": "done"
+        },
+        {
+          "name": "script",
+          "status": "done"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "running"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "running"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:57Z"
+    },
+    {
+      "id": "EP168",
+      "number": 168,
+      "topic": "Unreleased episode",
+      "status": "running",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "done"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "done"
+        },
+        {
+          "name": "research",
+          "status": "done"
+        },
+        {
+          "name": "outline",
+          "status": "done"
+        },
+        {
+          "name": "script",
+          "status": "done"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "running"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "running"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:57Z"
+    },
+    {
+      "id": "EP169",
+      "number": 169,
+      "topic": "Unreleased episode",
+      "status": "running",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "done"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "done"
+        },
+        {
+          "name": "research",
+          "status": "done"
+        },
+        {
+          "name": "outline",
+          "status": "done"
+        },
+        {
+          "name": "script",
+          "status": "done"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "pending"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "running"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:58Z"
+    },
+    {
+      "id": "EP170",
+      "number": 170,
+      "topic": "Unreleased episode",
+      "status": "draft",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "pending"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "pending"
+        },
+        {
+          "name": "research",
+          "status": "pending"
+        },
+        {
+          "name": "outline",
+          "status": "pending"
+        },
+        {
+          "name": "script",
+          "status": "pending"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "pending"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "pending"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:58Z"
+    },
+    {
+      "id": "EP171",
+      "number": 171,
+      "topic": "Unreleased episode",
+      "status": "draft",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "pending"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "pending"
+        },
+        {
+          "name": "research",
+          "status": "pending"
+        },
+        {
+          "name": "outline",
+          "status": "pending"
+        },
+        {
+          "name": "script",
+          "status": "pending"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "pending"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "pending"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:58Z"
+    },
+    {
+      "id": "EP172",
+      "number": 172,
+      "topic": "Unreleased episode",
+      "status": "draft",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "pending"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "pending"
+        },
+        {
+          "name": "research",
+          "status": "pending"
+        },
+        {
+          "name": "outline",
+          "status": "pending"
+        },
+        {
+          "name": "script",
+          "status": "pending"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "pending"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "pending"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:58Z"
+    },
+    {
+      "id": "EP173",
+      "number": 173,
+      "topic": "Unreleased episode",
+      "status": "draft",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "pending"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "pending"
+        },
+        {
+          "name": "research",
+          "status": "pending"
+        },
+        {
+          "name": "outline",
+          "status": "pending"
+        },
+        {
+          "name": "script",
+          "status": "pending"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "pending"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "pending"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:58Z"
+    },
+    {
+      "id": "EP174",
+      "number": 174,
+      "topic": "Unreleased episode",
+      "status": "draft",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "pending"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "pending"
+        },
+        {
+          "name": "research",
+          "status": "pending"
+        },
+        {
+          "name": "outline",
+          "status": "pending"
+        },
+        {
+          "name": "script",
+          "status": "pending"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "pending"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "pending"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:59Z"
+    },
+    {
+      "id": "EP175",
+      "number": 175,
+      "topic": "Unreleased episode",
+      "status": "draft",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "pending"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "pending"
+        },
+        {
+          "name": "research",
+          "status": "pending"
+        },
+        {
+          "name": "outline",
+          "status": "pending"
+        },
+        {
+          "name": "script",
+          "status": "pending"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "pending"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "pending"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:59Z"
+    },
+    {
+      "id": "EP176",
+      "number": 176,
+      "topic": "Unreleased episode",
+      "status": "review",
+      "stages": [
+        {
+          "name": "batch_primer",
+          "status": "done"
+        },
+        {
+          "name": "topic_scoring",
+          "status": "done"
+        },
+        {
+          "name": "research",
+          "status": "done"
+        },
+        {
+          "name": "outline",
+          "status": "done"
+        },
+        {
+          "name": "script",
+          "status": "running"
+        },
+        {
+          "name": "storyboard",
+          "status": "pending"
+        },
+        {
+          "name": "generation",
+          "status": "pending"
+        },
+        {
+          "name": "ken_burns",
+          "status": "pending"
+        },
+        {
+          "name": "voice_ssml",
+          "status": "pending"
+        },
+        {
+          "name": "audio_prod",
+          "status": "pending"
+        },
+        {
+          "name": "titles_seo",
+          "status": "pending"
+        },
+        {
+          "name": "assembly",
+          "status": "pending"
+        },
+        {
+          "name": "qa_gates",
+          "status": "pending"
+        },
+        {
+          "name": "shorts",
+          "status": "pending"
+        },
+        {
+          "name": "upload",
+          "status": "pending"
+        }
+      ],
+      "gates": {},
+      "updated_at": "2027-01-02T07:35:59Z"
     }
   ]
 }
