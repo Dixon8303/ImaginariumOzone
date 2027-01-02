@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-02T03:05:17Z",
+  "last_synced": "2027-01-02T04:05:17Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -9140,7 +9140,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9164,7 +9164,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T03:05:17Z"
+      "updated_at": "2027-01-02T04:05:16Z"
     },
     {
       "id": "EP156",
@@ -9198,7 +9198,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "ken_burns",
@@ -9218,7 +9218,7 @@
         },
         {
           "name": "assembly",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "qa_gates",
@@ -9234,7 +9234,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T20:35:19Z"
+      "updated_at": "2027-01-02T04:05:16Z"
     },
     {
       "id": "EP157",
@@ -9346,11 +9346,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9374,7 +9374,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T01:05:15Z"
+      "updated_at": "2027-01-02T04:05:16Z"
     },
     {
       "id": "EP159",
@@ -9556,11 +9556,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "titles_seo",
@@ -9584,7 +9584,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T02:05:15Z"
+      "updated_at": "2027-01-02T04:05:16Z"
     },
     {
       "id": "EP162",
