@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-02T09:35:06Z",
+  "last_synced": "2027-01-02T10:35:06Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -10194,7 +10194,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -10214,7 +10214,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T08:35:48Z"
+      "updated_at": "2027-01-02T10:35:06Z"
     },
     {
       "id": "EP171",
@@ -10264,7 +10264,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -10284,7 +10284,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T08:35:48Z"
+      "updated_at": "2027-01-02T10:35:06Z"
     },
     {
       "id": "EP172",
@@ -10334,7 +10334,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -10354,7 +10354,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T08:35:48Z"
+      "updated_at": "2027-01-02T10:35:06Z"
     },
     {
       "id": "EP173",
@@ -10404,7 +10404,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -10424,7 +10424,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T09:35:06Z"
+      "updated_at": "2027-01-02T10:35:06Z"
     },
     {
       "id": "EP174",
@@ -10474,7 +10474,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -10494,7 +10494,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T09:35:06Z"
+      "updated_at": "2027-01-02T10:35:06Z"
     },
     {
       "id": "EP175",
@@ -10544,7 +10544,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -10564,7 +10564,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T08:35:48Z"
+      "updated_at": "2027-01-02T10:35:06Z"
     },
     {
       "id": "EP176",
@@ -10614,7 +10614,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -10634,7 +10634,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T08:35:48Z"
+      "updated_at": "2027-01-02T10:35:06Z"
     }
   ]
 }
