@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-01T23:35:20Z",
+  "last_synced": "2027-01-02T00:06:03Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -9280,7 +9280,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9304,7 +9304,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T23:35:20Z"
+      "updated_at": "2027-01-02T00:06:02Z"
     },
     {
       "id": "EP158",
@@ -9350,7 +9350,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9374,7 +9374,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T21:35:18Z"
+      "updated_at": "2027-01-02T00:06:02Z"
     },
     {
       "id": "EP159",
