@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-02T04:35:20Z",
+  "last_synced": "2027-01-02T05:35:16Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -3403,7 +3403,7 @@
       "id": "EP72",
       "number": 72,
       "topic": "Unreleased episode",
-      "status": "review",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -3443,7 +3443,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "failed"
         },
         {
           "name": "titles_seo",
@@ -3467,7 +3467,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-11-29T23:05:11Z"
+      "updated_at": "2027-01-02T05:35:15Z"
     },
     {
       "id": "EP74",
@@ -4821,7 +4821,7 @@
       "id": "EP93",
       "number": 93,
       "topic": "Unreleased episode",
-      "status": "failed",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
@@ -4849,7 +4849,7 @@
         },
         {
           "name": "generation",
-          "status": "failed"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -4885,7 +4885,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-17T05:35:10Z"
+      "updated_at": "2027-01-02T05:35:15Z"
     },
     {
       "id": "EP94",
@@ -5417,11 +5417,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -5445,7 +5445,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2026-12-13T02:05:10Z"
+      "updated_at": "2027-01-02T05:35:16Z"
     },
     {
       "id": "EP102",
@@ -9170,7 +9170,7 @@
       "id": "EP156",
       "number": 156,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -9194,11 +9194,11 @@
         },
         {
           "name": "storyboard",
-          "status": "done"
+          "status": "failed"
         },
         {
           "name": "generation",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "ken_burns",
@@ -9218,7 +9218,7 @@
         },
         {
           "name": "assembly",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "qa_gates",
@@ -9234,7 +9234,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T04:05:16Z"
+      "updated_at": "2027-01-02T05:35:16Z"
     },
     {
       "id": "EP157",
@@ -9560,7 +9560,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9584,7 +9584,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T04:35:20Z"
+      "updated_at": "2027-01-02T05:35:16Z"
     },
     {
       "id": "EP162",
@@ -9630,7 +9630,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9654,7 +9654,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T04:35:20Z"
+      "updated_at": "2027-01-02T05:35:16Z"
     },
     {
       "id": "EP163",
