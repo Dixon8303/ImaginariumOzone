@@ -65,7 +65,7 @@ EP89,89,Unreleased episode,approved,assembly,11,15,,,2026-12-19T05:05:11Z
 EP90,90,Unreleased episode,approved,upload,14,15,,,2026-12-19T20:35:10Z
 EP91,91,Unreleased episode,approved,assembly,11,15,,,2026-12-20T16:05:10Z
 EP92,92,Unreleased episode,failed,storyboard,8,15,,,2027-01-02T07:35:46Z
-EP93,93,Unreleased episode,running,generation,10,15,,,2027-01-02T08:35:40Z
+EP93,93,Unreleased episode,running,generation,10,15,,,2027-01-02T09:35:05Z
 EP94,94,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:47Z
 EP95,95,Unreleased episode,approved,assembly,11,15,,,2027-01-02T07:35:47Z
 EP96,96,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:47Z
@@ -127,7 +127,7 @@ EP152,152,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:55Z
 EP153,153,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:55Z
 EP154,154,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:55Z
 EP155,155,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:56Z
-EP156,156,Unreleased episode,running,generation,10,15,,,2027-01-02T08:35:45Z
+EP156,156,Unreleased episode,failed,generation,10,15,,,2027-01-02T09:35:05Z
 EP157,157,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:56Z
 EP158,158,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:56Z
 EP159,159,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:56Z
@@ -138,14 +138,14 @@ EP163,163,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:57Z
 EP164,164,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:57Z
 EP165,165,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:57Z
 EP166,166,Unreleased episode,running,storyboard,8,15,,,2027-01-02T07:35:57Z
-EP167,167,Unreleased episode,running,storyboard,5,15,,,2027-01-02T07:35:57Z
-EP168,168,Unreleased episode,running,storyboard,5,15,,,2027-01-02T07:35:57Z
-EP169,169,Unreleased episode,running,storyboard,5,15,,,2027-01-02T08:35:47Z
+EP167,167,Unreleased episode,running,storyboard,7,15,,,2027-01-02T09:35:06Z
+EP168,168,Unreleased episode,running,storyboard,5,15,,,2027-01-02T09:35:06Z
+EP169,169,Unreleased episode,running,storyboard,5,15,,,2027-01-02T09:35:06Z
 EP170,170,Unreleased episode,running,storyboard,5,15,,,2027-01-02T08:35:48Z
 EP171,171,Unreleased episode,running,storyboard,5,15,,,2027-01-02T08:35:48Z
 EP172,172,Unreleased episode,running,storyboard,5,15,,,2027-01-02T08:35:48Z
-EP173,173,Unreleased episode,draft,batch_primer,0,15,,,2027-01-02T07:35:58Z
-EP174,174,Unreleased episode,running,storyboard,5,15,,,2027-01-02T08:35:48Z
+EP173,173,Unreleased episode,running,storyboard,5,15,,,2027-01-02T09:35:06Z
+EP174,174,Unreleased episode,running,storyboard,5,15,,,2027-01-02T09:35:06Z
 EP175,175,Unreleased episode,running,storyboard,5,15,,,2027-01-02T08:35:48Z
 EP176,176,Unreleased episode,running,storyboard,5,15,,,2027-01-02T08:35:48Z
-_last_synced,,2027-01-02T08:35:48Z,,,,,,,
+_last_synced,,2027-01-02T09:35:06Z,,,,,,,
