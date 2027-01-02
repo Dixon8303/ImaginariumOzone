@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-02T00:06:03Z",
+  "last_synced": "2027-01-02T01:05:15Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -9346,11 +9346,11 @@
         },
         {
           "name": "voice_ssml",
-          "status": "done"
+          "status": "running"
         },
         {
           "name": "audio_prod",
-          "status": "done"
+          "status": "pending"
         },
         {
           "name": "titles_seo",
@@ -9374,7 +9374,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T00:06:02Z"
+      "updated_at": "2027-01-02T01:05:15Z"
     },
     {
       "id": "EP159",
@@ -9420,7 +9420,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9444,7 +9444,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T21:35:18Z"
+      "updated_at": "2027-01-02T01:05:15Z"
     },
     {
       "id": "EP160",
@@ -9490,7 +9490,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9514,7 +9514,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T21:35:18Z"
+      "updated_at": "2027-01-02T01:05:15Z"
     },
     {
       "id": "EP161",
@@ -9560,7 +9560,7 @@
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
@@ -9584,7 +9584,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-01T21:35:18Z"
+      "updated_at": "2027-01-02T01:05:15Z"
     },
     {
       "id": "EP162",
