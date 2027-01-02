@@ -1,5 +1,5 @@
 {
-  "last_synced": "2027-01-02T08:35:48Z",
+  "last_synced": "2027-01-02T09:35:06Z",
   "app": "BGF Production Line",
   "episodes": [
     {
@@ -4849,7 +4849,7 @@
         },
         {
           "name": "generation",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "ken_burns",
@@ -4885,7 +4885,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T08:35:40Z"
+      "updated_at": "2027-01-02T09:35:05Z"
     },
     {
       "id": "EP94",
@@ -9170,7 +9170,7 @@
       "id": "EP156",
       "number": 156,
       "topic": "Unreleased episode",
-      "status": "running",
+      "status": "failed",
       "stages": [
         {
           "name": "batch_primer",
@@ -9198,7 +9198,7 @@
         },
         {
           "name": "generation",
-          "status": "running"
+          "status": "failed"
         },
         {
           "name": "ken_burns",
@@ -9234,7 +9234,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T08:35:45Z"
+      "updated_at": "2027-01-02T09:35:05Z"
     },
     {
       "id": "EP157",
@@ -9964,7 +9964,7 @@
         },
         {
           "name": "storyboard",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "generation",
@@ -9976,15 +9976,15 @@
         },
         {
           "name": "voice_ssml",
-          "status": "running"
+          "status": "done"
         },
         {
           "name": "audio_prod",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -10004,7 +10004,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T07:35:57Z"
+      "updated_at": "2027-01-02T09:35:06Z"
     },
     {
       "id": "EP168",
@@ -10054,7 +10054,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -10074,7 +10074,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T07:35:57Z"
+      "updated_at": "2027-01-02T09:35:06Z"
     },
     {
       "id": "EP169",
@@ -10124,7 +10124,7 @@
         },
         {
           "name": "titles_seo",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "assembly",
@@ -10144,7 +10144,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T08:35:47Z"
+      "updated_at": "2027-01-02T09:35:06Z"
     },
     {
       "id": "EP170",
@@ -10360,27 +10360,27 @@
       "id": "EP173",
       "number": 173,
       "topic": "Unreleased episode",
-      "status": "draft",
+      "status": "running",
       "stages": [
         {
           "name": "batch_primer",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "topic_scoring",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "research",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "outline",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "script",
-          "status": "pending"
+          "status": "done"
         },
         {
           "name": "storyboard",
@@ -10392,11 +10392,11 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "audio_prod",
@@ -10424,7 +10424,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T07:35:58Z"
+      "updated_at": "2027-01-02T09:35:06Z"
     },
     {
       "id": "EP174",
@@ -10462,7 +10462,7 @@
         },
         {
           "name": "ken_burns",
-          "status": "pending"
+          "status": "running"
         },
         {
           "name": "voice_ssml",
@@ -10494,7 +10494,7 @@
         }
       ],
       "gates": {},
-      "updated_at": "2027-01-02T08:35:48Z"
+      "updated_at": "2027-01-02T09:35:06Z"
     },
     {
       "id": "EP175",
